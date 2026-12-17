@@ -1,0 +1,18 @@
+node_modules/
+build/
+dist/
+dev-dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.dev.vars
+.wrangler/
+# Runtime data and databases: never push
+data/
+*.db
+*.db-wal
+*.db-shm
+# Local caches
+.gmp_cache/
