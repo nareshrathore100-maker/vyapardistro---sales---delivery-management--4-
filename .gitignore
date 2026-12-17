@@ -16,3 +16,7 @@ data/
 *.db-shm
 # Local caches
 .gmp_cache/
+android/app/build/
+android/build/
+android/.gradle/
+cloudflare-poc/
