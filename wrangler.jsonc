@@ -1,7 +1,7 @@
 {
   // Monika Industries ERP on Cloudflare (free plan)
   // URL after deploy: https://erp.monika-industries.workers.dev
-  "name": "erp-test",
+  "name": "erp",
   "preview_urls": false,
   "main": "cf/worker.ts",
   "compatibility_date": "2025-09-01",
@@ -31,7 +31,7 @@
   "vars": {
     "NODE_ENV": "production",
     "PORT": "3000",
-    "APP_URL": "https://erp-test.monika-industries.workers.dev",
+    "APP_URL": "https://erp.monika-industries.workers.dev",
     "SMTP_HOST": "apps-script",
     "SMTP_PORT": "443",
     "SMTP_USER": "apps-script",
