@@ -2,6 +2,7 @@
   // Monika Industries ERP on Cloudflare (free plan)
   // URL after deploy: https://erp.monika-industries.workers.dev
   "name": "erp-test",
+  "preview_urls": false,
   "main": "cf/worker.ts",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
