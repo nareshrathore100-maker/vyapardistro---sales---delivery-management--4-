@@ -24,7 +24,8 @@
     "ws": "./cf/ws.ts",
     "nodemailer": "./cf/nodemailer.ts",
     "vite": "./cf/stubs/vite.ts",
-    "dotenv/config": "./cf/stubs/empty.ts"
+    "dotenv/config": "./cf/stubs/empty.ts",
+    "iconv-lite": "./cf/stubs/iconv-lite.ts"
   },
   "vars": {
     "NODE_ENV": "production",
