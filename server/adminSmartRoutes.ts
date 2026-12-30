@@ -1,4 +1,4 @@
-import fs from 'fs';
+import fs from 'node:fs';
 import path from 'path';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { db, loadState, saveState, getSafePaymentGatewayConfig } from './db.ts';
