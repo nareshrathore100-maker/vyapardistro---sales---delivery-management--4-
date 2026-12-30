@@ -9,7 +9,6 @@ import {
   recordEmployeeActivity,
   buildBootstrapForUser,
   buildEmployeeLiveLocations,
-  emitRealtimeEvent,
   type DbState,
 } from './db.ts';
 import type { StoredUser } from './seedData.ts';
@@ -31,6 +30,7 @@ interface AuthedRequest extends Request {
 interface RegisterFeaturePackDeps {
   requireAuth: (req: AuthedRequest, res: Response, next: NextFunction) => void;
   requireRoles: (...roles: string[]) => (req: AuthedRequest, res: Response, next: NextFunction) => void;
+  emitRealtimeEvent?: (eventName: string, payload: Record<string, unknown>) => void;
   pushAudit: (
     state: DbState,
     actor: StoredUser | { id: string; name: string; role: string },
@@ -774,7 +774,7 @@ export function getLatestGstVerificationForRetailer(retailerId: string, gstin?: 
 }
 
 export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeaturePackDeps): void {
-  const { requireAuth, requireRoles, pushAudit, pushNotif, checkAuthRateLimit } = deps;
+  const { requireAuth, requireRoles, pushAudit, pushNotif, checkAuthRateLimit, emitRealtimeEvent } = deps;
   initFeaturePackTables();
 
   // =========================================================================
@@ -1456,7 +1456,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
     requireRoles('ADMIN', 'BILLER'),
     (req: AuthedRequest, res: Response) => {
       const actor = req.authUser!;
-      if (actor.role === 'BILLER' && actor.billerPermissions?.verifyPayments === false) {
+      if (actor.role === 'BILLER' && actor.billerPermissions?.verifyCollections === false) {
         res.status(403).json({ error: 'You do not have permission to confirm final bank cheque clearing.' });
         return;
       }
@@ -1518,20 +1518,22 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
         receiptNumber: chq.receiptRef,
         retailerId: chq.retailerId,
         retailerName: chq.partyName,
+        village: retailer?.village || '',
         orderId: chq.orderId,
         amount: clearedAmount,
         mode: 'CHEQUE',
+        collectedByRole: 'ADMIN',
         chequeNumber: chq.chequeNumber,
         chequeDate: chq.chequeDate,
-        bankName: chq.bankName,
-        utrNumber: clearingUtr,
+        chequeBank: chq.bankName,
+        upiTxnId: clearingUtr,
         chequeStatus: 'CLEARED',
         collectorId: chq.receivedById,
         collectorName: chq.receivedByName,
-        collectorRole: 'BILLER',
         notes: `Cleared Cheque ${chq.chequeEntryCode} (#${chq.chequeNumber}, Bank: ${chq.bankName}, Cleared: ${actualClearingDate}${clearingUtr ? `, Ref/UTR: ${clearingUtr}` : ''})${remarks ? ` · ${remarks}` : ''}`,
         status: 'VERIFIED',
-        verifiedBy: actor.name,
+        verifiedById: actor.id,
+        verifiedByName: actor.name,
         verifiedAt: nowIso,
         timestamp: nowIso,
       };
@@ -1657,13 +1659,13 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
         id: `not-chqb-${Date.now()}`,
         title: `Cheque Bounced Alert: #${chq.chequeNumber}`,
         message: `Cheque #${chq.chequeNumber} (${chq.bankName}, ₹${chq.chequeAmount.toLocaleString('en-IN')}) bounced on ${bounceDate}. Reason: ${bounceReason}.${bounceBankCharges > 0 ? ` Bank charges: ₹${bounceBankCharges}.` : ''} Please arrange replacement payment immediately.`,
-        hindiMessage: `चेक #${chq.chequeNumber} (₹${chq.chequeAmount.toLocaleString('en-IN')}) दिनांक ${bounceDate} को बाउंस हो गया है। कारण: ${bounceReason}। कृपया शीघ्र नया भुगतान करें।`,
         category: 'PAYMENT_REMINDER',
-        targetRetailerId: chq.retailerId,
-        targetRetailerName: chq.partyName,
-        createdBy: actor.name,
+        retailerId: chq.retailerId,
+        retailerName: chq.partyName,
+        sentById: actor.id,
+        sentByName: actor.name,
+        sentByRole: actor.role,
         createdAt: nowIso,
-        isActive: true,
       });
 
       if (bounceFollowupDate) {
@@ -1671,11 +1673,17 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
           id: `fu-chq-${Date.now()}`,
           retailerId: chq.retailerId,
           retailerName: chq.partyName,
+          contactPerson: retailer?.ownerName || chq.partyName,
+          phone: retailer?.phone || '',
+          village: retailer?.village || '',
           salesmanId: retailer?.assignedSalesmanId || actor.id,
           salesmanName: actor.name,
           followUpDate: bounceFollowupDate,
-          purpose: 'PAYMENT',
+          followUpTime: '10:00',
+          method: 'PHONE_CALL',
+          reason: `Cheque Bounce Recovery: ${chq.chequeEntryCode} (#${chq.chequeNumber})`,
           notes: `Cheque Bounce Recovery: ${chq.chequeEntryCode} (#${chq.chequeNumber}, ₹${chq.chequeAmount.toLocaleString('en-IN')}) — ${bounceReason}`,
+          priority: 'HIGH',
           status: 'PENDING',
           createdAt: nowIso,
         });
@@ -1867,7 +1875,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
         }
       }
 
-      emitRealtimeEvent('location', {
+      emitRealtimeEvent?.('location', {
         targetRoles: ['ADMIN', 'BILLER'],
         userId: actor.id,
         permissionStatus,
@@ -2021,7 +2029,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
             nowIso,
             nowIso
           );
-          user.currentLocation = { lat: lat!, lng: lng!, accuracy, address, updatedAt: nowIso };
+          user.currentLocation = { lat: lat!, lng: lng!, accuracy, address: address || '', updatedAt: nowIso };
           insertEmployeeLocationRow({
             id: `loc-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
             userId: user.id,
@@ -2056,7 +2064,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
         });
         saveState(state);
 
-        emitRealtimeEvent('location', { targetRoles: ['ADMIN', 'BILLER'], userId: user.id, dutyStatus: 'ON', timestamp: nowIso });
+        emitRealtimeEvent?.('location', { targetRoles: ['ADMIN', 'BILLER'], userId: user.id, dutyStatus: 'ON', timestamp: nowIso });
         res.status(201).json({
           success: true,
           sessionId,
@@ -2151,7 +2159,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
       });
       saveState(state);
 
-      emitRealtimeEvent('location', { targetRoles: ['ADMIN', 'BILLER'], userId: user.id, dutyStatus: 'OFF', timestamp: nowIso });
+      emitRealtimeEvent?.('location', { targetRoles: ['ADMIN', 'BILLER'], userId: user.id, dutyStatus: 'OFF', timestamp: nowIso });
       res.json({
         success: true,
         dutyStatus: 'OFF',
@@ -2260,7 +2268,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
           lat: latestValid.lat,
           lng: latestValid.lng,
           accuracy: latestValid.accuracy,
-          address: latestValid.address,
+          address: latestValid.address || '',
           updatedAt: latestValid.recordedAt,
         };
       }
@@ -2272,7 +2280,7 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
       }
       saveState(state);
 
-      emitRealtimeEvent('location', {
+      emitRealtimeEvent?.('location', {
         targetRoles: ['ADMIN', 'BILLER'],
         userId: user.id,
         accepted,
@@ -2596,9 +2604,22 @@ export function registerErpFeaturePackRoutes(app: Express, deps: RegisterFeature
       const pruneNow = Boolean(req.body?.pruneNow);
       const state = loadState();
       if (!state.companySettings.deliverySettings) {
-        state.companySettings.deliverySettings = { liveTrackingEnabled: true };
+        state.companySettings.deliverySettings = {
+          otpEnabled: true,
+          otpExpiryMinutes: 15,
+          otpRetryLimit: 5,
+          otpResendCooldownSeconds: 30,
+          photoProofRule: 'OPTIONAL',
+          signatureRule: 'OPTIONAL',
+          receiverNameRule: 'OPTIONAL',
+          gpsRule: 'OPTIONAL',
+          partialDeliveryAllowed: true,
+          rescheduleRequiresApproval: false,
+          cashCollectionOnDeliveryAllowed: true,
+          liveTrackingEnabled: true,
+        };
       }
-      (state.companySettings.deliverySettings as Record<string, unknown>).locationRetentionDays = retentionDays;
+      state.companySettings.deliverySettings.locationRetentionDays = retentionDays;
 
       let prunedRows = 0;
       if (pruneNow) {

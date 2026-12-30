@@ -2820,6 +2820,7 @@ export interface DeliveryWorkflowSettings {
   allowedOtpOverrideUserIds?: string[];
   deliveryBoyCanSelectDispatchShops?: boolean;
   liveTrackingEnabled?: boolean;
+  locationRetentionDays?: number;
   dutyStartHour?: number;
   dutyEndHour?: number;
 }
