@@ -10,7 +10,7 @@ coverage/
 .dev.vars
 .wrangler/
 # Runtime data and databases: never push
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm
