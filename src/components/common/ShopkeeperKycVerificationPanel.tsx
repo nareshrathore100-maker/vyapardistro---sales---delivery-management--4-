@@ -24,7 +24,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import type { KycDocType, KycDocumentSummary, Retailer } from '../../types';
+import type { KycDocRequirementMode, KycDocType, KycDocumentSummary, Retailer } from '../../types';
 import { isAdminRole } from '../../types';
 import { erpApiFetch } from '../../utils/erpApi';
 import { AdminBillerFieldVerificationPanel } from './AdminBillerFieldVerificationPanel';
@@ -35,7 +35,8 @@ type KycTab =
   | 'UNDER_VERIFICATION'
   | 'APPROVED'
   | 'REJECTED'
-  | 'INCOMPLETE_DOCUMENTS';
+  | 'INCOMPLETE_DOCUMENTS'
+  | 'SUSPENDED';
 
 const KYC_DOC_LABELS: Record<KycDocType, string> = {
   SHOP_PHOTO: 'Shop Front Photo',
@@ -106,23 +107,37 @@ interface FullShopApprovalPayload {
     assignedBeatName: string;
     assignedSalesmanId: string;
     assignedSalesmanName: string;
+    defaultRoute?: string;
     registrationDateTime: string | null;
     registrationSource: string;
     status: string;
     kycStatus: string;
+    kycVerificationStatus?: string;
     applicationStatus: string;
     creditLimit: number;
     requestedCreditLimit: number;
     loginId: string;
+    requestedUsername?: string;
+    suggestedUsername?: string;
+    usernameAvailable?: boolean;
+    accountCreated?: boolean;
     accountActive: boolean;
     reviewNote: string;
     kycRejectionReason: string;
     missingDocumentsRequested: string[];
   };
+  documentSummary?: {
+    uploadedCount: number;
+    requiredCount: number;
+    requiredMissingCount: number;
+    optionalNotUploadedCount: number;
+    readyForApproval: boolean;
+  };
   documentChecklist: Array<{
     docType: KycDocType;
     label: string;
     category: 'PHOTO' | 'DOCUMENT';
+    requirementMode?: KycDocRequirementMode;
     required: boolean;
     present: boolean;
     encryptedDoc: KycDocumentSummary | null;
@@ -149,12 +164,31 @@ interface FullShopApprovalPayload {
     timestamp: string;
   }>;
   canDownloadDocs: boolean;
+  canEditUsername?: boolean;
 }
 
 function resolveKycTabForRetailer(r: Retailer): KycTab {
-  if (r.kycStatus) return r.kycStatus;
+  if (r.status === 'BLOCKED' && r.kycStatus !== 'REJECTED' && r.applicationStatus !== 'REJECTED') {
+    return 'SUSPENDED';
+  }
+  if (r.kycStatus === 'PENDING_VERIFICATION' || r.kycStatus === 'RE_KYC_SUBMITTED') {
+    return 'UNDER_VERIFICATION';
+  }
+  if (r.kycStatus === 'RE_KYC_REQUIRED') {
+    return 'INCOMPLETE_DOCUMENTS';
+  }
+  if (
+    r.kycStatus === 'NEW_REGISTRATION' ||
+    r.kycStatus === 'PENDING_KYC' ||
+    r.kycStatus === 'UNDER_VERIFICATION' ||
+    r.kycStatus === 'APPROVED' ||
+    r.kycStatus === 'REJECTED' ||
+    r.kycStatus === 'INCOMPLETE_DOCUMENTS'
+  ) {
+    return r.kycStatus;
+  }
   if (r.status === 'APPROVED') return 'APPROVED';
-  if (r.status === 'BLOCKED' || r.applicationStatus === 'REJECTED') return 'REJECTED';
+  if (r.applicationStatus === 'REJECTED') return 'REJECTED';
   if (r.applicationStatus === 'MORE_INFO_REQUIRED') return 'INCOMPLETE_DOCUMENTS';
   if (r.applicationStatus === 'UNDER_REVIEW') return 'UNDER_VERIFICATION';
   if (r.kycDocuments && r.kycDocuments.length > 0) return 'PENDING_KYC';
@@ -207,14 +241,25 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
   const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
   const thumbUrlsRef = useRef<Record<string, string>>({});
 
-  // Configuration inputs
+  // Configuration inputs (Beat, Salesman & Default Route are strictly OPTIONAL)
   const [villageIdInput, setVillageIdInput] = useState('');
   const [creditLimitInput, setCreditLimitInput] = useState('50000');
   const [beatIdInput, setBeatIdInput] = useState('');
   const [salesmanIdInput, setSalesmanIdInput] = useState('');
+  const [defaultRouteInput, setDefaultRouteInput] = useState('');
   const [loginIdInput, setLoginIdInput] = useState('');
+  const [usernameCheck, setUsernameCheck] = useState<{
+    checking: boolean;
+    available: boolean | null;
+    message: string;
+  }>({ checking: false, available: null, message: '' });
   const [remarksInput, setRemarksInput] = useState('');
   const [internalRemarkText, setInternalRemarkText] = useState('');
+
+  // Admin KYC Document Policy Configurator
+  const [showPolicyPanel, setShowPolicyPanel] = useState(false);
+  const [kycPolicy, setKycPolicy] = useState<Partial<Record<KycDocType, KycDocRequirementMode>>>({});
+  const [savingPolicy, setSavingPolicy] = useState(false);
 
   // Action Modals
   const [showApproveConfirm, setShowApproveConfirm] = useState(false);
@@ -250,12 +295,67 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
       APPROVED: 0,
       REJECTED: 0,
       INCOMPLETE_DOCUMENTS: 0,
+      SUSPENDED: 0,
     };
     retailers.forEach((r) => {
       counts[resolveKycTabForRetailer(r)] += 1;
     });
     return counts;
   }, [retailers]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    erpApiFetch<{ requirements: Partial<Record<KycDocType, KycDocRequirementMode>> }>('/api/admin/kyc-requirements')
+      .then((res) => {
+        if (res?.requirements) setKycPolicy(res.requirements);
+      })
+      .catch(() => {});
+  }, [isAdmin]);
+
+  const handleSaveKycPolicy = async () => {
+    setSavingPolicy(true);
+    try {
+      const res = await erpApiFetch<{ success?: boolean; requirements?: Partial<Record<KycDocType, KycDocRequirementMode>> }>(
+        '/api/admin/kyc-requirements',
+        {
+          method: 'PUT',
+          body: JSON.stringify({ requirements: kycPolicy }),
+        }
+      );
+      if (res?.requirements) setKycPolicy(res.requirements);
+      setFeedback({ ok: true, msg: 'KYC Document Requirement Policy updated across registration & approval screens.' });
+      if (selectedRetailer?.id) await loadFullDetails(selectedRetailer.id);
+    } catch (err) {
+      setFeedback({ ok: false, msg: err instanceof Error ? err.message : 'Failed to update KYC policy.' });
+    } finally {
+      setSavingPolicy(false);
+    }
+  };
+
+  const handleCheckUsernameLive = async (candidate: string) => {
+    const clean = candidate.trim();
+    if (clean.length < 3) {
+      setUsernameCheck({ checking: false, available: false, message: 'Enter at least 3 characters.' });
+      return;
+    }
+    setUsernameCheck({ checking: true, available: null, message: 'Checking...' });
+    try {
+      const qs = new URLSearchParams({ userId: clean });
+      if (selectedRetailer?.id) qs.set('excludeRetailerId', selectedRetailer.id);
+      const data = await erpApiFetch<{ available?: boolean; message?: string }>(`/api/user-ids/check?${qs.toString()}`);
+      setUsernameCheck({
+        checking: false,
+        available: Boolean(data?.available),
+        message: data?.message || (data?.available ? 'Username is unique and available.' : 'Username is already taken.'),
+      });
+    } catch (err) {
+      setUsernameCheck({
+        checking: false,
+        available: false,
+        message: err instanceof Error ? err.message : 'Could not verify username.',
+      });
+    }
+  };
 
   const filteredRetailers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -305,7 +405,9 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
         setCreditLimitInput(String(bd.requestedCreditLimit || bd.creditLimit || 50000));
         setBeatIdInput(bd.assignedBeatId || '');
         setSalesmanIdInput(bd.assignedSalesmanId || '');
-        setLoginIdInput(bd.loginId || `ret_${bd.phone.replace(/\D/g, '').slice(-6)}`);
+        setDefaultRouteInput(bd.defaultRoute || '');
+        setLoginIdInput(bd.loginId || bd.requestedUsername || bd.suggestedUsername || '');
+        setUsernameCheck({ checking: false, available: bd.usernameAvailable ?? null, message: '' });
         setMissingDocsSelected((bd.missingDocumentsRequested as KycDocType[]) || []);
 
         // Auto-fetch real decrypted thumbnails for uploaded image documents
@@ -416,74 +518,55 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
       | 'APPROVE'
       | 'REJECT'
       | 'REQUEST_CORRECTION'
+      | 'REQUEST_REKYC'
       | 'HOLD_FOR_VERIFICATION'
       | 'ASSIGN_BEAT_SALESMAN'
       | 'ADD_INTERNAL_REMARK',
     extraPayload?: Record<string, unknown>
   ) => {
-    if (!selectedRetailer) return;
+    if (!selectedRetailer) return false;
     setActionBusy(true);
     setFeedback(null);
     try {
-      if (isAdmin) {
-        const res = await erpApiFetch<{ success?: boolean; error?: string; welcomeEmailLog?: { status: string; toEmail: string } }>(
-          `/api/admin/shop-approvals/${encodeURIComponent(selectedRetailer.id)}/action`,
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              action,
-              remarks: remarksInput.trim() || undefined,
-              villageId: villageIdInput || undefined,
-              assignedBeatId: beatIdInput,
-              assignedSalesmanId: salesmanIdInput,
-              approvedCreditLimit: Number(creditLimitInput || 50000),
-              loginId: loginIdInput.trim() || undefined,
-              ...extraPayload,
-            }),
-          }
-        );
-        if (!res?.success) {
-          setFeedback({ ok: false, msg: res?.error || 'Shop approval action failed.' });
-          return false;
-        }
-        const emailMsg =
-          action === 'APPROVE' && res.welcomeEmailLog
-            ? ` · Welcome Email: ${res.welcomeEmailLog.status} (${res.welcomeEmailLog.toEmail})`
-            : '';
-        setFeedback({
-          ok: true,
-          msg: `${action.replace(/_/g, ' ')} saved successfully${emailMsg}`,
-        });
-        await refreshBootstrap();
-        await loadFullDetails(selectedRetailer.id);
-        return true;
-      } else {
-        // Biller workflow uses standard verifyShopkeeperKyc for non-admin actions
-        const mapped =
-          action === 'HOLD_FOR_VERIFICATION'
-            ? 'UNDER_VERIFICATION'
-            : action === 'REQUEST_CORRECTION'
-            ? 'REQUEST_MISSING_DOCS'
-            : action === 'REJECT'
-            ? 'REJECT'
-            : 'APPROVE';
-        const res = await verifyShopkeeperKyc(selectedRetailer.id, {
-          decision: mapped,
-          remarks: String(extraPayload?.remarks || remarksInput || '').trim() || undefined,
-          missingDocs: (extraPayload?.missingDocs as KycDocType[]) || undefined,
+      const res = await erpApiFetch<{
+        success?: boolean;
+        error?: string;
+        loginId?: string;
+        kycVerificationStatus?: string;
+        welcomeEmailLog?: { status: string; toEmail: string };
+      }>(`/api/admin/shop-approvals/${encodeURIComponent(selectedRetailer.id)}/action`, {
+        method: 'POST',
+        body: JSON.stringify({
+          action,
+          remarks: remarksInput.trim() || undefined,
           villageId: villageIdInput || undefined,
-          loginId: loginIdInput.trim() || undefined,
           assignedBeatId: beatIdInput || undefined,
           assignedSalesmanId: salesmanIdInput || undefined,
-        });
-        if (!res.success) {
-          setFeedback({ ok: false, msg: res.error || 'KYC action failed.' });
-          return false;
-        }
-        setFeedback({ ok: true, msg: `KYC ${mapped.replace(/_/g, ' ')} saved.` });
-        await loadFullDetails(selectedRetailer.id);
-        return true;
+          defaultRoute: defaultRouteInput.trim() || undefined,
+          approvedCreditLimit: isAdmin ? Number(creditLimitInput || 50000) : undefined,
+          loginId: loginIdInput.trim() || undefined,
+          ...extraPayload,
+        }),
+      });
+      if (!res?.success) {
+        setFeedback({ ok: false, msg: res?.error || 'Shop approval action failed.' });
+        return false;
       }
+      const emailMsg =
+        action === 'APPROVE' && res.welcomeEmailLog
+          ? ` · Welcome Email: ${res.welcomeEmailLog.status} (${res.welcomeEmailLog.toEmail})`
+          : '';
+      const userMsg = action === 'APPROVE' && res.loginId ? ` · Username: ${res.loginId}` : '';
+      setFeedback({
+        ok: true,
+        msg: `${action.replace(/_/g, ' ')} saved successfully${userMsg}${emailMsg}`,
+      });
+      await refreshBootstrap();
+      await loadFullDetails(selectedRetailer.id);
+      return true;
+    } catch (err) {
+      setFeedback({ ok: false, msg: err instanceof Error ? err.message : 'Action failed.' });
+      return false;
     } finally {
       setActionBusy(false);
     }
@@ -567,10 +650,15 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
     [fullData]
   );
 
+  const optionalMissingCount = useMemo(
+    () => (fullData?.documentChecklist || []).filter((d) => !d.required && !d.present).length,
+    [fullData]
+  );
+
   const selectedVillageName = villages.find((v) => v.id === villageIdInput)?.name || fullData?.basicDetails.village || 'Not Set';
-  const selectedBeatName = beats.find((b) => b.id === beatIdInput)?.name || fullData?.basicDetails.assignedBeatName || 'Unassigned';
+  const selectedBeatName = beats.find((b) => b.id === beatIdInput)?.name || 'Not Set (Optional)';
   const selectedSalesmanName =
-    activeSalesmen.find((s) => s.id === salesmanIdInput)?.name || fullData?.basicDetails.assignedSalesmanName || 'Unassigned';
+    activeSalesmen.find((s) => s.id === salesmanIdInput)?.name || 'Not Set (Dynamic Visits)';
 
   return (
     <div className="space-y-4 text-xs">
@@ -581,7 +669,7 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
           onClick={() => setPanelMode('REGISTRATION_KYC')}
           className={`min-h-[40px] px-4 rounded-xl font-bold transition cursor-pointer ${
             panelMode === 'REGISTRATION_KYC'
-              ? 'bg-[#0B1F3A] text-white'
+              ? 'bg-[#3B241B] text-[#FFFFFF]'
               : 'bg-[var(--erp-surface-2)] text-[var(--erp-muted)] border border-[var(--erp-border)]'
           }`}
         >
@@ -592,28 +680,82 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
           onClick={() => setPanelMode('SALESMAN_FIELD_QUEUE')}
           className={`min-h-[40px] px-4 rounded-xl font-bold transition cursor-pointer ${
             panelMode === 'SALESMAN_FIELD_QUEUE'
-              ? 'bg-[#1D4ED8] text-white'
+              ? 'bg-[#5A3828] text-[#FFFFFF]'
               : 'bg-[var(--erp-surface-2)] text-[var(--erp-muted)] border border-[var(--erp-border)]'
           }`}
         >
           Salesman Field Queue (KYC · Issues · Expiry · Day Closing · Controls)
         </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setShowPolicyPanel((v) => !v)}
+            className="ml-auto min-h-[40px] px-3.5 rounded-xl bg-[#F3EEE6] text-[#3B241B] border border-[#BFAE9B] hover:bg-[#E8D0A8]/50 font-bold cursor-pointer transition"
+          >
+            {showPolicyPanel ? 'Hide KYC Requirement Policy' : 'Configure Optional / Required KYC Docs'}
+          </button>
+        )}
       </div>
+
+      {/* Admin KYC Document Requirement Policy Bar */}
+      {isAdmin && showPolicyPanel && (
+        <div className="mi-card p-4 space-y-3 border-l-4 border-l-[#C49A5A]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-[#3B241B]">
+                KYC Document Requirement Policy (Controls Registration &amp; Approval Rules)
+              </h3>
+              <p className="text-[11px] text-[#66594F]">
+                By default all documents are Optional so shops can register and be approved smoothly. Mark any document Required only when mandatory for onboarding.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={savingPolicy}
+              onClick={() => void handleSaveKycPolicy()}
+              className="px-4 py-2 rounded-lg bg-[#3B241B] hover:bg-[#291810] text-[#FFFFFF] font-bold cursor-pointer disabled:opacity-50"
+            >
+              {savingPolicy ? 'Saving...' : 'Save Policy'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {ALL_DOC_TYPES.map((dt) => (
+              <div
+                key={dt}
+                className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F7F3ED] border border-[#D9CCBC]"
+              >
+                <span className="font-semibold text-[#29221E] truncate">{KYC_DOC_LABELS[dt]}</span>
+                <select
+                  value={kycPolicy[dt] || 'OPTIONAL_REGISTRATION'}
+                  onChange={(e) =>
+                    setKycPolicy((prev) => ({ ...prev, [dt]: e.target.value as KycDocRequirementMode }))
+                  }
+                  className="px-2 py-1 rounded border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E] text-[11px] font-semibold"
+                >
+                  <option value="OPTIONAL_REGISTRATION">Optional (Registration)</option>
+                  <option value="REQUIRED_REGISTRATION">Required (Registration)</option>
+                  <option value="REKYC_ONLY">Re-KYC Only</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {panelMode === 'SALESMAN_FIELD_QUEUE' ? (
         <AdminBillerFieldVerificationPanel initialKycShopId={preselectedKycShopId || undefined} />
       ) : (
         <>
-          {/* Header & Status Queue Tabs */}
+          {/* Header & 7 Status Queue Tabs */}
           <div className="mi-card p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-black text-[var(--erp-text)] flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#13A89E]" />
-                  <span>New Shop Approval — Complete KYC &amp; Document Review</span>
+                  <ShieldCheck className="w-5 h-5 text-[#8B643D]" />
+                  <span>New Shop Approval — Username, Account &amp; Optional KYC Review</span>
                 </h2>
                 <p className="text-[11px] text-[var(--erp-muted)] mt-0.5">
-                  Review complete shop registration details, inspect all encrypted photos &amp; documents, request field/document corrections, or approve with confirmation summary.
+                  Beat &amp; Salesman are optional at approval (Salesman visits are logged dynamically). Account Approval Status and KYC Verification Status are tracked separately.
                 </p>
               </div>
               <div className="relative w-full sm:w-72">
@@ -634,9 +776,10 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                   { id: 'NEW_REGISTRATION', label: 'New Registrations' },
                   { id: 'PENDING_KYC', label: 'Pending KYC' },
                   { id: 'UNDER_VERIFICATION', label: 'Held / Under Verification' },
-                  { id: 'INCOMPLETE_DOCUMENTS', label: 'Correction Requested' },
+                  { id: 'INCOMPLETE_DOCUMENTS', label: 'Correction / Re-KYC' },
                   { id: 'APPROVED', label: 'Approved' },
                   { id: 'REJECTED', label: 'Rejected (Preserved)' },
+                  { id: 'SUSPENDED', label: 'Suspended Accounts' },
                 ] as Array<{ id: KycTab; label: string }>
               ).map((t) => (
                 <button
@@ -648,7 +791,7 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
                     activeTab === t.id
-                      ? 'bg-[#142B3B] text-white dark:bg-[#13A89E]'
+                      ? 'bg-[#3B241B] text-[#FFFFFF]'
                       : 'bg-[var(--erp-surface-2)] text-[var(--erp-muted)] border border-[var(--erp-border)] hover:text-[var(--erp-text)]'
                   }`}
                 >
@@ -863,17 +1006,20 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* SECTION B: UPLOADED PHOTOS & DOCUMENTS GALLERY (NEVER FAKE IMAGES) */}
+                  {/* SECTION B: UPLOADED PHOTOS & DOCUMENTS GALLERY (TRUTHFUL OPTIONAL / REQUIRED STATUS) */}
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="font-bold text-xs uppercase text-[var(--erp-muted)] flex items-center gap-1.5">
-                        <ImageIcon className="w-3.5 h-3.5 text-[#13A89E]" />
+                        <ImageIcon className="w-3.5 h-3.5 text-[#8B643D]" />
                         <span>
-                          B. Uploaded Shop Photos &amp; KYC Documents ({uploadedDocsCount} Uploaded
-                          {missingRequiredCount > 0 ? ` · ${missingRequiredCount} Required Missing` : ' · All Required Present'})
+                          B. Uploaded Shop Photos &amp; KYC Documents ({uploadedDocsCount} Uploaded ·{' '}
+                          {missingRequiredCount > 0
+                            ? `${missingRequiredCount} Required Missing`
+                            : '0 Required Missing (Ready for Approval)'}
+                          {optionalMissingCount > 0 ? ` · ${optionalMissingCount} Optional Not Uploaded` : ''})
                         </span>
                       </h4>
-                      <span className="text-[10px] font-bold text-[#13A89E]">
+                      <span className="text-[10px] font-bold text-[#8B643D]">
                         AES-256 Encrypted · {isAdmin ? 'Admin Zoom & Download Enabled' : 'View-Only (Admin Download Only)'}
                       </span>
                     </div>
@@ -895,7 +1041,7 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                                 ? 'border-[var(--erp-border)] bg-[var(--erp-surface-2)]'
                                 : slot.required
                                 ? 'border-dashed border-amber-400/70 bg-amber-50/30 dark:bg-amber-950/10'
-                                : 'border-dashed border-[var(--erp-border)] bg-[var(--erp-surface)] opacity-80'
+                                : 'border-dashed border-[var(--erp-border)] bg-[var(--erp-surface)] opacity-85'
                             }`}
                           >
                             <div className="space-y-2">
@@ -918,9 +1064,13 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                                   >
                                     {doc?.status || 'UPLOADED'}
                                   </span>
+                                ) : slot.required ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold">
+                                    Required Missing
+                                  </span>
                                 ) : (
-                                  <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[9px] font-bold">
-                                    Missing Document
+                                  <span className="px-1.5 py-0.5 rounded bg-[#F3EEE6] text-[#66594F] border border-[#D9CCBC] text-[9px] font-semibold">
+                                    Optional · Not Uploaded
                                   </span>
                                 )}
                               </div>
@@ -997,21 +1147,112 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* SECTION C: ASSIGNMENT, CREDIT LIMIT & ADMIN APPROVAL ACTIONS */}
-                  <div className="p-4 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)] space-y-3">
-                    <h4 className="font-bold text-xs text-[var(--erp-text)] flex items-center gap-1.5">
-                      <UserCheck className="w-4 h-4 text-[#13A89E]" />
-                      <span>C. Assignment, Verification &amp; Approval Decision</span>
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                  {/* SECTION C: USERNAME & ACCOUNT SETUP */}
+                  <div className="p-4 rounded-xl border border-[#D9CCBC] bg-[#FFFFFF] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DBD0] pb-2">
+                      <h4 className="font-bold text-xs text-[#3B241B] flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4 text-[#8B643D]" />
+                        <span>C. Username &amp; Account Setup</span>
+                      </h4>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded bg-[#F3EEE6] border border-[#D9CCBC] text-[10px] font-bold text-[#3B241B]">
+                          Account: {fullData?.basicDetails.status || selectedRetailer.status}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#FCD34D] text-[10px] font-bold text-[#92400E]">
+                          KYC Verification:{' '}
+                          {(
+                            fullData?.basicDetails.kycVerificationStatus ||
+                            (uploadedDocsCount === 0 ? 'NOT_SUBMITTED' : 'PENDING_VERIFICATION')
+                          ).replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div className="p-2.5 rounded-lg bg-[#F7F3ED] border border-[#E4DBD0]">
+                        <div className="text-[10px] font-bold uppercase text-[#66594F]">Permanent Shop ID</div>
+                        <div className="font-mono font-bold text-[#29221E] mt-0.5">
+                          {fullData?.basicDetails.retailerCode || selectedRetailer.id}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#F7F3ED] border border-[#E4DBD0]">
+                        <div className="text-[10px] font-bold uppercase text-[#66594F]">Requested Username</div>
+                        <div className="font-mono font-bold text-[#29221E] mt-0.5">
+                          {fullData?.basicDetails.requestedUsername || 'Not specified'}
+                        </div>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[10px] font-bold uppercase text-[#66594F]">
+                            Unique Login Username *
+                          </label>
+                          {fullData?.basicDetails.suggestedUsername && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const sug = fullData.basicDetails.suggestedUsername || '';
+                                setLoginIdInput(sug);
+                                void handleCheckUsernameLive(sug);
+                              }}
+                              className="text-[10px] font-bold text-[#3B241B] bg-[#E8D0A8]/60 px-2 py-0.5 rounded cursor-pointer"
+                            >
+                              Use Suggested: {fullData.basicDetails.suggestedUsername}
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={loginIdInput}
+                            disabled={fullData?.canEditUsername === false}
+                            onChange={(e) => {
+                              setLoginIdInput(e.target.value.replace(/[^A-Za-z0-9._-]/g, '').toLowerCase());
+                              setUsernameCheck({ checking: false, available: null, message: '' });
+                            }}
+                            placeholder="e.g. shree_balaji_sojat"
+                            className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E] font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleCheckUsernameLive(loginIdInput)}
+                            className="px-3 py-1.5 rounded-lg bg-[#3B241B] text-[#FFFFFF] font-bold cursor-pointer shrink-0"
+                          >
+                            {usernameCheck.checking ? '...' : 'Check'}
+                          </button>
+                        </div>
+                        {usernameCheck.message && (
+                          <p
+                            className={`text-[10px] font-bold mt-1 ${
+                              usernameCheck.available ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
+                          >
+                            {usernameCheck.message}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION D: OPTIONAL DEFAULT AREA SETTINGS (NOT REQUIRED FOR APPROVAL) */}
+                  <div className="p-4 rounded-xl border border-[#D9CCBC] bg-[#F7F3ED] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-bold text-xs text-[#3B241B] flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#8B643D]" />
+                        <span>D. Village &amp; Optional Default Area Settings</span>
+                      </h4>
+                      <span className="text-[10px] font-semibold text-[#66594F]">
+                        Beat &amp; Salesman are strictly OPTIONAL — shops approve without them
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       <div>
-                        <label className="text-[10px] font-bold uppercase text-[var(--erp-muted)] block mb-1">
-                          Village Master *
+                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
+                          Registered Village (Permanent) *
                         </label>
                         <select
                           value={villageIdInput}
                           onChange={(e) => setVillageIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)]"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
                         >
                           <option value="">-- Select Village --</option>
                           {villages
@@ -1024,15 +1265,15 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold uppercase text-[var(--erp-muted)] block mb-1">
-                          Assign Beat
+                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
+                          Default Beat (Optional)
                         </label>
                         <select
                           value={beatIdInput}
                           onChange={(e) => setBeatIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)]"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
                         >
-                          <option value="">-- Select Beat --</option>
+                          <option value="">-- Leave Blank (Optional) --</option>
                           {beats.map((b) => (
                             <option key={b.id} value={b.id}>
                               {b.name}
@@ -1041,15 +1282,15 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold uppercase text-[var(--erp-muted)] block mb-1">
-                          Assign Salesman
+                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
+                          Default Salesman (Optional)
                         </label>
                         <select
                           value={salesmanIdInput}
                           onChange={(e) => setSalesmanIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)]"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
                         >
-                          <option value="">-- Select Salesman --</option>
+                          <option value="">-- Leave Blank (Dynamic Visits) --</option>
                           {activeSalesmen.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name}
@@ -1058,62 +1299,60 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                         </select>
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold uppercase text-[var(--erp-muted)] block mb-1">
-                          Login ID
+                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
+                          Default Route (Optional)
                         </label>
                         <input
                           type="text"
-                          value={loginIdInput}
-                          onChange={(e) => setLoginIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] font-mono"
+                          value={defaultRouteInput}
+                          onChange={(e) => setDefaultRouteInput(e.target.value)}
+                          placeholder="Optional route note"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
                         />
                       </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION E: APPROVAL DECISION & CREDIT LIMIT */}
+                  <div className="p-4 rounded-xl border border-[#D9CCBC] bg-[#FFFFFF] space-y-3">
+                    <h4 className="font-bold text-xs text-[#3B241B] flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#8B643D]" />
+                      <span>E. Approval Decision</span>
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {isAdmin && (
                         <div>
-                          <label className="text-[10px] font-bold uppercase text-[var(--erp-muted)] block mb-1">
+                          <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
                             Approved Credit Limit (₹)
                           </label>
                           <input
                             type="number"
                             value={creditLimitInput}
                             onChange={(e) => setCreditLimitInput(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] font-mono"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E] font-mono"
                           />
                         </div>
                       )}
+                      <div className={isAdmin ? 'sm:col-span-2' : 'sm:col-span-3'}>
+                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
+                          Approval / Verification Remarks
+                        </label>
+                        <input
+                          type="text"
+                          value={remarksInput}
+                          onChange={(e) => setRemarksInput(e.target.value)}
+                          placeholder="Add remarks for hold, Re-KYC, or final approval..."
+                          className="w-full px-3 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-[var(--erp-muted)] block mb-1">
-                        Approval / Verification Remarks
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={remarksInput}
-                        onChange={(e) => setRemarksInput(e.target.value)}
-                        placeholder="Add remarks for hold, assignment, or final approval..."
-                        className="w-full px-3 py-2 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)]"
-                      />
-                    </div>
-
-                    {/* Complete Admin Action Bar */}
                     <div className="flex flex-wrap gap-2 pt-1">
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() => void submitAdminAction('ASSIGN_BEAT_SALESMAN')}
-                          className="px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] hover:bg-[var(--erp-surface-2)] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        >
-                          <UserCheck className="w-3.5 h-3.5 text-[#13A89E]" />
-                          <span>Save Beat / Salesman Assignment</span>
-                        </button>
-                      )}
                       <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => void submitAdminAction('HOLD_FOR_VERIFICATION')}
-                        className="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-3 py-2 rounded-xl bg-[#5A3828] hover:bg-[#3B241B] text-[#FFFFFF] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <Clock className="w-3.5 h-3.5" />
                         <span>Hold for Verification</span>
@@ -1125,10 +1364,23 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                           setCorrectionRemarksInput(remarksInput);
                           setShowCorrectionModal(true);
                         }}
-                        className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-3 py-2 rounded-xl bg-[#C49A5A] hover:bg-[#b58947] text-[#291810] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>Request Correction</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() =>
+                          void submitAdminAction('REQUEST_REKYC', {
+                            remarks: remarksInput.trim() || 'Please upload / update KYC documents.',
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl bg-[#F3EEE6] hover:bg-[#E8D0A8]/60 text-[#3B241B] border border-[#BFAE9B] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Request Re-KYC</span>
                       </button>
                       <button
                         type="button"
@@ -1137,29 +1389,29 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                           setRejectReasonInput(remarksInput);
                           setShowRejectModal(true);
                         }}
-                        className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-3 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         <XCircle className="w-3.5 h-3.5" />
-                        <span>Reject</span>
+                        <span>Reject Shop</span>
                       </button>
                       <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => setShowApproveConfirm(true)}
-                        className="ml-auto px-4 py-2 rounded-xl bg-[#13A89E] hover:bg-[#0F8E85] text-white font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="ml-auto px-4 py-2 rounded-xl bg-[#3B241B] hover:bg-[#291810] text-[#FFFFFF] font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
-                        <CheckCircle2 className="w-4 h-4" />
+                        <CheckCircle2 className="w-4 h-4 text-[#E8D0A8]" />
                         <span>Review &amp; Approve Shop</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* SECTION D: ADMIN INTERNAL REMARKS */}
+                  {/* SECTION F: INTERNAL REMARKS & APPROVAL HISTORY */}
                   {isAdmin && (
                     <div className="space-y-2">
                       <h4 className="font-bold text-xs uppercase text-[var(--erp-muted)] flex items-center gap-1.5">
-                        <MessageSquarePlus className="w-3.5 h-3.5 text-[#13A89E]" />
-                        <span>D. Internal Admin Remarks ({(fullData?.internalRemarks || []).length})</span>
+                        <MessageSquarePlus className="w-3.5 h-3.5 text-[#8B643D]" />
+                        <span>F1. Internal Admin Remarks ({(fullData?.internalRemarks || []).length})</span>
                       </h4>
                       <div className="flex gap-2">
                         <input
@@ -1173,7 +1425,7 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                           type="button"
                           disabled={actionBusy || !internalRemarkText.trim()}
                           onClick={() => void handleAddInternalRemark()}
-                          className="px-3.5 py-2 rounded-xl bg-[#142B3B] text-white font-bold cursor-pointer disabled:opacity-50"
+                          className="px-3.5 py-2 rounded-xl bg-[#3B241B] text-[#FFFFFF] font-bold cursor-pointer disabled:opacity-50"
                         >
                           Add Remark
                         </button>
@@ -1199,11 +1451,11 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     </div>
                   )}
 
-                  {/* SECTION E: COMPLETE SHOP APPROVAL HISTORY */}
+                  {/* SECTION F2: COMPLETE SHOP APPROVAL HISTORY */}
                   <div className="space-y-2">
                     <h4 className="font-bold text-xs uppercase text-[var(--erp-muted)] flex items-center gap-1.5">
-                      <History className="w-3.5 h-3.5 text-[#13A89E]" />
-                      <span>E. Complete Shop Approval History ({(fullData?.approvalHistory || []).length})</span>
+                      <History className="w-3.5 h-3.5 text-[#8B643D]" />
+                      <span>F2. Complete Shop Approval History ({(fullData?.approvalHistory || []).length})</span>
                     </h4>
                     <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
                       {(fullData?.approvalHistory || []).map((h) => (
@@ -1293,16 +1545,24 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-[11px] flex items-center justify-between">
-                  <span>Documents Uploaded &amp; Reviewed:</span>
-                  <strong className="font-mono">
-                    {uploadedDocsCount} uploaded ({missingRequiredCount} required missing)
-                  </strong>
+                <div className="p-3 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-[11px] space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span>Documents Uploaded:</span>
+                    <strong className="font-mono">
+                      {uploadedDocsCount} uploaded · {missingRequiredCount} required missing
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Resulting Account / KYC Status:</span>
+                    <strong className="font-mono">
+                      Account: APPROVED · KYC: {uploadedDocsCount > 0 ? 'VERIFIED' : 'NOT SUBMITTED'}
+                    </strong>
+                  </div>
                 </div>
 
                 {missingRequiredCount > 0 && (
                   <div className="p-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 text-[11px] font-semibold">
-                    Note: {missingRequiredCount} standard KYC document(s) are missing. Confirm only if physical verification is complete.
+                    Note: {missingRequiredCount} required KYC document(s) are missing. Confirm only if physical verification is complete.
                   </div>
                 )}
 
@@ -1318,7 +1578,7 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleConfirmApprove()}
-                    className="px-4 py-2 rounded-xl bg-[#13A89E] hover:bg-[#0F8E85] text-white font-black cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#3B241B] hover:bg-[#291810] text-[#FFFFFF] font-black cursor-pointer disabled:opacity-50"
                   >
                     {actionBusy ? 'Approving...' : 'Confirm & Activate Shop Account'}
                   </button>

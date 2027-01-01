@@ -454,7 +454,19 @@ export type BillerPermissionKey =
   | 'sendPaymentReminders'
   | 'viewEmployeePerformance'
   | 'viewBackupStatus'
-  | 'manageDocExpiry';
+  | 'manageDocExpiry'
+  | 'manageVillageVisibility'
+  | 'editBasicShopDetails'
+  | 'editShopAddress'
+  | 'editShopGstDetails'
+  | 'editShopCreditLimit'
+  | 'uploadReplaceKycDocs'
+  | 'verifyKycDocs'
+  | 'changeDefaultSalesman'
+  | 'changeDefaultBeat';
+
+export type KycDocRequirementMode = 'REQUIRED_REGISTRATION' | 'OPTIONAL_REGISTRATION' | 'REKYC_ONLY';
+export type ShopKycVerificationStatus = 'NOT_SUBMITTED' | 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED';
 
 export interface BillerWorkPermissionProfile {
   createBusyInvoiceRef: boolean;
@@ -532,6 +544,15 @@ export interface BillerWorkPermissionProfile {
   viewEmployeePerformance?: boolean;
   viewBackupStatus?: boolean;
   manageDocExpiry?: boolean;
+  manageVillageVisibility?: boolean;
+  editBasicShopDetails?: boolean;
+  editShopAddress?: boolean;
+  editShopGstDetails?: boolean;
+  editShopCreditLimit?: boolean;
+  uploadReplaceKycDocs?: boolean;
+  verifyKycDocs?: boolean;
+  changeDefaultSalesman?: boolean;
+  changeDefaultBeat?: boolean;
   disabledReason?: string;
   disabledReasons?: Partial<Record<BillerPermissionKey, string>>;
   updatedById?: string;
@@ -619,6 +640,7 @@ export interface Retailer {
   beatId?: string;
   areaId?: string;
   areaName?: string;
+  defaultRoute?: string;
   assignedSalesmanId?: string;
   category: CustomerCategory;
   creditLimit: number;
@@ -658,10 +680,12 @@ export interface Retailer {
   registrationSource: 'SELF' | 'SELF_WEB' | 'SALESMAN' | 'ADMIN' | 'BILLER' | 'BULK_IMPORT';
   registeredBySalesmanId?: string;
   loginId?: string;
+  requestedUsername?: string;
   loginPassword?: string;
   pendingPasswordHash?: string;
   mustChangePassword?: boolean;
   kycStatus?: KycStatus;
+  kycVerificationStatus?: ShopKycVerificationStatus;
   fieldKycStatus?: FieldKycStatus;
   kycConsentGiven?: boolean;
   kycConsentAt?: string;
@@ -743,6 +767,21 @@ export interface Retailer {
   busyOutstandingAmount?: number;
   busyOutstandingUpdatedAt?: string;
   busyOutstandingUpdatedBy?: string;
+  // Complete Shop Registration, Permanent Profile, Re-KYC & Separate Account Status
+  registeredBusinessName?: string;
+  requestedUserId?: string;
+  accountStatus?: ShopAccountStatus;
+  approvedAt?: string;
+  approvedBy?: string;
+  approvedById?: string;
+  kycOrderRestricted?: boolean;
+  kycOrderRestrictionReason?: string;
+  kycOrderRestrictedBy?: string;
+  kycOrderRestrictedAt?: string;
+  activeReKycRequest?: ReKycRequestRecord | null;
+  reKycRequests?: ReKycRequestRecord[];
+  profileChangeHistory?: ShopChangeHistoryEntry[];
+  userIdChangeHistory?: UserIdChangeLogEntry[];
 }
 
 export interface AreaRecord {
@@ -2436,6 +2475,8 @@ export interface ShopVisitEntry {
   retailerName: string;
   village: string;
   beatId: string;
+  actualBeatName?: string;
+  actualRouteName?: string;
   salesmanId: string;
   salesmanName: string;
   visitDate: string;
@@ -2443,8 +2484,11 @@ export interface ShopVisitEntry {
   endTime: string;
   durationMinutes?: number;
   result: VisitResultType;
+  visitPurpose?: string;
+  visitStatus?: 'STARTED' | 'COMPLETED' | 'CANCELLED';
   reason?: string;
   notes?: string;
+  remarks?: string;
   shopkeeperFeedback?: string;
   nextFollowUpDate?: string;
   nextFollowUpTime?: string;
@@ -2460,9 +2504,11 @@ export interface ShopVisitEntry {
   visitType?: 'BEAT' | 'OUTSIDE_BEAT';
   orderId?: string;
   orderNumber?: string;
+  orderReference?: string;
   paymentId?: string;
   paymentRecordedAmount?: number;
   isProductive?: boolean;
+  createdAt?: string;
 }
 
 export type FollowUpCompletionResult =
@@ -2627,6 +2673,7 @@ export interface RolePermissions {
   billerCanResetShopkeeperPasswords?: boolean;
   billerCanViewPaymentControlCentre?: boolean;
   billerCanVerifyEmployeeKyc?: boolean;
+  billerCanManageVillageVisibility?: boolean;
   packerCanRemoveItemsDuringPacking?: boolean;
   // Delivery Boy Rights
   deliveryCanCollectPayment: boolean;
@@ -5307,10 +5354,21 @@ export interface EmployeeLiveStatus {
   currentOrderNumber?: string;
 }
 
+export type ShopAccountStatus =
+  | 'PENDING_APPROVAL'
+  | 'ACTIVE'
+  | 'TEMPORARILY_LOCKED'
+  | 'SUSPENDED'
+  | 'DEACTIVATED';
+
 export type KycStatus =
+  | 'NOT_SUBMITTED'
   | 'NEW_REGISTRATION'
   | 'PENDING_KYC'
+  | 'PENDING_VERIFICATION'
   | 'UNDER_VERIFICATION'
+  | 'RE_KYC_REQUIRED'
+  | 'RE_KYC_SUBMITTED'
   | 'APPROVED'
   | 'REJECTED'
   | 'INCOMPLETE_DOCUMENTS';
@@ -5340,6 +5398,97 @@ export interface KycDocumentSummary {
   uploadedAt: string;
   reviewedByName?: string;
   reviewedAt?: string;
+  versionNumber?: number;
+  isCurrent?: boolean;
+  replacedById?: string;
+  reKycRequestId?: string;
+  submissionRef?: string;
+  uploadedByName?: string;
+  uploadedByRole?: string;
+  retentionUntil?: string;
+}
+
+export interface ReKycRequestRecord {
+  id: string;
+  retailerId: string;
+  shopName: string;
+  requestedDocs: KycDocType[];
+  reason: string;
+  instructions?: string;
+  deadline?: string;
+  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
+  status: 'REQUESTED' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED';
+  requestedById: string;
+  requestedByName: string;
+  requestedByRole: UserRole;
+  requestedAt: string;
+  submissionRef?: string;
+  submittedAt?: string;
+  submittedDocs?: KycDocType[];
+  shopkeeperRemarks?: string;
+  reviewedById?: string;
+  reviewedByName?: string;
+  reviewedByRole?: UserRole;
+  reviewedAt?: string;
+  reviewRemarks?: string;
+  reviewDecision?: string;
+}
+
+export interface ShopChangeHistoryEntry {
+  id: string;
+  retailerId: string;
+  shopName: string;
+  category: 'PROFILE_EDIT' | 'GST_EDIT' | 'USER_ID_CHANGE' | 'ACCOUNT_STATUS' | 'KYC_RESTRICTION' | 'ASSIGNMENT';
+  fieldName: string;
+  fieldLabel: string;
+  oldValue: string;
+  newValue: string;
+  reason?: string;
+  verificationTriggered?: boolean;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole | 'PUBLIC';
+  createdAt: string;
+}
+
+export interface ShopAccountActivityEntry {
+  id: string;
+  retailerId: string;
+  eventType:
+    | 'REGISTRATION'
+    | 'INITIAL_KYC_SUBMISSION'
+    | 'INITIAL_APPROVAL'
+    | 'SHOP_REJECTED'
+    | 'SHOP_HELD'
+    | 'RE_KYC_REQUEST'
+    | 'RE_KYC_SUBMISSION'
+    | 'DOC_REPLACEMENT'
+    | 'KYC_APPROVAL'
+    | 'KYC_REJECTION'
+    | 'PROFILE_EDIT'
+    | 'USER_ID_CHANGE'
+    | 'ACCOUNT_STATUS_CHANGE'
+    | 'KYC_RESTRICTION_CHANGE';
+  actionLabel: string;
+  previousValue?: string;
+  newValue?: string;
+  remarks?: string;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole | 'PUBLIC';
+  createdAt: string;
+}
+
+export interface UserIdChangeLogEntry {
+  id: string;
+  retailerId: string;
+  oldUserId: string;
+  newUserId: string;
+  reason: string;
+  changedById: string;
+  changedByName: string;
+  changedByRole: UserRole;
+  createdAt: string;
 }
 
 export interface KycHistoryEntry {
@@ -5347,13 +5496,19 @@ export interface KycHistoryEntry {
   action:
     | 'SUBMITTED'
     | 'DOC_UPLOADED'
+    | 'DOC_REPLACED'
     | 'UNDER_VERIFICATION'
     | 'APPROVED'
     | 'REJECTED'
     | 'REQUEST_MISSING_DOCS'
+    | 'REQUEST_MORE_INFO'
+    | 'HOLD_APPLICATION'
+    | 'RE_KYC_REQUESTED'
+    | 'RE_KYC_SUBMITTED'
     | 'REUPLOADED'
     | 'INTERNAL_REMARK'
-    | 'ASSIGNMENT_UPDATED';
+    | 'ASSIGNMENT_UPDATED'
+    | 'PROFILE_UPDATED';
   previousStatus?: string;
   newStatus?: string;
   actorId: string;
@@ -5362,6 +5517,7 @@ export interface KycHistoryEntry {
   remarks?: string;
   missingDocs?: KycDocType[];
   missingFields?: string[];
+  submissionRef?: string;
   timestamp: string;
 }
 
@@ -7844,3 +8000,83 @@ export interface PortalPaymentDisplayPayload {
   invoiceSettings: InvoiceDisplaySettings;
   financialYear: FinancialYearPolicySettings;
 }
+
+// ============================================================================
+// COMPANY & PRODUCT VILLAGE-WISE VISIBILITY CONTROL
+// ============================================================================
+
+export type VillageVisibilityReason =
+  | 'VISIBLE'
+  | 'GLOBAL_COMPANY_INACTIVE'
+  | 'GLOBAL_PRODUCT_INACTIVE'
+  | 'COMPANY_HIDDEN_IN_VILLAGE'
+  | 'PRODUCT_HIDDEN_IN_VILLAGE';
+
+export interface CompanyVillageVisibilityRule {
+  id: string;
+  companyName: string;
+  companyKey: string;
+  villageId: string;
+  villageName: string;
+  villageKey: string;
+  isVisible: boolean;
+  updatedById: string;
+  updatedByName: string;
+  updatedByRole: 'ADMIN' | 'BILLER';
+  reason?: string;
+  updatedAt: string;
+}
+
+export interface ProductVillageVisibilityRule {
+  id: string;
+  productId: string;
+  productName: string;
+  companyName: string;
+  companyKey: string;
+  villageId: string;
+  villageName: string;
+  villageKey: string;
+  isVisible: boolean;
+  updatedById: string;
+  updatedByName: string;
+  updatedByRole: 'ADMIN' | 'BILLER';
+  reason?: string;
+  updatedAt: string;
+}
+
+export interface VillageVisibilityRulesPayload {
+  companyRules: CompanyVillageVisibilityRule[];
+  productRules: ProductVillageVisibilityRule[];
+}
+
+export interface VillageVisibilityAuditEntry {
+  id: string;
+  entityType: 'COMPANY' | 'PRODUCT' | 'BULK';
+  companyName?: string;
+  productId?: string;
+  productName?: string;
+  villageId: string;
+  villageName: string;
+  villageKey: string;
+  previousVisibility: 'VISIBLE' | 'HIDDEN';
+  newVisibility: 'VISIBLE' | 'HIDDEN';
+  changedById: string;
+  changedByName: string;
+  changedByRole: 'ADMIN' | 'BILLER';
+  reason?: string;
+  actionSource: 'SINGLE' | 'BULK' | 'RESTORE_HISTORY' | 'RESTORE_DEFAULT';
+  batchId?: string;
+  createdAt: string;
+}
+
+export interface VillageVisibilityEvaluation {
+  visible: boolean;
+  reason: VillageVisibilityReason;
+  message: string;
+  globalCompanyActive: boolean;
+  globalProductActive: boolean;
+  companyVisibleInVillage: boolean;
+  productVisibleInVillage: boolean;
+  blockedByCompanyInVillage: boolean;
+}
+

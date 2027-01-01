@@ -19,6 +19,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { User, Retailer, UserRole } from '../../types';
 import { SafeImage } from '../common/SafeImage';
+import { CompleteShopProfileEditorModal } from '../common/CompleteShopProfileEditorModal';
 
 interface AdminMasterRolesTabProps {
   onSimulateRole: (role: UserRole) => void;
@@ -542,125 +543,12 @@ export const AdminMasterRolesTab: React.FC<AdminMasterRolesTabProps> = ({
         </div>
       )}
 
-      {/* MODAL 1: EDIT RETAILER DETAILS */}
-      {editingRetailer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 p-4 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm">दुकानदार प्रोफाइल व सेटिंग्स एडिट करें</h3>
-                <p className="text-xs text-slate-300">{editingRetailer.shopName}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingRetailer(null)}
-                className="p-1 rounded-full text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveRetailer} className="p-5 space-y-3.5 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">दुकान का नाम *</label>
-                  <input
-                    type="text"
-                    required
-                    value={retailerFormData.shopName || ''}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, shopName: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">मालिक का नाम *</label>
-                  <input
-                    type="text"
-                    required
-                    value={retailerFormData.ownerName || ''}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, ownerName: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">मोबाइल नंबर (लॉगिन ID) *</label>
-                  <input
-                    type="text"
-                    required
-                    value={retailerFormData.phone || ''}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, phone: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">क्रेडिट लिमिट (₹)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={retailerFormData.creditLimit || 0}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, creditLimit: parseInt(e.target.value, 10) || 0 }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">असाइन बीट / रूट</label>
-                  <select
-                    value={retailerFormData.beatId || ''}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, beatId: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white"
-                  >
-                    {beats.map(b => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">गाँव / कस्बा</label>
-                  <input
-                    type="text"
-                    value={retailerFormData.village || ''}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, village: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-900"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">GSTIN नंबर</label>
-                  <input
-                    type="text"
-                    value={retailerFormData.gstNumber || ''}
-                    onChange={e => setRetailerFormData(prev => ({ ...prev, gstNumber: e.target.value }))}
-                    className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono uppercase"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setEditingRetailer(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 font-bold text-slate-600 cursor-pointer"
-                >
-                  रद्द करें
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-xs transition cursor-pointer"
-                >
-                  सेव व अपडेट करें
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* MODAL 1: COMPLETE SHOP PROFILE EDITOR */}
+      <CompleteShopProfileEditorModal
+        retailer={editingRetailer}
+        isOpen={Boolean(editingRetailer)}
+        onClose={() => setEditingRetailer(null)}
+      />
 
       {/* MODAL 2: EDIT STAFF DETAILS */}
       {editingUser && (

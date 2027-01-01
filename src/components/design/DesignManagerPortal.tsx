@@ -51,6 +51,7 @@ import { ProductDisplayPatternEditor } from '../common/ProductDisplayPatternEdit
 import { AdminCataloguePdfTab } from '../admin/AdminCataloguePdfTab';
 import { TeamChatModule } from '../chat/TeamChatModule';
 import { DesignerStudioWorkbench } from './DesignerStudioWorkbench';
+import { HomePageBuilderWorkspace } from './HomePageBuilderWorkspace';
 
 const ALL_TRUE_PERMS: DesignManagerPermissionProfile = {
   editWebsiteLayout: true,
@@ -152,7 +153,7 @@ export const DesignManagerPortal: React.FC = () => {
   }, [isAdmin, currentUser.designPermissions]);
 
   const [activeMenuKey, setActiveMenuKey] = useState<string>('DM_WEBSITE');
-  const [activeSubmenuKey, setActiveSubmenuKey] = useState<string>('DM_WEB_STUDIO');
+  const [activeSubmenuKey, setActiveSubmenuKey] = useState<string>('DM_HOME_BUILDER');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -624,7 +625,7 @@ export const DesignManagerPortal: React.FC = () => {
         setActiveSubmenuKey(sk);
       }}
       headerActions={
-        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#13A89E] bg-[#13A89E]/12 border border-[#13A89E]/30 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#3B241B] bg-[#EEE5DA] border border-[#3B241B]/25 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">
           <Lock className="w-3.5 h-3.5" /> Financials &amp; Billing Isolated
         </span>
       }
@@ -634,7 +635,7 @@ export const DesignManagerPortal: React.FC = () => {
         <div
           className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
             feedback.type === 'ok'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              ? 'bg-[#EEE5DA] border-[#3B241B]/30 text-[#3B241B]'
               : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}
         >
@@ -648,38 +649,38 @@ export const DesignManagerPortal: React.FC = () => {
       {/* ==================== 1. DM_DASHBOARD ==================== */}
       {activeMenuKey === 'DM_DASHBOARD' && (
         <div className="space-y-4">
-          <div className="mi-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#142B3B] via-[#1B384C] to-[#203F52] text-white border-[#203F52]">
+          <div className="mi-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#3B241B] text-white border-[#3B241B]">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E5B86B] mb-1">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#C9A06A] mb-1">
                 <Sparkles className="w-3.5 h-3.5" /> Creative &amp; Branding Studio
               </span>
               <h2 className="text-base sm:text-lg font-bold text-white">
-                Website Design Manager &amp; Creative Scheme Hub
+                Website Design Manager &amp; Visual Home Page Builder
               </h2>
-              <p className="text-xs text-[#C8D8E2] mt-0.5">
-                {companySettings.companyName} · Manage homepage layout, banners, promotional scheme creatives &amp; shopkeeper info requests. Credit limits, ledgers, BUSY bills and ERP order rates remain strictly hidden.
+              <p className="text-xs text-[#E8D5BD] mt-0.5">
+                {companySettings.companyName} · Build and preview the live public Home Page, select real database companies &amp; products, customize Monika Premium Ivory &amp; Emerald colours, banners &amp; contact details.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  setActiveMenuKey('DM_SCHEMES');
-                  setActiveSubmenuKey('DM_SCH_TEMPLATES');
+                  setActiveMenuKey('DM_WEBSITE');
+                  setActiveSubmenuKey('DM_HOME_BUILDER');
                 }}
-                className="mi-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#EEE5DA] text-[#3B241B] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> New Scheme Creative
+                <Globe className="w-3.5 h-3.5" /> Open Home Page Builder
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setActiveMenuKey('DM_WEBSITE');
-                  setActiveSubmenuKey('DM_WEB_STUDIO');
+                  setActiveMenuKey('DM_SCHEMES');
+                  setActiveSubmenuKey('DM_SCH_TEMPLATES');
                 }}
                 className="px-3.5 py-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Globe className="w-3.5 h-3.5" /> Open Designer Management Studio (13)
+                <Plus className="w-3.5 h-3.5" /> New Scheme Creative
               </button>
             </div>
           </div>
@@ -704,7 +705,7 @@ export const DesignManagerPortal: React.FC = () => {
               icon={<Globe className="w-4 h-4" />}
               onClick={() => {
                 setActiveMenuKey('DM_WEBSITE');
-                setActiveSubmenuKey('DM_WEB_STUDIO');
+                setActiveSubmenuKey('DM_HOME_BUILDER');
               }}
             />
             <SparkKpiCard
@@ -735,7 +736,7 @@ export const DesignManagerPortal: React.FC = () => {
             <div className="mi-card p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[var(--erp-border)] pb-2">
                 <h3 className="text-sm font-bold text-[var(--erp-text)] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#13A89E]" /> Assigned Design Permissions (12)
+                  <ShieldCheck className="w-4 h-4 text-[#5A3828]" /> Assigned Design Permissions (12)
                 </h3>
                 <span className="text-[11px] font-mono text-[var(--erp-muted)]">{isAdmin ? 'ADMIN FULL' : 'ROLE PROFILE'}</span>
               </div>
@@ -786,25 +787,36 @@ export const DesignManagerPortal: React.FC = () => {
       {/* ==================== 2. DM_WEBSITE ==================== */}
       {activeMenuKey === 'DM_WEBSITE' && (
         <div className="space-y-4">
-          <div className="mi-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveSubmenuKey('DM_HOME_BUILDER')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 transition ${
+                  activeSubmenuKey === 'DM_HOME_BUILDER'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B]'
+                    : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)] hover:border-[#3B241B]'
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5 text-[#C9A06A]" /> Home Page Builder
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveSubmenuKey('DM_WEB_STUDIO')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                   activeSubmenuKey === 'DM_WEB_STUDIO'
-                    ? 'bg-[#0F2544] text-white border-[#0F2544] dark:bg-[#13A89E] dark:border-[#13A89E]'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B]'
                     : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)]'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" /> Visual Website, App &amp; Shopkeeper Studio (13)
+                <Sparkles className="w-3.5 h-3.5" /> App &amp; Shopkeeper Studio
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSubmenuKey('DM_WEB_SECTIONS')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeSubmenuKey !== 'DM_WEB_STUDIO' && activeSubmenuKey !== 'DM_WEB_PREVIEW' && activeSubmenuKey !== 'DM_WEB_PATTERN' && activeSubmenuKey !== 'DM_WEB_CATALOGUES' && activeSubmenuKey !== 'DM_WEB_CONTACT'
-                    ? 'bg-[#142B3B] text-white border-[#142B3B] dark:bg-[#13A89E] dark:border-[#13A89E]'
+                  activeSubmenuKey === 'DM_WEB_SECTIONS'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B]'
                     : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)]'
                 }`}
               >
@@ -815,7 +827,7 @@ export const DesignManagerPortal: React.FC = () => {
                 onClick={() => setActiveSubmenuKey('DM_WEB_PATTERN')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                   activeSubmenuKey === 'DM_WEB_PATTERN'
-                    ? 'bg-[#142B3B] text-white border-[#142B3B] dark:bg-[#13A89E] dark:border-[#13A89E]'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B]'
                     : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)]'
                 }`}
               >
@@ -826,7 +838,7 @@ export const DesignManagerPortal: React.FC = () => {
                 onClick={() => setActiveSubmenuKey('DM_WEB_CATALOGUES')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                   activeSubmenuKey === 'DM_WEB_CATALOGUES'
-                    ? 'bg-[#142B3B] text-white border-[#142B3B] dark:bg-[#13A89E] dark:border-[#13A89E]'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B]'
                     : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)]'
                 }`}
               >
@@ -838,7 +850,7 @@ export const DesignManagerPortal: React.FC = () => {
                   onClick={() => setActiveSubmenuKey('DM_WEB_CONTACT')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
                     activeSubmenuKey === 'DM_WEB_CONTACT'
-                      ? 'bg-[#142B3B] text-white border-[#142B3B] dark:bg-[#13A89E] dark:border-[#13A89E]'
+                      ? 'bg-[#3B241B] text-white border-[#3B241B]'
                       : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)]'
                   }`}
                 >
@@ -850,14 +862,14 @@ export const DesignManagerPortal: React.FC = () => {
                 onClick={() => setActiveSubmenuKey('DM_WEB_PREVIEW')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
                   activeSubmenuKey === 'DM_WEB_PREVIEW'
-                    ? 'bg-[#142B3B] text-white border-[#142B3B] dark:bg-[#13A89E] dark:border-[#13A89E]'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B]'
                     : 'bg-[var(--erp-surface)] text-[var(--erp-text)] border-[var(--erp-border)]'
                 }`}
               >
                 Live Desktop / Mobile Preview
               </button>
             </div>
-            {activeSubmenuKey !== 'DM_WEB_STUDIO' && activeSubmenuKey !== 'DM_WEB_CATALOGUES' && activeSubmenuKey !== 'DM_WEB_CONTACT' && (
+            {activeSubmenuKey !== 'DM_HOME_BUILDER' && activeSubmenuKey !== 'DM_WEB_STUDIO' && activeSubmenuKey !== 'DM_WEB_CATALOGUES' && activeSubmenuKey !== 'DM_WEB_CONTACT' && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -879,7 +891,9 @@ export const DesignManagerPortal: React.FC = () => {
             )}
           </div>
 
-          {activeSubmenuKey === 'DM_WEB_STUDIO' ? (
+          {activeSubmenuKey === 'DM_HOME_BUILDER' ? (
+            <HomePageBuilderWorkspace />
+          ) : activeSubmenuKey === 'DM_WEB_STUDIO' ? (
             <DesignerStudioWorkbench />
           ) : activeSubmenuKey === 'DM_WEB_PATTERN' ? (
             <div className="mi-card p-5 space-y-3">
@@ -935,7 +949,7 @@ export const DesignManagerPortal: React.FC = () => {
                 {studioDraft.showAnnouncementBanner !== false && studioDraft.frontPageAnnouncement && (
                   <div
                     className="px-4 py-2 text-xs font-bold text-white text-center"
-                    style={{ backgroundColor: studioDraft.accentColor || '#13A89E' }}
+                    style={{ backgroundColor: studioDraft.accentColor || '#5A3828' }}
                   >
                     {studioDraft.announcementBadgeText ? `${studioDraft.announcementBadgeText} · ` : ''}
                     {studioDraft.frontPageAnnouncement}
@@ -943,7 +957,7 @@ export const DesignManagerPortal: React.FC = () => {
                 )}
                 <div
                   className="p-6 text-white space-y-3"
-                  style={{ backgroundColor: studioDraft.primaryColor || '#142B3B' }}
+                  style={{ backgroundColor: studioDraft.primaryColor || '#3B241B' }}
                 >
                   <div className="flex items-center gap-3">
                     {studioDraft.logoUrl && (
@@ -965,11 +979,11 @@ export const DesignManagerPortal: React.FC = () => {
                 </div>
                 <div className="p-4 space-y-3 bg-[var(--erp-surface)]">
                   {studioDraft.productDisplayPattern && (
-                    <div className="p-2.5 rounded-xl bg-[#13A89E]/10 border border-[#13A89E]/25 text-xs flex items-center justify-between">
+                    <div className="p-2.5 rounded-xl bg-[#5A3828]/10 border border-[#5A3828]/25 text-xs flex items-center justify-between">
                       <span className="font-bold text-[var(--erp-text)]">
                         Catalog Pattern: {studioDraft.productDisplayPattern.layout}
                       </span>
-                      <span className="font-mono text-[11px] text-[#13A89E]">
+                      <span className="font-mono text-[11px] text-[#5A3828]">
                         {studioDraft.productDisplayPattern.columnsDesktop} Desktop / {studioDraft.productDisplayPattern.columnsMobile} Mobile Cols
                       </span>
                     </div>
@@ -1030,7 +1044,7 @@ export const DesignManagerPortal: React.FC = () => {
                     <input
                       type="color"
                       disabled={!dp.editWebsiteLayout}
-                      value={studioDraft.primaryColor || '#142B3B'}
+                      value={studioDraft.primaryColor || '#3B241B'}
                       onChange={(e) => setStudioDraft((p) => ({ ...p, primaryColor: e.target.value }))}
                       className="mi-input w-full h-9 px-1 cursor-pointer"
                     />
@@ -1040,7 +1054,7 @@ export const DesignManagerPortal: React.FC = () => {
                     <input
                       type="color"
                       disabled={!dp.editWebsiteLayout}
-                      value={studioDraft.accentColor || '#13A89E'}
+                      value={studioDraft.accentColor || '#5A3828'}
                       onChange={(e) => setStudioDraft((p) => ({ ...p, accentColor: e.target.value }))}
                       className="mi-input w-full h-9 px-1 cursor-pointer"
                     />
@@ -1604,7 +1618,7 @@ export const DesignManagerPortal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEditingSchemeId(null)}
-                    className="text-xs font-bold text-[#13A89E] underline cursor-pointer"
+                    className="text-xs font-bold text-[#5A3828] underline cursor-pointer"
                   >
                     Cancel Edit
                   </button>
@@ -1629,8 +1643,8 @@ export const DesignManagerPortal: React.FC = () => {
                       }
                       className={`px-2 py-2 rounded-xl border text-left transition cursor-pointer ${
                         active
-                          ? 'border-[#13A89E] bg-[#142B3B] text-white'
-                          : 'border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-[var(--erp-text)] hover:border-[#13A89E]/50'
+                          ? 'border-[#5A3828] bg-[#3B241B] text-white'
+                          : 'border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-[var(--erp-text)] hover:border-[#5A3828]/50'
                       }`}
                     >
                       <p className="text-[11px] font-bold truncate">{tpl.label}</p>
@@ -1876,7 +1890,7 @@ export const DesignManagerPortal: React.FC = () => {
             <div className="xl:col-span-5 mi-card p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[var(--erp-border)] pb-2">
                 <h3 className="text-sm font-bold text-[var(--erp-text)] flex items-center gap-1.5">
-                  <Eye className="w-4 h-4 text-[#13A89E]" /> Live Creative Preview
+                  <Eye className="w-4 h-4 text-[#5A3828]" /> Live Creative Preview
                 </h3>
                 <span className="text-[11px] font-mono text-[var(--erp-muted)]">{schemeForm.fontStyle}</span>
               </div>
@@ -1894,7 +1908,7 @@ export const DesignManagerPortal: React.FC = () => {
                 </div>
                 {schemeForm.promoOfferText && (
                   <div
-                    className="inline-block px-3 py-1.5 rounded-lg text-xs font-black text-[#142B3B]"
+                    className="inline-block px-3 py-1.5 rounded-lg text-xs font-black text-[#3B241B]"
                     style={{ backgroundColor: schemeForm.accentColor }}
                   >
                     {schemeForm.promoOfferText}
@@ -2139,7 +2153,7 @@ export const DesignManagerPortal: React.FC = () => {
             <div className="flex items-center gap-4 font-mono tabular-nums">
               <span>Seen: <strong>{counts.totalSeen}</strong></span>
               <span>Read: <strong>{counts.totalRead}</strong></span>
-              <span>Clicks: <strong className="text-[#13A89E]">{counts.totalClick}</strong></span>
+              <span>Clicks: <strong className="text-[#5A3828]">{counts.totalClick}</strong></span>
             </div>
           </div>
 
@@ -2172,7 +2186,7 @@ export const DesignManagerPortal: React.FC = () => {
                         <td className="font-mono text-[11px]">{st.status}</td>
                         <td className="text-right font-mono tabular-nums">{seen}</td>
                         <td className="text-right font-mono tabular-nums">{read}</td>
-                        <td className="text-right font-mono font-bold text-[#13A89E] tabular-nums">{click}</td>
+                        <td className="text-right font-mono font-bold text-[#5A3828] tabular-nums">{click}</td>
                         <td className="text-right font-mono tabular-nums">{ctr}%</td>
                       </tr>
                     );
@@ -2325,9 +2339,9 @@ const DesignContactAndNoticeEditor: React.FC<{ onNotify: (msg: string) => void }
       </div>
 
       {previewOpen && (
-        <div className="p-4 rounded-2xl border-2 border-[#13A89E] bg-[var(--erp-surface-2)] space-y-3">
+        <div className="p-4 rounded-2xl border-2 border-[#5A3828] bg-[var(--erp-surface-2)] space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-black text-[#13A89E]">Live Preview &amp; Field Diff Check</span>
+            <span className="font-black text-[#5A3828]">Live Preview &amp; Field Diff Check</span>
             <button type="button" onClick={() => setPreviewOpen(false)} className="text-[var(--erp-muted)] font-bold cursor-pointer">Close</button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2345,7 +2359,7 @@ const DesignContactAndNoticeEditor: React.FC<{ onNotify: (msg: string) => void }
               ) : (
                 diffs.map((k) => (
                   <div key={String(k)} className="font-mono text-[11px]">
-                    <span className="font-bold text-[#13A89E]">{String(k)}:</span> {String(contactSettings[k] || '—')} → {String(draft[k] || '—')}
+                    <span className="font-bold text-[#5A3828]">{String(k)}:</span> {String(contactSettings[k] || '—')} → {String(draft[k] || '—')}
                   </div>
                 ))
               )}
@@ -2390,7 +2404,7 @@ const DesignContactAndNoticeEditor: React.FC<{ onNotify: (msg: string) => void }
                     setBusy(false);
                     if (res.success) onNotify(`Restored contact version ${ver.versionLabel}.`);
                   }}
-                  className="px-2.5 py-1 rounded bg-[#142B3B] dark:bg-[#13A89E] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded bg-[#3B241B] dark:bg-[#5A3828] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" /> Restore
                 </button>

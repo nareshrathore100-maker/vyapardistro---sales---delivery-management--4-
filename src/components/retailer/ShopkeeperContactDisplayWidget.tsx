@@ -66,9 +66,9 @@ export const ShopkeeperContactDisplayWidget: React.FC<ShopkeeperContactDisplayWi
       <div
         className={`${visibilityClass} mb-4 p-3.5 border flex flex-col gap-2 transition-colors`}
         style={{
-          backgroundColor: sc.backgroundColor || '#F1F5F9',
+          backgroundColor: sc.backgroundColor || '#EEE5DA',
           borderRadius: `${sp.cardCornerRadiusPx ?? 14}px`,
-          borderColor: studio.colors.borderColor || '#E2E8F0',
+          borderColor: studio.colors.borderColor || '#E5D8C8',
         }}
       >
         <div className={`w-full flex flex-col ${alignClass} gap-1.5`}>
@@ -191,7 +191,7 @@ export const ShopkeeperContactDisplayWidget: React.FC<ShopkeeperContactDisplayWi
       {activeTermsDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
           <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col">
-            <div className="bg-[#0B1528] text-white px-5 py-4 flex items-center justify-between">
+            <div className="bg-[#291810] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm">
                   {language === 'hi' ? activeTermsDoc.titleHi || activeTermsDoc.titleEn : activeTermsDoc.titleEn}

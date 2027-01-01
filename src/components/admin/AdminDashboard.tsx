@@ -103,6 +103,7 @@ import { TeamChatModule } from '../chat/TeamChatModule';
 import { DailyPackingReportPanel } from '../packing/DailyPackingReportPanel';
 import { DeliveryDailyReportsPanel } from '../reports/DeliveryDailyReportsPanel';
 import { AdminNumberingSeriesTab } from './AdminNumberingSeriesTab';
+import { ProductAreaVisibilityPanel } from '../common/ProductAreaVisibilityPanel';
 import { AdminPackerControlTab } from './AdminPackerControlTab';
 import { ExpenseWorkspace } from '../common/ExpenseWorkspace';
 import { BillerCreateOrderModal } from '../biller/BillerCreateOrderModal';
@@ -541,7 +542,8 @@ export const AdminDashboard: React.FC = () => {
         { id: 'PRODUCTS', label: `Product & Company Master (${products.length})` },
         { id: 'INVENTORY', label: `Smart Stock & Alerts (${lowStockCount} Low)` },
         { id: 'STOCK_INWARD', label: 'Stock Inward & Valuation' },
-        { id: 'PRODUCT_VISIBILITY', label: 'Product & Company Visibility' },
+        { id: 'AREA_VISIBILITY', label: 'Product & Area Visibility' },
+        { id: 'PRODUCT_VISIBILITY', label: 'Price & Stock Visibility' },
         { id: 'SCHEMES', label: `Targets, Schemes & Incentives (${schemes.length})` },
         { id: 'WAREHOUSE_BRANCH', label: 'Warehouses & Transfers' },
         { id: 'PURCHASE', label: 'Purchases & Suppliers' },
@@ -1345,6 +1347,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
               {currentSubTab === 'STOCK_INWARD' && <StockInwardPanel mode="ADMIN" />}
+              {currentSubTab === 'AREA_VISIBILITY' && <ProductAreaVisibilityPanel portalMode="ADMIN" />}
               {currentSubTab === 'PRODUCT_VISIBILITY' && <AdminProductVisibilityTab />}
               {currentSubTab === 'SCHEMES' && <AdminSchemesTab />}
               {currentSubTab === 'WAREHOUSE_BRANCH' && <AdminWarehouseBranchTab />}

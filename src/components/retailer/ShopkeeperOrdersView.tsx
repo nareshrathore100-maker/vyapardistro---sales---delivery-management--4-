@@ -124,22 +124,22 @@ function getOrderStatusDisplay(order: Order, isHi: boolean): { text: string; col
     return { text: isHi ? 'डिलीवर हुआ' : 'Delivered', colorClass: 'text-[#047857] dark:text-[#34D399]' };
   }
   if (order.status === 'PARTIALLY_DELIVERED') {
-    return { text: isHi ? 'आंशिक डिलीवर' : 'Partially Delivered', colorClass: 'text-[#0F766E] dark:text-[#2DD4BF]' };
+    return { text: isHi ? 'आंशिक डिलीवर' : 'Partially Delivered', colorClass: 'text-[#5A3828] dark:text-[#2DD4BF]' };
   }
   if (order.status === 'OUT_FOR_DELIVERY') {
-    return { text: isHi ? 'डिलीवरी रास्ते में' : 'Out for Delivery', colorClass: 'text-[#0F766E] dark:text-[#2DD4BF]' };
+    return { text: isHi ? 'डिलीवरी रास्ते में' : 'Out for Delivery', colorClass: 'text-[#5A3828] dark:text-[#2DD4BF]' };
   }
   if (order.status === 'DELIVERY_SCHEDULED') {
     return { text: isHi ? 'डिलीवरी के लिए तैयार' : 'Ready for Delivery', colorClass: 'text-[#0369A1] dark:text-[#38BDF8]' };
   }
   if (order.status === 'BILLED_DISPATCHED' || order.status === 'BILLING_IN_PROGRESS') {
-    return { text: isHi ? 'बिल तैयार' : 'Bill Generated', colorClass: 'text-[#1D4ED8] dark:text-[#60A5FA]' };
+    return { text: isHi ? 'बिल तैयार' : 'Bill Generated', colorClass: 'text-[#3B241B] dark:text-[#60A5FA]' };
   }
   if (order.status === 'PACKED') {
-    return { text: isHi ? 'पैक हो गया' : 'Packed', colorClass: 'text-[#0F766E] dark:text-[#2DD4BF]' };
+    return { text: isHi ? 'पैक हो गया' : 'Packed', colorClass: 'text-[#5A3828] dark:text-[#2DD4BF]' };
   }
   if (order.status === 'PACKING_IN_PROGRESS' || order.status === 'PACKING_CORRECTION_PENDING') {
-    return { text: isHi ? 'पैकिंग चल रही है' : 'Packing In Progress', colorClass: 'text-[#1D4ED8] dark:text-[#60A5FA]' };
+    return { text: isHi ? 'पैकिंग चल रही है' : 'Packing In Progress', colorClass: 'text-[#3B241B] dark:text-[#60A5FA]' };
   }
   if (order.orderMode === 'PHOTO' && order.items.length === 0) {
     return { text: isHi ? 'फोटो ऑर्डर लंबित' : 'Image Order Pending', colorClass: 'text-[#B45309] dark:text-[#FBBF24]' };
@@ -288,10 +288,10 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Filters */}
-      <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+            <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
               {isHi ? 'मेरे ऑर्डर एवं लाइव ट्रैकिंग' : 'My Orders & Live Tracking'}
             </h1>
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -302,7 +302,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
           <button
             type="button"
             onClick={onOpenPhotoOrderModal}
-            className="h-10 px-4 rounded-xl bg-[#0F9D8A] hover:bg-[#0D8A79] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            className="h-10 px-4 rounded-xl bg-[#C9A06A] hover:bg-[#B38A54] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <Camera className="w-4 h-4" />
             <span>{isHi ? 'नया फोटो ऑर्डर' : 'Upload Order Photo'}</span>
@@ -318,7 +318,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isHi ? 'ऑर्डर नंबर, बिल नंबर या प्रोडक्ट खोजें...' : 'Search by Order #, Invoice # or product...'}
-              className="w-full h-10 pl-10 pr-8 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#CBD5E1] dark:border-[#243957] text-xs sm:text-sm text-[#0B1B34] dark:text-white focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full h-10 pl-10 pr-8 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#CBD5E1] dark:border-[#243957] text-xs sm:text-sm text-[#3B241B] dark:text-white focus:outline-none focus:border-[#3B241B]"
             />
             {searchQuery && (
               <button
@@ -338,7 +338,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
               aria-label="Filter by date"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#CBD5E1] dark:border-[#243957] text-xs text-[#0B1B34] dark:text-white focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#CBD5E1] dark:border-[#243957] text-xs text-[#3B241B] dark:text-white focus:outline-none focus:border-[#3B241B]"
             />
           </div>
         </div>
@@ -352,8 +352,8 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
               onClick={() => onChangeFilter(tab.id)}
               className={`h-9 px-3 rounded-lg text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
                 activeFilter === tab.id
-                  ? 'bg-[#0B1B34] text-white dark:bg-[#1D4ED8]'
-                  : 'bg-[#F1F5F9] dark:bg-[#13233C] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0B1B34] dark:hover:text-white'
+                  ? 'bg-[#3B241B] text-white dark:bg-[#3B241B]'
+                  : 'bg-[#EEE5DA] dark:bg-[#3B241B] text-[#475569] dark:text-[#CBD5E1] hover:text-[#3B241B] dark:hover:text-white'
               }`}
             >
               {tab.label}
@@ -364,9 +364,9 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
 
       {/* Orders List */}
       {filteredOrders.length === 0 ? (
-        <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-10 text-center space-y-2">
+        <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-10 text-center space-y-2">
           <Package className="w-10 h-10 text-[#94A3B8] mx-auto" />
-          <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+          <p className="text-sm font-bold text-[#3B241B] dark:text-white">
             {isHi ? 'इस श्रेणी में कोई ऑर्डर नहीं मिला' : 'No orders found in this filter'}
           </p>
           <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -400,7 +400,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
             return (
               <article
                 key={ord.id}
-                className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#CBD5E1] dark:hover:border-[#2C466B]"
+                className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 transition-colors hover:border-[#CBD5E1] dark:hover:border-[#2C466B]"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <button
@@ -409,7 +409,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                     className="text-left min-w-0 flex-1 cursor-pointer group"
                   >
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <h3 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white group-hover:text-[#1D4ED8] dark:group-hover:text-[#60A5FA]">
+                      <h3 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white group-hover:text-[#3B241B] dark:group-hover:text-[#60A5FA]">
                         {ord.orderNumber}
                       </h3>
                       <span className={`text-xs font-bold ${st.colorClass}`}>{st.text}</span>
@@ -444,7 +444,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectOrderDetail(ord)}
-                      className="h-9 px-3 rounded-lg bg-[#F1F5F9] dark:bg-[#13233C] text-xs font-semibold text-[#0B1B34] dark:text-white inline-flex items-center gap-1 hover:bg-[#E2E8F0] dark:hover:bg-[#1B3152] cursor-pointer"
+                      className="h-9 px-3 rounded-lg bg-[#EEE5DA] dark:bg-[#3B241B] text-xs font-semibold text-[#3B241B] dark:text-white inline-flex items-center gap-1 hover:bg-[#E5D8C8] dark:hover:bg-[#1B3152] cursor-pointer"
                     >
                       <span>{isHi ? 'ट्रैक करें' : 'Track'}</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -454,7 +454,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onConvertPhotoOrder(ord)}
-                        className="h-9 px-3 rounded-lg bg-[#0F9D8A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-9 px-3 rounded-lg bg-[#C9A06A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <ArrowRightLeft className="w-3.5 h-3.5" />
                         <span>{isHi ? 'सेल्स ऑर्डर बनाएँ' : 'Convert to Sales Order'}</span>
@@ -465,7 +465,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditOrder(ord)}
-                        className="h-9 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#0B1B34] dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-9 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#3B241B] dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>{isHi ? 'बदलें' : 'Edit'}</span>
@@ -476,7 +476,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenInvoice(ord)}
-                        className="h-9 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-9 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>{isHi ? 'बिल' : 'Bill'}</span>
@@ -498,7 +498,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenDeliveryProof(ord)}
-                        className="h-9 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-9 px-3 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#5A3828] dark:text-[#2DD4BF] inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Truck className="w-3.5 h-3.5" />
                         <span>{isHi ? 'डिलीवरी प्रूफ' : 'Proof'}</span>
@@ -523,13 +523,13 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
         const attachedPhoto = getAttachedPhotoUrl(ord);
 
         return (
-          <div className="fixed inset-0 z-50 bg-[#07111F]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-            <div className="w-full sm:max-w-2xl max-h-[90vh] bg-white dark:bg-[#0F1D32] rounded-t-2xl sm:rounded-2xl border border-[#E2E8F0] dark:border-[#1E2F49] flex flex-col overflow-hidden shadow-2xl">
+          <div className="fixed inset-0 z-50 bg-[#1A120E]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+            <div className="w-full sm:max-w-2xl max-h-[90vh] bg-white dark:bg-[#0F1D32] rounded-t-2xl sm:rounded-2xl border border-[#E5D8C8] dark:border-[#4A3124] flex flex-col overflow-hidden shadow-2xl">
               {/* Header */}
-              <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E2F49] flex items-center justify-between gap-3">
+              <div className="px-5 py-4 border-b border-[#E5D8C8] dark:border-[#4A3124] flex items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-base sm:text-lg font-bold text-[#0B1B34] dark:text-white">
+                    <h2 className="text-base sm:text-lg font-bold text-[#3B241B] dark:text-white">
                       {ord.orderNumber}
                     </h2>
                     <span className={`text-xs font-bold ${st.colorClass}`}>{st.text}</span>
@@ -543,7 +543,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectOrderDetail(null)}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] cursor-pointer"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#EEE5DA] dark:hover:bg-[#3B241B] cursor-pointer"
                   aria-label="Close"
                 >
                   <X className="w-5 h-5" />
@@ -564,8 +564,8 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                             <span
                               className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold ${
                                 stage.done
-                                  ? 'bg-[#0F9D8A] text-white'
-                                  : 'bg-[#F1F5F9] dark:bg-[#162843] text-[#94A3B8] border border-[#CBD5E1] dark:border-[#243957]'
+                                  ? 'bg-[#C9A06A] text-white'
+                                  : 'bg-[#EEE5DA] dark:bg-[#162843] text-[#94A3B8] border border-[#CBD5E1] dark:border-[#243957]'
                               }`}
                             >
                               {stage.done ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
@@ -573,7 +573,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                             {idx < timeline.length - 1 && (
                               <span
                                 className={`w-0.5 h-4 mt-1 ${
-                                  stage.done ? 'bg-[#0F9D8A]/50' : 'bg-[#E2E8F0] dark:bg-[#1E2F49]'
+                                  stage.done ? 'bg-[#C9A06A]/50' : 'bg-[#E5D8C8] dark:bg-[#4A3124]'
                                 }`}
                               />
                             )}
@@ -583,7 +583,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                               <p
                                 className={`text-xs sm:text-sm font-semibold ${
                                   stage.done
-                                    ? 'text-[#0B1B34] dark:text-white'
+                                    ? 'text-[#3B241B] dark:text-white'
                                     : 'text-[#94A3B8] dark:text-[#64748B]'
                                 }`}
                               >
@@ -612,10 +612,10 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
 
                 {/* Attached Handwritten Order Photo (Always Preserved) */}
                 {attachedPhoto && (
-                  <div className="border border-[#E2E8F0] dark:border-[#1E2F49] rounded-xl p-3 space-y-2">
+                  <div className="border border-[#E5D8C8] dark:border-[#4A3124] rounded-xl p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#0B1B34] dark:text-white flex items-center gap-1.5">
-                        <ImageIcon className="w-4 h-4 text-[#0F9D8A]" />
+                      <span className="text-xs font-semibold text-[#3B241B] dark:text-white flex items-center gap-1.5">
+                        <ImageIcon className="w-4 h-4 text-[#C9A06A]" />
                         <span>{isHi ? 'अपलोड की गई ऑर्डर पर्ची' : 'Attached Order Image'}</span>
                       </span>
                       {canConvertPhoto(ord) && (
@@ -625,7 +625,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                             onSelectOrderDetail(null);
                             onConvertPhotoOrder(ord);
                           }}
-                          className="text-xs font-semibold text-[#0F9D8A] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[#C9A06A] hover:underline cursor-pointer"
                         >
                           {isHi ? 'सेल्स ऑर्डर में बदलें' : 'Convert to Sales Order'}
                         </button>
@@ -634,7 +634,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                     <img
                       src={attachedPhoto}
                       alt="Order list"
-                      className="w-full max-h-60 object-contain rounded-lg bg-[#F8FAFC] dark:bg-[#13233C]"
+                      className="w-full max-h-60 object-contain rounded-lg bg-[#F8FAFC] dark:bg-[#3B241B]"
                     />
                   </div>
                 )}
@@ -645,19 +645,19 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2">
                       {isHi ? `ऑर्डर आइटम (${ord.items.length})` : `Order Items (${ord.items.length})`}
                     </h3>
-                    <div className="border border-[#E2E8F0] dark:border-[#1E2F49] rounded-xl divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+                    <div className="border border-[#E5D8C8] dark:border-[#4A3124] rounded-xl divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
                       {ord.items.map((it, idx) => (
                         <div key={`${it.productId}-${idx}`} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
                           <div className="min-w-0">
-                            <p className="font-semibold text-[#0B1B34] dark:text-white truncate">{it.productName}</p>
+                            <p className="font-semibold text-[#3B241B] dark:text-white truncate">{it.productName}</p>
                             {it.packedQuantity !== undefined && (
-                              <p className="text-[11px] text-[#0F766E] dark:text-[#2DD4BF]">
+                              <p className="text-[11px] text-[#5A3828] dark:text-[#2DD4BF]">
                                 {isHi ? `पैक मात्रा: ${it.packedQuantity}` : `Packed Qty: ${it.packedQuantity}`}
                               </p>
                             )}
                           </div>
                           <div className="text-right shrink-0">
-                            <p className="font-bold text-[#0B1B34] dark:text-white tabular-nums">
+                            <p className="font-bold text-[#3B241B] dark:text-white tabular-nums">
                               × {it.quantity}
                             </p>
                             {shopVisFlags?.showSellingRate && typeof it.rate === 'number' && it.rate > 0 && (
@@ -674,10 +674,10 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
 
                 {/* 48-Hour Post-Delivery Query Window */}
                 {(ord.status === 'DELIVERED' || ord.status === 'PARTIALLY_DELIVERED') && (
-                  <div className="border border-[#E2E8F0] dark:border-[#1E2F49] rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#13233C] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="border border-[#E5D8C8] dark:border-[#4A3124] rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#3B241B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-bold text-[#0B1B34] dark:text-white flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                      <p className="text-xs font-bold text-[#3B241B] dark:text-white flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-[#3B241B] dark:text-[#60A5FA]" />
                         <span>
                           {queryWindow.eligible
                             ? isHi
@@ -704,7 +704,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                         onSelectOrderDetail(null);
                         onRaiseDeliveryQuery(ord, queryWindow.expired);
                       }}
-                      className="h-9 px-3.5 rounded-lg bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="h-9 px-3.5 rounded-lg bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>
@@ -730,7 +730,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
               </div>
 
               {/* Footer Actions */}
-              <div className="px-5 py-3.5 border-t border-[#E2E8F0] dark:border-[#1E2F49] bg-[#F8FAFC] dark:bg-[#0B172A] flex flex-wrap items-center justify-end gap-2">
+              <div className="px-5 py-3.5 border-t border-[#E5D8C8] dark:border-[#4A3124] bg-[#F8FAFC] dark:bg-[#291810] flex flex-wrap items-center justify-end gap-2">
                 {!isEditLocked && ord.items.length > 0 && !isCancelled && (
                   <button
                     type="button"
@@ -738,7 +738,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                       onSelectOrderDetail(null);
                       onEditOrder(ord);
                     }}
-                    className="h-10 px-4 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#0B1B34] dark:text-white cursor-pointer"
+                    className="h-10 px-4 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#3B241B] dark:text-white cursor-pointer"
                   >
                     {isHi ? 'ऑर्डर बदलें' : 'Edit Order'}
                   </button>
@@ -750,7 +750,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                       onSelectOrderDetail(null);
                       onRepeatOrder(ord);
                     }}
-                    className="h-10 px-4 rounded-xl bg-[#0F9D8A] text-white text-xs font-semibold cursor-pointer"
+                    className="h-10 px-4 rounded-xl bg-[#C9A06A] text-white text-xs font-semibold cursor-pointer"
                   >
                     {isHi ? 'यह ऑर्डर दोहराएँ' : 'Repeat Order'}
                   </button>
@@ -758,7 +758,7 @@ export const ShopkeeperOrdersView: React.FC<ShopkeeperOrdersViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectOrderDetail(null)}
-                  className="h-10 px-4 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold cursor-pointer"
                 >
                   {isHi ? 'बंद करें' : 'Close'}
                 </button>

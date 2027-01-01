@@ -2,239 +2,135 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   MONIKA INDUSTRIES — ENTERPRISE DISTRIBUTION SAAS DESIGN SYSTEM (2026)
-   Display: Playfair Display (Public) · UI & Body: Plus Jakarta Sans · Data: JetBrains Mono
-   Light Canvas: Porcelain Slate (#F4F6FA) · Pure White Surfaces (#FFFFFF) · Crisp Ink (#0F172A)
-   Dark Canvas: Obsidian Slate (#090E1A) · Surface (#111827) · Elevated (#1E293B)
+   MONIKA INDUSTRIES — DARK CHOCOLATE LUXURY DESIGN SYSTEM
+   Display: Playfair Display · UI & Body: Plus Jakarta Sans / DM Sans · Data: JetBrains Mono
+   Primary Dark Chocolate: #3B241B · Secondary Brown: #5A3828 · Deep Brown: #291810
+   Warm Beige: #E8D5BD · Soft Ivory: #F6F1E8 · Pure White Cards: #FFFFFF
+   Champagne Gold: #C9A06A · Light Gold: #E5C493 · Main Text: #29221E
+   Secondary Text: #786C62 · Border: #E5D8C8 · Muted Background: #EEE5DA
    ============================================================================ */
 
 :root,
 [data-theme="LIGHT"],
 [data-theme="MODERN_BLUE"],
-[data-theme="NAVY_GREY"] {
+[data-theme="NAVY_GREY"],
+[data-theme="GREEN_WHITE"],
+[data-theme="CUSTOM"] {
   color-scheme: light;
-  --erp-navy: #0f172a;
-  --erp-royal: #1d4ed8;
-  --erp-ocean: #1e293b;
-  --erp-teal: #0f766e;
-  --erp-teal-hover: #0d5f59;
-  --erp-gold: #b45309;
-  --erp-gold-soft: #fef3c7;
-  --erp-bg: #f4f6fa;
-  --erp-surface: #ffffff;
-  --erp-surface-2: #f1f5f9;
-  --erp-border: #e2e8f0;
-  --erp-text: #0f172a;
-  --erp-muted: #475569;
-  --erp-primary: #1d4ed8;
-  --erp-accent: #0f766e;
-  --erp-success: #15803d;
-  --erp-warning: #b45309;
-  --erp-danger: #dc2626;
-  --erp-header-bg: #ffffff;
-  --erp-sidebar-bg: #ffffff;
-  --erp-sidebar-surface: #f1f5f9;
-  --erp-sidebar-text: #0f172a;
-  --erp-sidebar-muted: #64748b;
-  --erp-sidebar-border: #e2e8f0;
-  --erp-role-accent: #1d4ed8;
-  --erp-role-soft: rgba(29, 78, 216, 0.08);
-  --erp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-}
+  --mi-choco: #3B241B;
+  --mi-brown: #5A3828;
+  --mi-deep-brown: #291810;
+  --mi-beige: #E8D5BD;
+  --mi-ivory: #F7F3ED;
+  --mi-white: #FFFFFF;
+  --mi-gold: #C49A5A;
+  --mi-gold-light: #E8D0A8;
+  --mi-text: #29221E;
+  --mi-muted: #66594F;
+  --mi-border: #D9CCBC;
+  --mi-input-border: #BFAE9B;
+  --mi-focus: #8B643D;
+  --mi-surface-muted: #F3EEE6;
 
-[data-theme="GREEN_WHITE"] {
-  color-scheme: light;
-  --erp-navy: #0f172a;
-  --erp-royal: #0f766e;
-  --erp-ocean: #134e4a;
-  --erp-teal: #0f766e;
-  --erp-teal-hover: #115e59;
-  --erp-gold: #b45309;
-  --erp-gold-soft: #fef3c7;
-  --erp-bg: #f4f8f6;
-  --erp-surface: #ffffff;
-  --erp-surface-2: #ecf4f0;
-  --erp-border: #d5e5dd;
-  --erp-text: #0f172a;
-  --erp-muted: #475569;
-  --erp-primary: #0f766e;
-  --erp-accent: #0f766e;
-  --erp-success: #15803d;
-  --erp-warning: #b45309;
-  --erp-danger: #dc2626;
-  --erp-header-bg: #ffffff;
-  --erp-sidebar-bg: #ffffff;
-  --erp-sidebar-surface: #ecf4f0;
-  --erp-sidebar-text: #0f172a;
-  --erp-sidebar-muted: #526862;
-  --erp-sidebar-border: #d5e5dd;
-  --erp-role-accent: #0f766e;
-  --erp-role-soft: rgba(15, 118, 110, 0.09);
-  --erp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --erp-navy: #3B241B;
+  --erp-royal: #5A3828;
+  --erp-royal-hover: #291810;
+  --erp-ocean: #3B241B;
+  --erp-teal: #3B241B;
+  --erp-teal-hover: #5A3828;
+  --erp-gold: #C49A5A;
+  --erp-gold-soft: rgba(196, 154, 90, 0.16);
+  --erp-bg: #F7F3ED;
+  --erp-surface: #FFFFFF;
+  --erp-surface-2: #F3EEE6;
+  --erp-border: #D9CCBC;
+  --erp-text: #29221E;
+  --erp-muted: #66594F;
+  --erp-primary: #3B241B;
+  --erp-secondary: #5A3828;
+  --erp-accent: #C49A5A;
+  --erp-success: #3B241B;
+  --erp-warning: #B58546;
+  --erp-danger: #9F2A2A;
+  --erp-header-bg: #3B241B;
+  --erp-sidebar-bg: #FFFFFF;
+  --erp-sidebar-surface: #F3EEE6;
+  --erp-sidebar-text: #29221E;
+  --erp-sidebar-muted: #66594F;
+  --erp-sidebar-border: #D9CCBC;
+  --erp-role-accent: #3B241B;
+  --erp-role-soft: rgba(59, 36, 27, 0.09);
+  --erp-shadow: 0 1px 2px rgba(41, 24, 16, 0.05), 0 8px 24px rgba(41, 24, 16, 0.05);
 }
 
 [data-theme="DARK_PRO"],
 .dark {
   color-scheme: dark;
-  --erp-navy: #090e1a;
-  --erp-royal: #3b82f6;
-  --erp-ocean: #1e293b;
-  --erp-teal: #14b8a6;
-  --erp-teal-hover: #2dd4bf;
-  --erp-gold: #f59e0b;
-  --erp-gold-soft: rgba(245, 158, 11, 0.14);
-  --erp-bg: #090e1a;
-  --erp-surface: #111827;
-  --erp-surface-2: #1e293b;
-  --erp-border: #263248;
-  --erp-text: #f8fafc;
-  --erp-muted: #94a3b8;
-  --erp-primary: #3b82f6;
-  --erp-accent: #14b8a6;
-  --erp-success: #22c55e;
-  --erp-warning: #f59e0b;
-  --erp-danger: #f87171;
-  --erp-header-bg: #0d1424;
-  --erp-sidebar-bg: #0d1424;
-  --erp-sidebar-surface: #1a2438;
-  --erp-sidebar-text: #f8fafc;
-  --erp-sidebar-muted: #94a3b8;
-  --erp-sidebar-border: #243047;
-  --erp-role-accent: #38bdf8;
-  --erp-role-soft: rgba(56, 189, 248, 0.14);
-  --erp-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.3);
+  --mi-choco: #3B241B;
+  --mi-brown: #5A3828;
+  --mi-deep-brown: #1B100B;
+  --mi-beige: #3D291E;
+  --mi-ivory: #1D130E;
+  --mi-white: #271913;
+  --mi-gold: #C9A06A;
+  --mi-gold-light: #E5C493;
+  --mi-text: #F6F1E8;
+  --mi-muted: #CBBBA9;
+  --mi-border: #4A3326;
+  --mi-surface-muted: #2E1D15;
+
+  --erp-navy: #291810;
+  --erp-royal: #5A3828;
+  --erp-royal-hover: #734935;
+  --erp-ocean: #3B241B;
+  --erp-teal: #C9A06A;
+  --erp-teal-hover: #E5C493;
+  --erp-gold: #C9A06A;
+  --erp-gold-soft: rgba(201, 160, 106, 0.18);
+  --erp-bg: #1B110C;
+  --erp-surface: #251711;
+  --erp-surface-2: #311F17;
+  --erp-border: #4A3326;
+  --erp-text: #F6F1E8;
+  --erp-muted: #CBBBA9;
+  --erp-primary: #C9A06A;
+  --erp-secondary: #5A3828;
+  --erp-accent: #C9A06A;
+  --erp-success: #79B791;
+  --erp-warning: #E5C493;
+  --erp-danger: #F87171;
+  --erp-header-bg: #291810;
+  --erp-sidebar-bg: #21140E;
+  --erp-sidebar-surface: #2E1D15;
+  --erp-sidebar-text: #F6F1E8;
+  --erp-sidebar-muted: #CBBBA9;
+  --erp-sidebar-border: #4A3326;
+  --erp-role-accent: #C9A06A;
+  --erp-role-soft: rgba(201, 160, 106, 0.16);
+  --erp-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
-[data-theme="CUSTOM"] {
-  color-scheme: light;
-  --erp-navy: #0f172a;
-  --erp-royal: #1d4ed8;
-  --erp-ocean: #1e293b;
-  --erp-teal: #0f766e;
-  --erp-teal-hover: #0d5f59;
-  --erp-gold: #b45309;
-  --erp-gold-soft: #fef3c7;
-  --erp-bg: #f4f6fa;
-  --erp-surface: #ffffff;
-  --erp-surface-2: #f1f5f9;
-  --erp-border: #e2e8f0;
-  --erp-text: #0f172a;
-  --erp-muted: #475569;
-  --erp-primary: #1d4ed8;
-  --erp-accent: #0f766e;
-  --erp-success: #15803d;
-  --erp-warning: #b45309;
-  --erp-danger: #dc2626;
-  --erp-header-bg: #ffffff;
-  --erp-sidebar-bg: #ffffff;
-  --erp-sidebar-surface: #f1f5f9;
-  --erp-sidebar-text: #0f172a;
-  --erp-sidebar-muted: #64748b;
-  --erp-sidebar-border: #e2e8f0;
-  --erp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-}
-
-/* Role-Tuned Workspace Accent Identities (Subtle 10% Accent Budget per Role) */
-
-[data-role="ADMIN"] {
-  --erp-role-accent: #1d4ed8;
-  --erp-role-soft: rgba(29, 78, 216, 0.1);
-}
-.dark [data-role="ADMIN"] {
-  --erp-role-accent: #60a5fa;
-  --erp-role-soft: rgba(96, 165, 250, 0.16);
-}
-
-[data-role="BILLER"] {
-  --erp-bg: #f5f7fb;
-  --erp-surface: #ffffff;
-  --erp-surface-2: #f8fafc;
-  --erp-border: #e5eaf1;
-  --erp-text: #18243a;
-  --erp-muted: #718096;
-  --erp-navy: #111c35;
-  --erp-royal: #315fea;
-  --erp-royal-hover: #244fd4;
-  --erp-primary: #315fea;
-  --erp-teal: #0f9d91;
-  --erp-teal-hover: #0b8278;
-  --erp-accent: #0f9d91;
-  --erp-role-accent: #315fea;
-  --erp-role-soft: rgba(49, 95, 234, 0.1);
-  --erp-sidebar-bg: #111c35;
-  --erp-sidebar-surface: #1a2847;
-  --erp-sidebar-text: #f8fafc;
-  --erp-sidebar-muted: #94a3b8;
-  --erp-sidebar-border: rgba(255, 255, 255, 0.08);
-  --erp-shadow: 0 1px 2px rgba(24, 36, 58, 0.04), 0 4px 12px rgba(24, 36, 58, 0.025);
-}
-.dark [data-role="BILLER"] {
-  --erp-bg: #090e1a;
-  --erp-surface: #111827;
-  --erp-surface-2: #182236;
-  --erp-border: #243047;
-  --erp-text: #f8fafc;
-  --erp-muted: #94a3b8;
-  --erp-navy: #0b1326;
-  --erp-royal: #4f79ff;
-  --erp-royal-hover: #3b68f6;
-  --erp-primary: #4f79ff;
-  --erp-teal: #14b8a6;
-  --erp-teal-hover: #0f9d91;
-  --erp-accent: #14b8a6;
-  --erp-role-accent: #4f79ff;
-  --erp-role-soft: rgba(79, 121, 255, 0.16);
-  --erp-sidebar-bg: #0b1326;
-  --erp-sidebar-surface: #16223d;
-  --erp-sidebar-text: #f8fafc;
-  --erp-sidebar-muted: #94a3b8;
-  --erp-sidebar-border: rgba(255, 255, 255, 0.08);
-  --erp-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.25);
-}
-
-[data-role="SALESMAN"] {
-  --erp-role-accent: #0369a1;
-  --erp-role-soft: rgba(3, 105, 161, 0.1);
-}
-.dark [data-role="SALESMAN"] {
-  --erp-role-accent: #38bdf8;
-  --erp-role-soft: rgba(56, 189, 248, 0.15);
-}
-
-[data-role="PACKER"] {
-  --erp-role-accent: #b45309;
-  --erp-role-soft: rgba(180, 83, 9, 0.1);
-}
-.dark [data-role="PACKER"] {
-  --erp-role-accent: #fbbf24;
-  --erp-role-soft: rgba(251, 191, 36, 0.15);
-}
-
-[data-role="DELIVERY_BOY"] {
-  --erp-role-accent: #15803d;
-  --erp-role-soft: rgba(21, 128, 61, 0.1);
-}
-.dark [data-role="DELIVERY_BOY"] {
-  --erp-role-accent: #4ade80;
-  --erp-role-soft: rgba(74, 222, 128, 0.15);
-}
-
-[data-role="RETAILER"] {
-  --erp-role-accent: #0e7490;
-  --erp-role-soft: rgba(14, 116, 144, 0.1);
-}
-.dark [data-role="RETAILER"] {
-  --erp-role-accent: #22d3ee;
-  --erp-role-soft: rgba(34, 211, 238, 0.15);
-}
-
+/* Unified Monika Dark Chocolate Luxury Accent across All ERP Portals */
+[data-role="ADMIN"],
+[data-role="BILLER"],
+[data-role="SALESMAN"],
+[data-role="PACKER"],
+[data-role="DELIVERY_BOY"],
+[data-role="RETAILER"],
 [data-role="DESIGN_MANAGER"] {
-  --erp-role-accent: #6d28d9;
-  --erp-role-soft: rgba(109, 40, 217, 0.1);
+  --erp-role-accent: #3B241B;
+  --erp-role-soft: rgba(59, 36, 27, 0.09);
 }
+
+.dark [data-role="ADMIN"],
+.dark [data-role="BILLER"],
+.dark [data-role="SALESMAN"],
+.dark [data-role="PACKER"],
+.dark [data-role="DELIVERY_BOY"],
+.dark [data-role="RETAILER"],
 .dark [data-role="DESIGN_MANAGER"] {
-  --erp-role-accent: #a78bfa;
-  --erp-role-soft: rgba(167, 139, 250, 0.16);
+  --erp-role-accent: #C9A06A;
+  --erp-role-soft: rgba(201, 160, 106, 0.18);
 }
 
 /* Keyframes (Lightweight compositor-only animations <= 200ms) */
@@ -250,11 +146,22 @@
 @keyframes miFadeSlide {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes miImageReveal {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -265,13 +172,29 @@
 }
 
 .mi-animate-in {
-  animation: miFadeSlide 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: miFadeSlide 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mi-img-fade {
+  animation: miImageReveal 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mi-lux-card {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+.mi-lux-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(41, 24, 16, 0.09);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mi-animate-in,
+  .mi-img-fade,
   .erp-skeleton {
     animation: none !important;
+  }
+  .mi-lux-card:hover {
+    transform: none !important;
   }
   * {
     transition-duration: 0.01ms !important;
@@ -453,7 +376,7 @@
   .mi-input {
     background-color: var(--erp-surface);
     color: var(--erp-text);
-    border: 1px solid var(--erp-border);
+    border: 1px solid var(--mi-input-border, #BFAE9B);
     border-radius: 10px;
     padding: 0.5rem 0.75rem;
     font-size: 0.8125rem;
@@ -467,7 +390,7 @@
 
   .mi-input:focus {
     outline: none;
-    border-color: var(--erp-role-accent);
+    border-color: var(--mi-focus, #8B643D);
     box-shadow: 0 0 0 3px var(--erp-role-soft);
   }
 
@@ -603,7 +526,6 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
-    color: var(--erp-text);
     letter-spacing: -0.02em;
   }
 

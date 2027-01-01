@@ -23,6 +23,7 @@ import { useApp } from '../../context/AppContext';
 import { Retailer, CustomerCategory, isAdminRole } from '../../types';
 import { RetailerHistoryModal } from './RetailerHistoryModal';
 import { BulkImportModal } from '../common/BulkImportModal';
+import { CompleteShopProfileEditorModal } from '../common/CompleteShopProfileEditorModal';
 
 interface AdminRetailersTabProps {
   onViewOrderInvoice: (order: any) => void;
@@ -1018,24 +1019,12 @@ export const AdminRetailersTab: React.FC<AdminRetailersTabProps> = ({
         </div>
       )}
 
-      {editingRetailer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-900 text-white">
-              <div className="flex items-center gap-2">
-                <Edit className="w-5 h-5 text-amber-400" />
-                <h3 className="font-bold text-sm">दुकानदार विवरण संपादित करें (Edit Retailer)</h3>
-              </div>
-              <button type="button" onClick={() => setEditingRetailer(null)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveEdit} className="p-6 space-y-4 text-xs">
-              {renderFormFields(true)}
-            </form>
-          </div>
-        </div>
-      )}
+      <CompleteShopProfileEditorModal
+        retailer={editingRetailer}
+        isOpen={Boolean(editingRetailer)}
+        onClose={() => setEditingRetailer(null)}
+        onSaved={(msg) => setFeedback(msg)}
+      />
 
       {deleteTargetRetailer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">

@@ -95,6 +95,7 @@ export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
     billerCanResetShopkeeperPasswords: true,
     billerCanViewPaymentControlCentre: true,
     billerCanVerifyEmployeeKyc: false,
+    billerCanManageVillageVisibility: true,
     packerCanRemoveItemsDuringPacking: true,
     deliveryCanCollectPayment: true,
     deliveryCanLogReturn: true,

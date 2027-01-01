@@ -27,11 +27,11 @@ export const AdminBeatsTab: React.FC = () => {
   const [editingBeat, setEditingBeat] = useState<Beat | null>(null);
   const [deleteTargetBeat, setDeleteTargetBeat] = useState<Beat | null>(null);
 
-  // Form State
+  // Form State (assignedSalesmanId is optional — Beats are independent of fixed Salesmen)
   const [formData, setFormData] = useState({
     name: '',
     dayOfWeek: 'MONDAY',
-    assignedSalesmanId: salesmen[0]?.id || '',
+    assignedSalesmanId: '',
     villagesStr: '',
   });
 
@@ -39,8 +39,8 @@ export const AdminBeatsTab: React.FC = () => {
     setFormData({
       name: '',
       dayOfWeek: 'MONDAY',
-      assignedSalesmanId: salesmen[0]?.id || '',
-      villagesStr: 'रांझी, अधारताल, बिलहरी',
+      assignedSalesmanId: '',
+      villagesStr: 'सोयत, चांडावल, बगड़ी',
     });
     setShowAddModal(true);
   };
@@ -50,7 +50,7 @@ export const AdminBeatsTab: React.FC = () => {
     setFormData({
       name: b.name,
       dayOfWeek: b.dayOfWeek,
-      assignedSalesmanId: b.assignedSalesmanId,
+      assignedSalesmanId: b.assignedSalesmanId || '',
       villagesStr: (b.villageList || []).join(', '),
     });
   };
@@ -103,7 +103,7 @@ export const AdminBeatsTab: React.FC = () => {
           type="button"
           onClick={() => setSubView('VILLAGES')}
           className={`px-4 py-2 rounded-xl cursor-pointer ${
-            subView === 'VILLAGES' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+            subView === 'VILLAGES' ? 'bg-[#3B241B] text-white' : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
           Villages, Routes &amp; Live Market Plans
@@ -112,32 +112,32 @@ export const AdminBeatsTab: React.FC = () => {
           type="button"
           onClick={() => setSubView('BEATS')}
           className={`px-4 py-2 rounded-xl cursor-pointer ${
-            subView === 'BEATS' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'
+            subView === 'BEATS' ? 'bg-[#3B241B] text-white' : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Beat Schedules ({beats.length})
+          Independent Beat Master ({beats.length})
         </button>
       </div>
 
       {subView === 'VILLAGES' ? (
         <AdminVillageControlSection />
       ) : (
-    <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+    <div className="bg-white rounded-2xl border border-[#D9CCBC] p-6 shadow-xs space-y-4">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8D5BD] pb-4">
         <div>
-          <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-indigo-600" />
-            <span>बीट व दैनिक रूट प्रबंधन (Beats & Routes Control)</span>
+          <h3 className="font-bold text-[#29221E] text-base flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-[#3B241B]" />
+            <span>Independent Beat Master (बीट व दैनिक रूट प्रबंधन)</span>
           </h3>
-          <p className="text-xs text-slate-500">
-            दैनिक बीट शेड्यूल बनाएं, सेल्समैन असाइन करें व गाँवों का रूट तय करें (पूर्ण एडमिन अधिकार)
+          <p className="text-xs text-[#66594F] mt-0.5">
+            Beats are independent route templates. Salesman assignment is optional — any Salesman can cover any Beat or visit any Shop dynamically.
           </p>
         </div>
 
         <button
           onClick={openAddModal}
-          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
+          className="px-4 py-2 bg-[#3B241B] hover:bg-[#5A3828] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>+ नई बीट बनाएं</span>
@@ -264,12 +264,13 @@ export const AdminBeatsTab: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">असाइंड सेल्समैन (Salesman)</label>
+                  <label className="block font-bold text-[#29221E] mb-1">Optional Default Salesman (वैकल्पिक)</label>
                   <select
                     value={formData.assignedSalesmanId}
                     onChange={e => setFormData(prev => ({ ...prev, assignedSalesmanId: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-[#BFAE9B] font-semibold"
                   >
+                    <option value="">— Dynamic / Unassigned (कोई भी सेल्समैन)</option>
                     {salesmen.map(s => (
                       <option key={s.id} value={s.id}>
                         {s.name} (+91 {s.phone})
@@ -358,12 +359,13 @@ export const AdminBeatsTab: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">असाइंड सेल्समैन</label>
+                  <label className="block font-bold text-[#29221E] mb-1">Optional Default Salesman (वैकल्पिक)</label>
                   <select
                     value={formData.assignedSalesmanId}
                     onChange={e => setFormData(prev => ({ ...prev, assignedSalesmanId: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold focus:ring-2 focus:ring-amber-500"
+                    className="w-full px-3 py-2 rounded-xl border border-[#BFAE9B] font-semibold"
                   >
+                    <option value="">— Dynamic / Unassigned (कोई भी सेल्समैन)</option>
                     {salesmen.map(s => (
                       <option key={s.id} value={s.id}>
                         {s.name} (+91 {s.phone})

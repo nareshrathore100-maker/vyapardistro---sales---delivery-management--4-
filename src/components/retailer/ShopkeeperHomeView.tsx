@@ -275,10 +275,10 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
     return (
       <div
         key={p.id}
-        className="w-[186px] sm:w-[205px] shrink-0 bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-xl p-3 flex flex-col justify-between gap-2.5"
+        className="w-[186px] sm:w-[205px] shrink-0 bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-xl p-3 flex flex-col justify-between gap-2.5"
       >
         <div>
-          <div className="relative aspect-[4/3] w-full rounded-lg bg-[#F8FAFC] dark:bg-[#13233C] overflow-hidden mb-2.5 flex items-center justify-center">
+          <div className="relative aspect-[4/3] w-full rounded-lg bg-[#F8FAFC] dark:bg-[#3B241B] overflow-hidden mb-2.5 flex items-center justify-center">
             <SafeImage
               src={p.imageUrl}
               alt={p.name}
@@ -289,7 +289,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           <p className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] truncate">
             {p.company || p.brand || p.category}
           </p>
-          <h4 className="text-[13px] font-semibold text-[#0B1B34] dark:text-white line-clamp-2 leading-snug mt-0.5 min-h-[34px]">
+          <h4 className="text-[13px] font-semibold text-[#3B241B] dark:text-white line-clamp-2 leading-snug mt-0.5 min-h-[34px]">
             {isHi && p.hindiName ? p.hindiName : p.name}
           </h4>
           <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1 truncate">
@@ -300,7 +300,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           {(showRate || showMrp) && (
             <div className="flex items-baseline gap-2 mt-1.5">
               {showRate && (
-                <span className="text-sm font-bold text-[#0B1B34] dark:text-white tabular-nums">
+                <span className="text-sm font-bold text-[#3B241B] dark:text-white tabular-nums">
                   {formatInr(p.sellingRate!)}
                 </span>
               )}
@@ -314,15 +314,15 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
         </div>
 
         {unavailable ? (
-          <div className="text-center py-2 rounded-lg bg-[#F1F5F9] dark:bg-[#162843] text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+          <div className="text-center py-2 rounded-lg bg-[#EEE5DA] dark:bg-[#162843] text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
             {isHi ? 'अभी उपलब्ध नहीं' : 'Unavailable'}
           </div>
         ) : !canPlaceOrder ? (
-          <div className="text-center py-2 rounded-lg bg-[#F1F5F9] dark:bg-[#162843] text-[11px] font-medium text-[#64748B]">
+          <div className="text-center py-2 rounded-lg bg-[#EEE5DA] dark:bg-[#162843] text-[11px] font-medium text-[#64748B]">
             {isHi ? 'ऑर्डर बंद है' : 'Ordering paused'}
           </div>
         ) : qty > 0 ? (
-          <div className="flex items-center justify-between bg-[#0B1B34] dark:bg-[#1D4ED8] text-white rounded-lg h-9 px-1">
+          <div className="flex items-center justify-between bg-[#3B241B] dark:bg-[#3B241B] text-white rounded-lg h-9 px-1">
             <button
               type="button"
               onClick={() => onAddToCart(p.id, -1)}
@@ -345,7 +345,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           <button
             type="button"
             onClick={() => onAddToCart(p.id, 1)}
-            className="w-full h-9 rounded-lg border border-[#0F9D8A] text-[#0F766E] dark:text-[#2DD4BF] dark:border-[#0F9D8A]/60 hover:bg-[#0F9D8A] hover:text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+            className="w-full h-9 rounded-lg border border-[#C9A06A] text-[#5A3828] dark:text-[#2DD4BF] dark:border-[#C9A06A]/60 hover:bg-[#C9A06A] hover:text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isHi ? 'जोड़ें' : 'Add'}</span>
@@ -386,17 +386,17 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
       {/* 1. Compact Welcome Header + Outstanding & Account Summary Split */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
         {/* Welcome Identity Card */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-7 bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               {retailer?.photoUrl ? (
                 <img
                   src={retailer.photoUrl}
                   alt={retailer.shopName}
-                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-[#E2E8F0] dark:border-[#243957] shrink-0"
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-[#E5D8C8] dark:border-[#243957] shrink-0"
                 />
               ) : (
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white font-bold text-base sm:text-lg flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white font-bold text-base sm:text-lg flex items-center justify-center shrink-0">
                   {getShopInitials(retailer?.shopName, ownerName)}
                 </div>
               )}
@@ -404,7 +404,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                   {isHi ? `नमस्ते, ${ownerName}` : `Welcome back, ${ownerName}`} · {todayFormatted}
                 </p>
-                <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white truncate mt-0.5">
+                <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white truncate mt-0.5">
                   {retailer?.shopName || ownerName}
                 </h1>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">
@@ -421,8 +421,8 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 onClick={onQuickToggleEasyMode}
                 className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                   isEasyMode
-                    ? 'bg-[#ECFDF5] border-[#0F9D8A]/40 text-[#0F766E] dark:bg-[#0F9D8A]/15 dark:border-[#0F9D8A]/40 dark:text-[#2DD4BF]'
-                    : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] dark:bg-[#13233C] dark:border-[#243957] dark:text-[#CBD5E1] hover:border-[#1D4ED8]'
+                    ? 'bg-[#ECFDF5] border-[#C9A06A]/40 text-[#5A3828] dark:bg-[#C9A06A]/15 dark:border-[#C9A06A]/40 dark:text-[#2DD4BF]'
+                    : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#334155] dark:bg-[#3B241B] dark:border-[#243957] dark:text-[#CBD5E1] hover:border-[#3B241B]'
                 }`}
                 title={isHi ? 'सरल मोड / स्टैंडर्ड मोड बदलें' : 'Switch Easy Mode / Standard Mode'}
               >
@@ -436,15 +436,15 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
             {welcomeMsg}
           </p>
 
-          <div className="pt-3 border-t border-[#F1F5F9] dark:border-[#1A2C47] flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
-            <span className="inline-flex items-center gap-1.5 text-[#0F766E] dark:text-[#2DD4BF] font-medium">
+          <div className="pt-3 border-t border-[#EEE5DA] dark:border-[#1A2C47] flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            <span className="inline-flex items-center gap-1.5 text-[#5A3828] dark:text-[#2DD4BF] font-medium">
               <ShieldCheck className="w-4 h-4" />
               {isHi ? 'सत्यापित मोनिका रिटेलर खाता' : 'Verified Monika Retailer Account'}
             </span>
             <button
               type="button"
               onClick={() => onNavigate('settings')}
-              className="inline-flex items-center gap-1 text-[#1D4ED8] dark:text-[#60A5FA] font-semibold hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#3B241B] dark:text-[#60A5FA] font-semibold hover:underline cursor-pointer"
             >
               <span>{isHi ? 'शॉप प्रोफ़ाइल व सेटिंग्स' : 'Shop Profile & Settings'}</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -453,7 +453,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
         </div>
 
         {/* 2. Prominent Account & Outstanding Summary Card */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#0B1B34] via-[#102547] to-[#163360] text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4 border border-[#1E3A66]">
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#3B241B] via-[#102547] to-[#163360] text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-4 border border-[#1E3A66]">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-[#93C5FD] tracking-wide uppercase">
@@ -475,7 +475,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                   </span>
                 </div>
               ) : (
-                <p className="text-sm font-semibold text-[#E2E8F0] mt-2">
+                <p className="text-sm font-semibold text-[#E5D8C8] mt-2">
                   {isHi ? 'आधिकारिक खाते के लिए मोनिका कार्यालय से संपर्क करें' : 'Account ledger managed by Monika Industries'}
                 </p>
               )}
@@ -483,7 +483,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('payments')}
-              className="shrink-0 h-10 px-4 rounded-xl bg-[#0F9D8A] hover:bg-[#0D8A79] text-white text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="shrink-0 h-10 px-4 rounded-xl bg-[#C9A06A] hover:bg-[#B38A54] text-white text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <CreditCard className="w-4 h-4" />
               <span>{isHi ? 'पेमेंट करें' : 'Pay Now'}</span>
@@ -549,10 +549,10 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
         <div className="space-y-6">
           <section aria-label={isHi ? 'मुख्य कार्य' : 'Main Actions'}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-[#0B1B34] dark:text-white">
+              <h2 className="text-base font-bold text-[#3B241B] dark:text-white">
                 {isHi ? 'क्या करना चाहते हैं?' : 'What would you like to do?'}
               </h2>
-              <span className="text-xs text-[#0F766E] dark:text-[#2DD4BF] font-semibold">
+              <span className="text-xs text-[#5A3828] dark:text-[#2DD4BF] font-semibold">
                 {isHi ? 'सरल मोड' : 'Easy Mode'}
               </span>
             </div>
@@ -560,7 +560,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('catalogue')}
-                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-left flex flex-col justify-between gap-3 hover:opacity-95 transition-opacity cursor-pointer"
+                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-left flex flex-col justify-between gap-3 hover:opacity-95 transition-opacity cursor-pointer"
               >
                 <ShoppingBag className="w-7 h-7 text-[#5EEAD4]" />
                 <div>
@@ -576,7 +576,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenPhotoOrder}
-                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-[#0F9D8A] text-white text-left flex flex-col justify-between gap-3 hover:opacity-95 transition-opacity cursor-pointer"
+                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-[#C9A06A] text-white text-left flex flex-col justify-between gap-3 hover:opacity-95 transition-opacity cursor-pointer"
               >
                 <Camera className="w-7 h-7 text-white" />
                 <div>
@@ -592,19 +592,19 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('orders', 'ALL')}
-                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] text-left flex flex-col justify-between gap-3 hover:border-[#1D4ED8] transition-colors cursor-pointer"
+                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] text-left flex flex-col justify-between gap-3 hover:border-[#3B241B] transition-colors cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <Package className="w-7 h-7 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                  <Package className="w-7 h-7 text-[#3B241B] dark:text-[#60A5FA]" />
                   {orderStats.pending + orderStats.packing + orderStats.outForDelivery > 0 && (
-                    <span className="text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                    <span className="text-xs font-bold text-[#3B241B] dark:text-[#60A5FA]">
                       {orderStats.pending + orderStats.packing + orderStats.outForDelivery}{' '}
                       {isHi ? 'सक्रिय' : 'active'}
                     </span>
                   )}
                 </div>
                 <div>
-                  <p className="text-base font-bold text-[#0B1B34] dark:text-white leading-tight">
+                  <p className="text-base font-bold text-[#3B241B] dark:text-white leading-tight">
                     {isHi ? 'मेरे ऑर्डर देखें' : 'My Orders'}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -616,11 +616,11 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('payments')}
-                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] text-left flex flex-col justify-between gap-3 hover:border-[#0F9D8A] transition-colors cursor-pointer"
+                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] text-left flex flex-col justify-between gap-3 hover:border-[#C9A06A] transition-colors cursor-pointer"
               >
-                <CreditCard className="w-7 h-7 text-[#0F9D8A]" />
+                <CreditCard className="w-7 h-7 text-[#C9A06A]" />
                 <div>
-                  <p className="text-base font-bold text-[#0B1B34] dark:text-white leading-tight">
+                  <p className="text-base font-bold text-[#3B241B] dark:text-white leading-tight">
                     {isHi ? 'पेमेंट करें' : 'Make Payment'}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -632,11 +632,11 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('repeat_order')}
-                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] text-left flex flex-col justify-between gap-3 hover:border-[#1D4ED8] transition-colors cursor-pointer"
+                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] text-left flex flex-col justify-between gap-3 hover:border-[#3B241B] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-7 h-7 text-[#D97706] dark:text-[#FBBF24]" />
                 <div>
-                  <p className="text-base font-bold text-[#0B1B34] dark:text-white leading-tight">
+                  <p className="text-base font-bold text-[#3B241B] dark:text-white leading-tight">
                     {isHi ? 'पिछला ऑर्डर दोहराएँ' : 'Repeat Last Order'}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -653,11 +653,11 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     onNavigate('complaints');
                   }
                 }}
-                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] text-left flex flex-col justify-between gap-3 hover:border-[#0F9D8A] transition-colors cursor-pointer"
+                className="min-h-[104px] p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] text-left flex flex-col justify-between gap-3 hover:border-[#C9A06A] transition-colors cursor-pointer"
               >
-                <PhoneCall className="w-7 h-7 text-[#0F766E] dark:text-[#2DD4BF]" />
+                <PhoneCall className="w-7 h-7 text-[#5A3828] dark:text-[#2DD4BF]" />
                 <div>
-                  <p className="text-base font-bold text-[#0B1B34] dark:text-white leading-tight">
+                  <p className="text-base font-bold text-[#3B241B] dark:text-white leading-tight">
                     {isHi ? 'मोनिका से बात करें' : 'Call Monika Office'}
                   </p>
                   <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -669,20 +669,20 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           </section>
 
           {activeOrdersPreview.length > 0 && (
-            <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
+            <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                <h3 className="text-sm font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'आपके चालू ऑर्डर' : 'Your Active Orders'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => onNavigate('orders', 'ALL')}
-                  className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] cursor-pointer"
+                  className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] cursor-pointer"
                 >
                   {isHi ? 'सभी देखें' : 'View All'}
                 </button>
               </div>
-              <div className="divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+              <div className="divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
                 {activeOrdersPreview.slice(0, 3).map((ord) => (
                   <button
                     key={ord.id}
@@ -691,7 +691,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     className="w-full py-3 flex items-center justify-between gap-3 text-left hover:opacity-85 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#0B1B34] dark:text-white truncate">
+                      <p className="text-sm font-bold text-[#3B241B] dark:text-white truncate">
                         {ord.orderNumber}
                       </p>
                       <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -704,7 +704,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                      <span className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA]">
                         {ord.status.replace(/_/g, ' ')}
                       </span>
                       <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
@@ -715,11 +715,11 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
             </section>
           )}
 
-          <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <SlidersHorizontal className="w-5 h-5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+              <SlidersHorizontal className="w-5 h-5 text-[#3B241B] dark:text-[#60A5FA]" />
               <div>
-                <p className="text-sm font-semibold text-[#0B1B34] dark:text-white">
+                <p className="text-sm font-semibold text-[#3B241B] dark:text-white">
                   {isHi ? 'अन्य विकल्प (स्कीम, बिल, शिकायत, सेटिंग्स)' : 'More Options (Schemes, Bills, Support, Settings)'}
                 </p>
                 <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -732,7 +732,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('more')}
-              className="h-10 px-4 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#0B1B34] dark:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#13233C] cursor-pointer shrink-0"
+              className="h-10 px-4 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#3B241B] dark:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#3B241B] cursor-pointer shrink-0"
             >
               {isHi ? 'अन्य विकल्प खोलें' : 'Open More Options'}
             </button>
@@ -747,19 +747,19 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 {
                   label: isHi ? 'नया ऑर्डर' : 'New Order',
                   icon: <ShoppingBag className="w-5 h-5 text-white" />,
-                  iconBg: 'bg-[#0B1B34] dark:bg-[#1D4ED8]',
+                  iconBg: 'bg-[#3B241B] dark:bg-[#3B241B]',
                   onClick: () => onNavigate('catalogue'),
                 },
                 {
                   label: isHi ? 'पर्ची फोटो' : 'Upload Photo',
                   icon: <Camera className="w-5 h-5 text-white" />,
-                  iconBg: 'bg-[#0F9D8A]',
+                  iconBg: 'bg-[#C9A06A]',
                   onClick: onOpenPhotoOrder,
                 },
                 {
                   label: isHi ? 'मेरे ऑर्डर' : 'My Orders',
-                  icon: <Package className="w-5 h-5 text-[#1D4ED8] dark:text-[#60A5FA]" />,
-                  iconBg: 'bg-[#EFF6FF] dark:bg-[#172C4D]',
+                  icon: <Package className="w-5 h-5 text-[#3B241B] dark:text-[#60A5FA]" />,
+                  iconBg: 'bg-[#EEE5DA] dark:bg-[#172C4D]',
                   onClick: () => onNavigate('orders', 'ALL'),
                 },
                 {
@@ -770,25 +770,25 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 },
                 {
                   label: isHi ? 'पेमेंट करें' : 'Make Payment',
-                  icon: <CreditCard className="w-5 h-5 text-[#0F766E] dark:text-[#2DD4BF]" />,
+                  icon: <CreditCard className="w-5 h-5 text-[#5A3828] dark:text-[#2DD4BF]" />,
                   iconBg: 'bg-[#ECFDF5] dark:bg-[#0F2F2A]',
                   onClick: () => onNavigate('payments'),
                 },
                 {
                   label: isHi ? 'डिलीवरी ट्रैक' : 'Track Delivery',
                   icon: <Truck className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA]" />,
-                  iconBg: 'bg-[#EFF6FF] dark:bg-[#172C4D]',
+                  iconBg: 'bg-[#EEE5DA] dark:bg-[#172C4D]',
                   onClick: () => onNavigate('orders', 'OUT_FOR_DELIVERY'),
                 },
                 {
                   label: isHi ? 'कैटलॉग PDF' : 'Catalogues',
                   icon: <FileDown className="w-5 h-5 text-[#475569] dark:text-[#CBD5E1]" />,
-                  iconBg: 'bg-[#F1F5F9] dark:bg-[#182942]',
+                  iconBg: 'bg-[#EEE5DA] dark:bg-[#182942]',
                   onClick: () => onNavigate('more'),
                 },
                 {
                   label: isHi ? 'मोनिका संपर्क' : 'Contact Us',
-                  icon: <PhoneCall className="w-5 h-5 text-[#0F766E] dark:text-[#2DD4BF]" />,
+                  icon: <PhoneCall className="w-5 h-5 text-[#5A3828] dark:text-[#2DD4BF]" />,
                   iconBg: 'bg-[#ECFDF5] dark:bg-[#0F2F2A]',
                   onClick: () => onNavigate('complaints'),
                 },
@@ -797,12 +797,12 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                   key={qa.label}
                   type="button"
                   onClick={qa.onClick}
-                  className="min-h-[82px] p-3 rounded-xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#1D4ED8]/50 flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer"
+                  className="min-h-[82px] p-3 rounded-xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#3B241B]/50 flex flex-col items-center justify-center gap-2 text-center transition-colors cursor-pointer"
                 >
                   <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${qa.iconBg}`}>
                     {qa.icon}
                   </span>
-                  <span className="text-xs font-semibold text-[#0B1B34] dark:text-[#E2E8F0] leading-tight">
+                  <span className="text-xs font-semibold text-[#3B241B] dark:text-[#E5D8C8] leading-tight">
                     {qa.label}
                   </span>
                 </button>
@@ -812,15 +812,15 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
 
           {/* 4. Compact Interactive Order Summary Strip */}
           {orderStats.total > 0 && (
-            <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
+            <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-sm font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'ऑर्डर स्थिति सारांश' : 'Order Status Summary'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('orders', 'ALL')}
-                  className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] inline-flex items-center gap-1 hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] inline-flex items-center gap-1 hover:underline cursor-pointer"
                 >
                   <span>{isHi ? 'सभी ऑर्डर' : 'All Orders'}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -838,13 +838,13 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     label: isHi ? 'पैकिंग जारी' : 'Packing',
                     count: orderStats.packing,
                     filter: 'PACKING' as ShopkeeperOrderFilter,
-                    accent: 'text-[#1D4ED8] dark:text-[#60A5FA]',
+                    accent: 'text-[#3B241B] dark:text-[#60A5FA]',
                   },
                   {
                     label: isHi ? 'पैक / बिल' : 'Packed',
                     count: orderStats.packed,
                     filter: 'PACKED' as ShopkeeperOrderFilter,
-                    accent: 'text-[#0F766E] dark:text-[#2DD4BF]',
+                    accent: 'text-[#5A3828] dark:text-[#2DD4BF]',
                   },
                   {
                     label: isHi ? 'डिस्पैच तैयार' : 'Ready',
@@ -879,7 +879,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     key={st.filter}
                     type="button"
                     onClick={() => onNavigate('orders', st.filter)}
-                    className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] hover:bg-[#EFF6FF] dark:hover:bg-[#193052] text-left transition-colors cursor-pointer"
+                    className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] hover:bg-[#EEE5DA] dark:hover:bg-[#193052] text-left transition-colors cursor-pointer"
                   >
                     <p className={`text-xl font-bold tabular-nums ${st.accent}`}>{st.count}</p>
                     <p className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] mt-0.5 truncate">
@@ -900,10 +900,10 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 return (
                   <div
                     key={b.id}
-                    className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl overflow-hidden flex flex-col"
+                    className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl overflow-hidden flex flex-col"
                   >
                     {b.imageUrl && (
-                      <div className="aspect-[16/7] w-full bg-[#0B1B34] overflow-hidden">
+                      <div className="aspect-[16/7] w-full bg-[#3B241B] overflow-hidden">
                         <SafeImage
                           src={b.imageUrl}
                           alt={title}
@@ -914,7 +914,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     )}
                     <div className="p-4 flex-1 flex flex-col justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white">{title}</h3>
+                        <h3 className="text-sm font-bold text-[#3B241B] dark:text-white">{title}</h3>
                         {sub && (
                           <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 line-clamp-2">{sub}</p>
                         )}
@@ -922,7 +922,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigate('catalogue')}
-                        className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] inline-flex items-center gap-1 cursor-pointer self-start mt-1"
+                        className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] inline-flex items-center gap-1 cursor-pointer self-start mt-1"
                       >
                         <span>{b.ctaLabel || (isHi ? 'कैटलॉग देखें' : 'Explore Catalogue')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -938,13 +938,13 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           {portalCfg?.showFeaturedProductsOnHome !== false && featuredCategories.length > 0 && (
             <section>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'कंपनी और श्रेणी अनुसार खरीदारी' : 'Shop by Company & Category'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('catalogue')}
-                  className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                 >
                   {isHi ? 'पूरा कैटलॉग' : 'Full Catalogue'}
                 </button>
@@ -955,7 +955,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => onOpenCategoryInCatalogue(cat)}
-                    className="h-10 px-4 rounded-xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#1D4ED8] text-xs font-semibold text-[#0B1B34] dark:text-[#E2E8F0] transition-colors cursor-pointer"
+                    className="h-10 px-4 rounded-xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#3B241B] text-xs font-semibold text-[#3B241B] dark:text-[#E5D8C8] transition-colors cursor-pointer"
                   >
                     {cat}
                   </button>
@@ -968,13 +968,13 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           {portalCfg?.showFrequentProductsOnHome !== false && frequentProducts.length > 0 && (
             <section>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'आपके नियमित (बार-बार मंगाए जाने वाले) प्रोडक्ट्स' : 'Your Frequently Ordered Products'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('repeat_order')}
-                  className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                 >
                   {isHi ? 'रिपीट ऑर्डर' : 'Repeat Order'}
                 </button>
@@ -989,13 +989,13 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           {portalCfg?.showRecentProductsOnHome !== false && recentProducts.length > 0 && (
             <section>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'हाल ही में ऑर्डर किए गए प्रोडक्ट्स' : 'Recently Ordered Products'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('orders', 'ALL')}
-                  className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                 >
                   {isHi ? 'ऑर्डर इतिहास' : 'Order History'}
                 </button>
@@ -1010,13 +1010,13 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           {portalCfg?.showFeaturedProductsOnHome !== false && featuredProducts.length > 0 && (
             <section>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'प्रमुख एवं नए प्रोडक्ट्स' : 'Featured Products & New Launches'}
                 </h2>
                 <button
                   type="button"
                   onClick={() => onNavigate('catalogue')}
-                  className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                 >
                   {isHi ? 'सभी देखें' : 'Browse All'}
                 </button>
@@ -1035,30 +1035,30 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
             (portalCfg?.showNoticesOnHome !== false && notices.length > 0)) && (
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {portalCfg?.showSchemesOnHome !== false && activeSchemes.length > 0 && (
-                <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
+                <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-                      <Tag className="w-4 h-4 text-[#0F9D8A]" />
+                    <h3 className="text-sm font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+                      <Tag className="w-4 h-4 text-[#C9A06A]" />
                       <span>{isHi ? 'ताज़ा स्कीम और ऑफ़र' : 'Latest Schemes & Offers'}</span>
                     </h3>
                     <button
                       type="button"
                       onClick={() => onNavigate('schemes')}
-                      className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                     >
                       {isHi ? 'सभी स्कीम' : 'View All'}
                     </button>
                   </div>
-                  <div className="divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+                  <div className="divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
                     {activeSchemes.map((s) => (
                       <div key={s.id} className="py-3 first:pt-0 last:pb-0">
-                        <p className="text-sm font-semibold text-[#0B1B34] dark:text-white">{s.title}</p>
+                        <p className="text-sm font-semibold text-[#3B241B] dark:text-white">{s.title}</p>
                         {s.description && (
                           <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 line-clamp-2">
                             {s.description}
                           </p>
                         )}
-                        <p className="text-[11px] text-[#0F766E] dark:text-[#2DD4BF] mt-1 font-medium">
+                        <p className="text-[11px] text-[#5A3828] dark:text-[#2DD4BF] mt-1 font-medium">
                           {[
                             s.company ? s.company : null,
                             s.endDate ? `${isHi ? 'मान्य' : 'Valid till'} ${formatShortDate(s.endDate, language)}` : null,
@@ -1073,21 +1073,21 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
               )}
 
               {portalCfg?.showNoticesOnHome !== false && notices.length > 0 && (
-                <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
+                <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-                      <Megaphone className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                    <h3 className="text-sm font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+                      <Megaphone className="w-4 h-4 text-[#3B241B] dark:text-[#60A5FA]" />
                       <span>{isHi ? 'मोनिका इंडस्ट्रीज से ज़रूरी सूचनाएँ' : 'Important Notices'}</span>
                     </h3>
                     <button
                       type="button"
                       onClick={() => onNavigate('notifications')}
-                      className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                     >
                       {isHi ? 'सूचना केंद्र' : 'All Notices'}
                     </button>
                   </div>
-                  <div className="divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+                  <div className="divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
                     {notices.slice(0, 4).map((n) => (
                       <button
                         key={n.id}
@@ -1095,7 +1095,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                         onClick={() => onNavigate('notifications')}
                         className="w-full py-3 first:pt-0 last:pb-0 text-left hover:opacity-85 cursor-pointer"
                       >
-                        <p className="text-sm font-semibold text-[#0B1B34] dark:text-white truncate">
+                        <p className="text-sm font-semibold text-[#3B241B] dark:text-white truncate">
                           {isHi ? n.titleHi || n.titleEn : n.titleEn || n.titleHi}
                         </p>
                         <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5 line-clamp-2">
@@ -1115,10 +1115,10 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
 
           {/* Quick Contact Support Footer Strip */}
           {dashboardPaymentCfg && dashboardPaymentCfg.bankAccounts.length > 0 && (
-            <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-3">
+            <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                  <h3 className="text-sm font-bold text-[#3B241B] dark:text-white">
                     {isHi ? 'आधिकारिक भुगतान व बैंक विवरण' : 'Official Payment & Bank Details'}
                   </h3>
                   <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -1130,7 +1130,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('payments')}
-                  className="text-xs font-bold text-[#0F9D8A] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#C9A06A] hover:underline cursor-pointer"
                 >
                   {isHi ? 'पेमेंट पेज खोलें' : 'Open Payment Page'} →
                 </button>
@@ -1139,13 +1139,13 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 {dashboardPaymentCfg.bankAccounts.map((ba) => (
                   <div
                     key={ba.id}
-                    className="p-3 rounded-xl border border-[#E2E8F0] dark:border-[#1E2F49] bg-[#F8FAFC] dark:bg-[#0B1526] text-xs space-y-1"
+                    className="p-3 rounded-xl border border-[#E5D8C8] dark:border-[#4A3124] bg-[#F8FAFC] dark:bg-[#0B1526] text-xs space-y-1"
                   >
-                    <div className="font-bold text-[#0B1B34] dark:text-white">{ba.displayName}</div>
+                    <div className="font-bold text-[#3B241B] dark:text-white">{ba.displayName}</div>
                     <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                       {ba.bankName} · {ba.branchName} ({ba.accountHolderName})
                     </div>
-                    <div className="font-mono text-[11px] text-[#0B1B34] dark:text-slate-200 flex flex-wrap gap-x-3">
+                    <div className="font-mono text-[11px] text-[#3B241B] dark:text-slate-200 flex flex-wrap gap-x-3">
                       {ba.accountNumberVisibility !== 'HIDDEN' && ba.accountNumberDisplay && (
                         <span>A/c: <strong>{ba.accountNumberDisplay}</strong></span>
                       )}
@@ -1159,9 +1159,9 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
           )}
 
           {portalCfg?.showQuickSupportOnHome !== false && (
-            <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                <h3 className="text-sm font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'मदद चाहिए? मोनिका इंडस्ट्रीज टीम से जुड़ें' : 'Need Help? Connect with Monika Industries'}
                 </h3>
                 <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -1177,7 +1177,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 {primaryPhone && (
                   <a
                     href={`tel:${primaryPhone}`}
-                    className="h-10 px-4 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="h-10 px-4 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <PhoneCall className="w-3.5 h-3.5" />
                     <span>{primaryPhone}</span>
@@ -1188,7 +1188,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                     href={`https://wa.me/${whatsappNumber.length === 10 ? `91${whatsappNumber}` : whatsappNumber}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="h-10 px-4 rounded-xl bg-[#0F9D8A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="h-10 px-4 rounded-xl bg-[#C9A06A] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>WhatsApp</span>
@@ -1197,7 +1197,7 @@ export const ShopkeeperHomeView: React.FC<ShopkeeperHomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('complaints')}
-                  className="h-10 px-4 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#0B1B34] dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#3B241B] dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>{isHi ? 'शिकायत / क्वेरी' : 'Raise Query'}</span>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MONIKA INDUSTRIES – DARK CHOCOLATE LUXURY -->
+    <color name="colorPrimary">#3B241B</color>
+    <color name="colorPrimaryDark">#291810</color>
+    <color name="colorSecondary">#5A3828</color>
+    <color name="colorAccent">#C9A06A</color>
+    <color name="lightGold">#E5C493</color>
+    <color name="warmBeige">#E8D5BD</color>
+    <color name="ivoryBackground">#F6F1E8</color>
+    <color name="cardSurface">#FFFFFF</color>
+    <color name="charcoalText">#29221E</color>
+    <color name="mutedText">#786C62</color>
+    <color name="mutedSurface">#EEE5DA</color>
+    <color name="ivoryBorder">#E5D8C8</color>
+</resources>

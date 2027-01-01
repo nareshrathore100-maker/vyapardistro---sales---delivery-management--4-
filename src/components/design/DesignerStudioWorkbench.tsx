@@ -456,9 +456,9 @@ export const DesignerStudioWorkbench: React.FC = () => {
   return (
     <div className="space-y-3">
       {/* ==================== TOP STUDIO COMMAND BAR ==================== */}
-      <div className="bg-[#0B1528] text-white rounded-2xl p-3.5 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-[#3B241B] text-white rounded-2xl p-3.5 border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#C8A258] text-[#0B1528] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#C9A06A] text-[#3B241B] flex items-center justify-center shrink-0">
             <Palette className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -497,7 +497,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                 type="button"
                 onClick={() => setPreviewTarget(k)}
                 className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer ${
-                  previewTarget === k ? 'bg-[#C8A258] text-[#0B1528]' : 'text-slate-300 hover:text-white'
+                  previewTarget === k ? 'bg-[#C9A06A] text-[#3B241B]' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" /> {lbl}
@@ -588,11 +588,11 @@ export const DesignerStudioWorkbench: React.FC = () => {
                   }}
                   className={`w-full text-left px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#0F2544] text-white'
+                      ? 'bg-[#3B241B] text-white'
                       : 'text-[var(--erp-text)] hover:bg-[var(--erp-surface-2)]'
                   }`}
                 >
-                  <span className={`font-mono text-[10px] ${active ? 'text-[#C8A258]' : 'text-[var(--erp-muted)]'}`}>
+                  <span className={`font-mono text-[10px] ${active ? 'text-[#C9A06A]' : 'text-[var(--erp-muted)]'}`}>
                     {sec.num}
                   </span>
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -690,7 +690,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                       }));
                       setCustomPresetName('');
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[#0F2544] text-white font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#3B241B] text-white font-bold cursor-pointer"
                   >
                     Save
                   </button>
@@ -822,7 +822,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                 <button
                   type="button"
                   onClick={addCustomHomeSection}
-                  className="px-2.5 py-1 rounded-lg bg-[#0F2544] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#3B241B] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Section
                 </button>
@@ -1731,7 +1731,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                         },
                       ])
                     }
-                    className="px-2 py-1 rounded bg-[#0F2544] text-white text-[10px] font-bold cursor-pointer"
+                    className="px-2 py-1 rounded bg-[#3B241B] text-white text-[10px] font-bold cursor-pointer"
                   >
                     + Add Clause
                   </button>
@@ -1865,7 +1865,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                       ],
                     }))
                   }
-                  className="px-2.5 py-1 rounded-lg bg-[#0F2544] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#3B241B] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Banner
                 </button>
@@ -1980,7 +1980,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                       ],
                     }))
                   }
-                  className="px-2.5 py-1 rounded-lg bg-[#0F2544] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#3B241B] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Menu
                 </button>
@@ -2180,7 +2180,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                   {versions.map((v) => (
                     <div key={v.id} className="p-3 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)] space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-black text-xs text-[#0F2544]">{v.versionLabel}</span>
+                        <span className="font-mono font-black text-xs text-[#3B241B]">{v.versionLabel}</span>
                         <span className="text-[10px] font-mono text-[var(--erp-muted)]">
                           {new Date(v.publishedAt).toLocaleString('en-IN')}
                         </span>
@@ -2193,7 +2193,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
                         type="button"
                         disabled={busy || !canPublish}
                         onClick={() => void handleRestoreVersion(v.id)}
-                        className="mt-1 px-3 py-1 rounded-lg bg-[#0F2544] hover:bg-blue-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="mt-1 px-3 py-1 rounded-lg bg-[#3B241B] hover:bg-blue-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
                         <RotateCcw className="w-3 h-3" /> Restore This Version Live
                       </button>
@@ -2210,7 +2210,7 @@ export const DesignerStudioWorkbench: React.FC = () => {
       {showPublishModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-[#0B1528] text-white px-5 py-4 flex items-center justify-between">
+            <div className="bg-[#3B241B] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-black text-sm">Confirm Publish Live</h3>
                 <p className="text-[11px] text-slate-300">

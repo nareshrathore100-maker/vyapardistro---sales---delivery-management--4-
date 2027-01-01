@@ -82,6 +82,7 @@ export const AdminRolePermissionsTab: React.FC = () => {
         billerCanVerifyEmployeeKyc: false,
         billerCanViewPaymentControlCentre: false,
         billerCanResetShopkeeperPasswords: false,
+        billerCanManageVillageVisibility: false,
         deliveryCanCollectPayment: true,
         deliveryCanLogReturn: true,
         deliveryRequirePhotoProof: true,
@@ -139,6 +140,7 @@ export const AdminRolePermissionsTab: React.FC = () => {
         billerCanVerifyEmployeeKyc: true,
         billerCanViewPaymentControlCentre: true,
         billerCanResetShopkeeperPasswords: true,
+        billerCanManageVillageVisibility: true,
         deliveryCanCollectPayment: true,
         deliveryCanLogReturn: true,
         deliveryRequirePhotoProof: false,
@@ -332,6 +334,11 @@ export const AdminRolePermissionsTab: React.FC = () => {
           key: 'billerCanChangeProductAvailability',
           label: 'उत्पाद उपलब्धता बदलें (Unavailable / Hide)',
           desc: 'बिना आइटम डिलीट किए उत्पाद को अस्थायी बंद या छुपाने की अनुमति',
+        },
+        {
+          key: 'billerCanManageVillageVisibility',
+          label: 'गाँव-वार कंपनी व प्रोडक्ट दृश्यता प्रबंधन (Product & Area Visibility)',
+          desc: 'अधिकृत बिलर को गाँव-वार कंपनी व प्रोडक्ट Show/Hide, Bulk Control व History प्रबंधन की अनुमति',
         },
         {
           key: 'billerCanEditRates',

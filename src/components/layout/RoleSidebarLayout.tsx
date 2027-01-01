@@ -175,7 +175,7 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
       <div
         className={`flex h-full flex-col ${
           isNavy
-            ? 'bg-[#111C35] dark:bg-[#0B1326] text-slate-100 border-r border-white/[0.08]'
+            ? 'bg-[#3B241B] dark:bg-[#291810] text-[#F7F3ED] border-r border-white/[0.10]'
             : 'bg-[var(--erp-sidebar-bg)] text-[var(--erp-sidebar-text)] border-r border-[var(--erp-sidebar-border)]'
         }`}
       >
@@ -250,7 +250,7 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                       </span>
                     )}
                     <span aria-hidden="true">·</span>
-                    <span className="text-[#2DD4BF] font-medium">
+                    <span className="text-[#E8D0A8] font-medium">
                       {language === 'hi' ? 'ऑनलाइन' : 'Online'}
                     </span>
                   </div>
@@ -322,7 +322,7 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                 placeholder={language === 'hi' ? 'मेनू खोजें...' : 'Search menu...'}
                 className={
                   isNavy
-                    ? 'w-full pl-8 pr-3 py-1.5 rounded-lg border border-white/10 !bg-white/[0.06] text-xs !text-white placeholder:!text-slate-400 focus:outline-none focus:border-[#315FEA]'
+                    ? 'w-full pl-8 pr-3 py-1.5 rounded-lg border border-white/15 !bg-white/[0.08] text-xs !text-white placeholder:!text-[#E8D0A8]/65 focus:outline-none focus:border-[#C49A5A]'
                     : 'w-full pl-8 pr-3 py-1.5 rounded-lg border border-[var(--erp-sidebar-border)] bg-[var(--erp-sidebar-surface)] text-xs text-[var(--erp-sidebar-text)] placeholder:text-[var(--erp-sidebar-muted)] focus:outline-none focus:border-[var(--erp-role-accent)]'
                 }
               />
@@ -368,10 +368,10 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                   className={`w-full flex items-center justify-between gap-2 px-2.5 min-h-[40px] lg:min-h-[36px] py-1.5 rounded-lg text-left text-[13px] transition-colors duration-150 cursor-pointer ${
                     isMainActive
                       ? isNavy
-                        ? 'bg-[#315FEA] text-white font-semibold shadow-sm'
+                        ? 'bg-[#C49A5A] text-[#291810] font-bold shadow-sm'
                         : 'bg-[var(--erp-role-accent)] text-white font-semibold shadow-xs'
                       : isNavy
-                      ? 'text-slate-300 hover:bg-white/[0.07] hover:text-white font-medium'
+                      ? 'text-[#F3EEE6]/85 hover:bg-white/[0.08] hover:text-white font-medium'
                       : 'text-[var(--erp-sidebar-text)]/85 hover:bg-[var(--erp-sidebar-surface)] hover:text-[var(--erp-sidebar-text)] font-medium'
                   }`}
                 >
@@ -380,9 +380,11 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                       <span
                         className={`shrink-0 ${
                           isMainActive
-                            ? 'text-white'
+                            ? isNavy
+                              ? 'text-[#291810]'
+                              : 'text-white'
                             : isNavy
-                            ? 'text-slate-400'
+                            ? 'text-[#E8D0A8]/80'
                             : 'text-[var(--erp-sidebar-muted)]'
                         }`}
                       >
@@ -397,9 +399,11 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                         <span
                           className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded-md ${
                             isMainActive
-                              ? 'bg-white/20 text-white'
+                              ? isNavy
+                                ? 'bg-[#291810]/20 text-[#291810] font-bold'
+                                : 'bg-white/20 text-white'
                               : isNavy
-                              ? 'bg-[#315FEA]/25 text-[#93B4FF] font-semibold'
+                              ? 'bg-[#C49A5A]/25 text-[#E8D0A8] font-semibold'
                               : 'bg-[var(--erp-role-soft)] text-[var(--erp-role-accent)] font-semibold'
                           }`}
                         >
@@ -436,10 +440,10 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                           className={`w-full flex items-center justify-between gap-2 px-2.5 min-h-[36px] lg:min-h-[32px] py-1.5 rounded-lg text-left text-xs transition-colors duration-150 cursor-pointer ${
                             isSubActive
                               ? isNavy
-                                ? 'bg-[#315FEA]/22 text-white font-semibold'
+                                ? 'bg-[#5A3828] text-white font-semibold'
                                 : 'bg-[var(--erp-role-soft)] text-[var(--erp-role-accent)] font-semibold'
                               : isNavy
-                              ? 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.06]'
+                              ? 'text-[#E8D0A8]/80 hover:text-white hover:bg-white/[0.07]'
                               : 'text-[var(--erp-sidebar-muted)] hover:text-[var(--erp-sidebar-text)] hover:bg-[var(--erp-sidebar-surface)]'
                           }`}
                         >
@@ -447,7 +451,7 @@ export const RoleSidebarLayout: React.FC<RoleSidebarLayoutProps> = ({
                           {typeof subBadge === 'number' && subBadge > 0 && (
                             <span
                               className={`text-[11px] font-mono tabular-nums font-semibold shrink-0 ${
-                                isNavy ? 'text-[#93B4FF]' : 'text-[var(--erp-role-accent)]'
+                                isNavy ? 'text-[#E8D0A8]' : 'text-[var(--erp-role-accent)]'
                               }`}
                             >
                               {subBadge}

@@ -3,6 +3,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  evaluateCompanyVillageVisibility,
+  evaluateProductVillageVisibility,
+  resolveVillageContext,
+} from '../src/utils/villageVisibility.ts';
+import { getUnifiedVillageList, loadVillageVisibilityRules } from './villageVisibilityRoutes.ts';
+import {
   SEED_USERS,
   SEED_BEATS,
   SEED_RETAILERS,
@@ -95,6 +101,11 @@ import {
   type TermsScopeKey,
   type UserIdChangeHistoryRecord,
 } from '../src/types/designerStudio.ts';
+import type { UploadedMediaSummary } from '../src/types/homePageBuilder.ts';
+import {
+  mergeHomePageBuilderWithDefaults,
+  resolvePublicHomePagePayload,
+} from './homePageBuilderEngine.ts';
 export type { StoredUser };
 import type {
   User,
@@ -228,6 +239,8 @@ import type {
   EmployeeLiveStatus,
   KycDocumentSummary,
   KycDocType,
+  KycDocRequirementMode,
+  ShopKycVerificationStatus,
   WelcomeEmailLog,
   PasswordResetRequestRecord,
   PasswordResetLog,
@@ -950,9 +963,138 @@ db.exec(`
     uploaded_at TEXT NOT NULL,
     reviewed_by_id TEXT,
     reviewed_by_name TEXT,
-    reviewed_at TEXT
+    reviewed_at TEXT,
+    version_number INTEGER NOT NULL DEFAULT 1,
+    is_current INTEGER NOT NULL DEFAULT 1,
+    replaced_by_id TEXT,
+    re_kyc_request_id TEXT,
+    submission_ref TEXT,
+    uploaded_by_id TEXT,
+    uploaded_by_name TEXT,
+    uploaded_by_role TEXT,
+    retention_until TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_kyc_docs_retailer ON kyc_documents(retailer_id, doc_type);
+
+  CREATE TABLE IF NOT EXISTS kyc_doc_requirements (
+    doc_type TEXT PRIMARY KEY,
+    mode TEXT NOT NULL DEFAULT 'OPTIONAL_REGISTRATION',
+    updated_by TEXT,
+    updated_at TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS shop_visits (
+    id TEXT PRIMARY KEY,
+    shop_id TEXT NOT NULL,
+    shop_name TEXT NOT NULL,
+    village TEXT DEFAULT '',
+    salesman_id TEXT NOT NULL,
+    salesman_name TEXT NOT NULL,
+    beat_id TEXT DEFAULT '',
+    actual_beat_name TEXT DEFAULT '',
+    actual_route_name TEXT DEFAULT '',
+    visit_date TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT DEFAULT '',
+    duration_minutes INTEGER DEFAULT 0,
+    visit_purpose TEXT DEFAULT '',
+    visit_status TEXT NOT NULL DEFAULT 'COMPLETED',
+    result TEXT NOT NULL DEFAULT 'OTHER',
+    visit_type TEXT DEFAULT 'BEAT',
+    order_id TEXT,
+    order_number TEXT,
+    order_reference TEXT,
+    payment_id TEXT,
+    payment_recorded_amount REAL,
+    gps_lat REAL,
+    gps_lng REAL,
+    gps_address TEXT,
+    gps_verified INTEGER DEFAULT 0,
+    photo_url TEXT,
+    reason TEXT,
+    notes TEXT,
+    remarks TEXT,
+    shopkeeper_feedback TEXT,
+    next_follow_up_date TEXT,
+    next_follow_up_time TEXT,
+    follow_up_method TEXT,
+    is_productive INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_shop_visits_shop ON shop_visits(shop_id, visit_date DESC, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_shop_visits_salesman ON shop_visits(salesman_id, visit_date DESC);
+
+  CREATE TABLE IF NOT EXISTS shop_rekyc_requests (
+    id TEXT PRIMARY KEY,
+    retailer_id TEXT NOT NULL,
+    shop_name TEXT NOT NULL,
+    requested_docs_json TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    instructions TEXT,
+    deadline TEXT,
+    priority TEXT NOT NULL DEFAULT 'NORMAL',
+    status TEXT NOT NULL DEFAULT 'REQUESTED',
+    requested_by_id TEXT NOT NULL,
+    requested_by_name TEXT NOT NULL,
+    requested_by_role TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    submission_ref TEXT,
+    submitted_at TEXT,
+    submitted_docs_json TEXT,
+    shopkeeper_remarks TEXT,
+    reviewed_by_id TEXT,
+    reviewed_by_name TEXT,
+    reviewed_by_role TEXT,
+    reviewed_at TEXT,
+    review_remarks TEXT,
+    review_decision TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_shop_rekyc_ret ON shop_rekyc_requests(retailer_id, requested_at DESC);
+
+  CREATE TABLE IF NOT EXISTS shop_change_history (
+    id TEXT PRIMARY KEY,
+    retailer_id TEXT NOT NULL,
+    shop_name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    field_name TEXT NOT NULL,
+    field_label TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT,
+    reason TEXT,
+    verification_triggered INTEGER NOT NULL DEFAULT 0,
+    actor_id TEXT NOT NULL,
+    actor_name TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_shop_change_hist_ret ON shop_change_history(retailer_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS shop_account_activity (
+    id TEXT PRIMARY KEY,
+    retailer_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    action_label TEXT NOT NULL,
+    previous_value TEXT,
+    new_value TEXT,
+    remarks TEXT,
+    actor_id TEXT NOT NULL,
+    actor_name TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_shop_acct_act_ret ON shop_account_activity(retailer_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS kyc_document_access_logs (
+    id TEXT PRIMARY KEY,
+    doc_id TEXT NOT NULL,
+    retailer_id TEXT NOT NULL,
+    access_type TEXT NOT NULL,
+    actor_id TEXT NOT NULL,
+    actor_name TEXT NOT NULL,
+    actor_role TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_kyc_access_ret ON kyc_document_access_logs(retailer_id, created_at DESC);
 
   CREATE TABLE IF NOT EXISTS employee_activities (
     id TEXT PRIMARY KEY,
@@ -2151,6 +2293,17 @@ db.exec(`
   const cmCols = new Set((db.prepare('PRAGMA table_info(company_master)').all() as Array<{ name: string }>).map((c) => c.name));
   if (!cmCols.has('display_order')) db.exec('ALTER TABLE company_master ADD COLUMN display_order INTEGER NOT NULL DEFAULT 999');
   if (!cmCols.has('logo_url')) db.exec('ALTER TABLE company_master ADD COLUMN logo_url TEXT');
+
+  const kycCols = new Set((db.prepare('PRAGMA table_info(kyc_documents)').all() as Array<{ name: string }>).map((c) => c.name));
+  if (!kycCols.has('version_number')) db.exec('ALTER TABLE kyc_documents ADD COLUMN version_number INTEGER NOT NULL DEFAULT 1');
+  if (!kycCols.has('is_current')) db.exec('ALTER TABLE kyc_documents ADD COLUMN is_current INTEGER NOT NULL DEFAULT 1');
+  if (!kycCols.has('replaced_by_id')) db.exec('ALTER TABLE kyc_documents ADD COLUMN replaced_by_id TEXT');
+  if (!kycCols.has('re_kyc_request_id')) db.exec('ALTER TABLE kyc_documents ADD COLUMN re_kyc_request_id TEXT');
+  if (!kycCols.has('submission_ref')) db.exec('ALTER TABLE kyc_documents ADD COLUMN submission_ref TEXT');
+  if (!kycCols.has('uploaded_by_id')) db.exec('ALTER TABLE kyc_documents ADD COLUMN uploaded_by_id TEXT');
+  if (!kycCols.has('uploaded_by_name')) db.exec('ALTER TABLE kyc_documents ADD COLUMN uploaded_by_name TEXT');
+  if (!kycCols.has('uploaded_by_role')) db.exec('ALTER TABLE kyc_documents ADD COLUMN uploaded_by_role TEXT');
+  if (!kycCols.has('retention_until')) db.exec('ALTER TABLE kyc_documents ADD COLUMN retention_until TEXT');
 })();
 
 function getInitialState(): DbState {
@@ -3636,6 +3789,11 @@ export function saveEncryptedKycDoc(params: {
   originalName: string;
   mimeType: string;
   buffer: Buffer;
+  reKycRequestId?: string;
+  submissionRef?: string;
+  uploadedById?: string;
+  uploadedByName?: string;
+  uploadedByRole?: string;
 }): KycDocumentSummary {
   const key = getKycEncryptionKey();
   const iv = crypto.randomBytes(12);
@@ -3644,17 +3802,29 @@ export function saveEncryptedKycDoc(params: {
   const authTag = cipher.getAuthTag();
   const docId = params.id || `kyc-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
   const nowIso = new Date().toISOString();
+  // Default 5-year regulatory KYC document retention policy
+  const retentionDate = new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-  // Replace previous document of same docType for this retailer to keep latest clean while preserving audit history on Retailer
-  db.prepare('DELETE FROM kyc_documents WHERE retailer_id = ? AND doc_type = ?').run(
-    params.retailerId,
-    params.docType
-  );
+  // NEVER delete historical KYC submissions — archive previous active version(s) and bump version_number
+  const prevRow = db
+    .prepare(
+      `SELECT MAX(version_number) AS max_ver FROM kyc_documents WHERE retailer_id = ? AND doc_type = ?`
+    )
+    .get(params.retailerId, params.docType) as { max_ver?: number | null } | undefined;
+  const nextVersion = Number(prevRow?.max_ver || 0) + 1;
+
+  db.prepare(
+    `UPDATE kyc_documents SET is_current = 0, replaced_by_id = ?
+     WHERE retailer_id = ? AND doc_type = ? AND is_current = 1`
+  ).run(docId, params.retailerId, params.docType);
+
   db.prepare(
     `INSERT INTO kyc_documents (
       id, retailer_id, doc_type, original_name, mime_type, size_bytes,
-      iv, auth_tag, encrypted_blob, status, uploaded_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UPLOADED', ?)`
+      iv, auth_tag, encrypted_blob, status, uploaded_at,
+      version_number, is_current, re_kyc_request_id, submission_ref,
+      uploaded_by_id, uploaded_by_name, uploaded_by_role, retention_until
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UPLOADED', ?, ?, 1, ?, ?, ?, ?, ?, ?)`
   ).run(
     docId,
     params.retailerId,
@@ -3665,7 +3835,14 @@ export function saveEncryptedKycDoc(params: {
     iv.toString('hex'),
     authTag.toString('hex'),
     encrypted,
-    nowIso
+    nowIso,
+    nextVersion,
+    params.reKycRequestId || null,
+    params.submissionRef || null,
+    params.uploadedById || null,
+    params.uploadedByName || null,
+    params.uploadedByRole || null,
+    retentionDate
   );
 
   return {
@@ -3677,16 +3854,30 @@ export function saveEncryptedKycDoc(params: {
     sizeBytes: params.buffer.length,
     status: 'UPLOADED',
     uploadedAt: nowIso,
+    versionNumber: nextVersion,
+    isCurrent: true,
+    reKycRequestId: params.reKycRequestId,
+    submissionRef: params.submissionRef,
+    uploadedByName: params.uploadedByName,
+    uploadedByRole: params.uploadedByRole,
+    retentionUntil: retentionDate,
   };
 }
 
-export function listKycDocSummariesForRetailer(retailerId: string): KycDocumentSummary[] {
-  const rows = db
-    .prepare(
-      `SELECT id, retailer_id, doc_type, original_name, mime_type, size_bytes, status, remarks, uploaded_at, reviewed_by_name, reviewed_at
-       FROM kyc_documents WHERE retailer_id = ? ORDER BY uploaded_at DESC`
-    )
-    .all(retailerId) as Array<{
+export function listKycDocSummariesForRetailer(
+  retailerId: string,
+  includeHistory = false
+): KycDocumentSummary[] {
+  const sql = includeHistory
+    ? `SELECT id, retailer_id, doc_type, original_name, mime_type, size_bytes, status, remarks,
+              uploaded_at, reviewed_by_name, reviewed_at, version_number, is_current, replaced_by_id,
+              re_kyc_request_id, submission_ref, uploaded_by_name, uploaded_by_role, retention_until
+       FROM kyc_documents WHERE retailer_id = ? ORDER BY is_current DESC, uploaded_at DESC`
+    : `SELECT id, retailer_id, doc_type, original_name, mime_type, size_bytes, status, remarks,
+              uploaded_at, reviewed_by_name, reviewed_at, version_number, is_current, replaced_by_id,
+              re_kyc_request_id, submission_ref, uploaded_by_name, uploaded_by_role, retention_until
+       FROM kyc_documents WHERE retailer_id = ? AND is_current = 1 ORDER BY uploaded_at DESC`;
+  const rows = db.prepare(sql).all(retailerId) as Array<{
     id: string;
     retailer_id: string;
     doc_type: KycDocType;
@@ -3698,6 +3889,14 @@ export function listKycDocSummariesForRetailer(retailerId: string): KycDocumentS
     uploaded_at: string;
     reviewed_by_name?: string;
     reviewed_at?: string;
+    version_number?: number;
+    is_current?: number;
+    replaced_by_id?: string;
+    re_kyc_request_id?: string;
+    submission_ref?: string;
+    uploaded_by_name?: string;
+    uploaded_by_role?: string;
+    retention_until?: string;
   }>;
   return rows.map((r) => ({
     id: r.id,
@@ -3711,6 +3910,14 @@ export function listKycDocSummariesForRetailer(retailerId: string): KycDocumentS
     uploadedAt: r.uploaded_at,
     reviewedByName: r.reviewed_by_name || undefined,
     reviewedAt: r.reviewed_at || undefined,
+    versionNumber: Number(r.version_number || 1),
+    isCurrent: r.is_current !== 0,
+    replacedById: r.replaced_by_id || undefined,
+    reKycRequestId: r.re_kyc_request_id || undefined,
+    submissionRef: r.submission_ref || undefined,
+    uploadedByName: r.uploaded_by_name || undefined,
+    uploadedByRole: r.uploaded_by_role || undefined,
+    retentionUntil: r.retention_until || undefined,
   }));
 }
 
@@ -3775,14 +3982,299 @@ export function updateKycDocReviewStatus(
   if (docType === 'ALL') {
     db.prepare(
       `UPDATE kyc_documents SET status = ?, remarks = COALESCE(?, remarks), reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = ?
-       WHERE retailer_id = ?`
+       WHERE retailer_id = ? AND is_current = 1`
     ).run(status, remarks || null, reviewerId, reviewerName, nowIso, retailerId);
   } else {
     db.prepare(
       `UPDATE kyc_documents SET status = ?, remarks = COALESCE(?, remarks), reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = ?
-       WHERE retailer_id = ? AND doc_type = ?`
+       WHERE retailer_id = ? AND doc_type = ? AND is_current = 1`
     ).run(status, remarks || null, reviewerId, reviewerName, nowIso, retailerId, docType);
   }
+}
+
+export function updateKycDocByIdStatus(
+  docId: string,
+  status: KycDocumentSummary['status'],
+  reviewerId: string,
+  reviewerName: string,
+  remarks?: string
+): void {
+  const nowIso = new Date().toISOString();
+  db.prepare(
+    `UPDATE kyc_documents SET status = ?, remarks = COALESCE(?, remarks), reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = ?
+     WHERE id = ?`
+  ).run(status, remarks || null, reviewerId, reviewerName, nowIso, docId);
+}
+
+export function logKycDocumentAccess(params: {
+  docId: string;
+  retailerId: string;
+  accessType: 'VIEW' | 'DOWNLOAD';
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+}): void {
+  const id = `kycacc-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  db.prepare(
+    `INSERT INTO kyc_document_access_logs (id, doc_id, retailer_id, access_type, actor_id, actor_name, actor_role, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, params.docId, params.retailerId, params.accessType, params.actorId, params.actorName, params.actorRole, new Date().toISOString());
+}
+
+export function createShopReKycRequest(params: {
+  retailerId: string;
+  shopName: string;
+  requestedDocs: KycDocType[];
+  reason: string;
+  instructions?: string;
+  deadline?: string;
+  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
+  actorId: string;
+  actorName: string;
+  actorRole: User['role'];
+}) {
+  const id = `rekyc-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const nowIso = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO shop_rekyc_requests (
+      id, retailer_id, shop_name, requested_docs_json, reason, instructions, deadline, priority,
+      status, requested_by_id, requested_by_name, requested_by_role, requested_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'REQUESTED', ?, ?, ?, ?)`
+  ).run(
+    id,
+    params.retailerId,
+    params.shopName,
+    JSON.stringify(params.requestedDocs),
+    params.reason,
+    params.instructions || null,
+    params.deadline || null,
+    params.priority,
+    params.actorId,
+    params.actorName,
+    params.actorRole,
+    nowIso
+  );
+  return {
+    id,
+    retailerId: params.retailerId,
+    shopName: params.shopName,
+    requestedDocs: params.requestedDocs,
+    reason: params.reason,
+    instructions: params.instructions,
+    deadline: params.deadline,
+    priority: params.priority,
+    status: 'REQUESTED' as const,
+    requestedById: params.actorId,
+    requestedByName: params.actorName,
+    requestedByRole: params.actorRole,
+    requestedAt: nowIso,
+  };
+}
+
+export function listShopReKycRequests(retailerId?: string) {
+  const rows = (
+    retailerId
+      ? db.prepare(`SELECT * FROM shop_rekyc_requests WHERE retailer_id = ? ORDER BY requested_at DESC`).all(retailerId)
+      : db.prepare(`SELECT * FROM shop_rekyc_requests ORDER BY requested_at DESC LIMIT 500`).all()
+  ) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: String(r.id),
+    retailerId: String(r.retailer_id),
+    shopName: String(r.shop_name),
+    requestedDocs: JSON.parse(String(r.requested_docs_json || '[]')) as KycDocType[],
+    reason: String(r.reason || ''),
+    instructions: r.instructions ? String(r.instructions) : undefined,
+    deadline: r.deadline ? String(r.deadline) : undefined,
+    priority: (String(r.priority || 'NORMAL') as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'),
+    status: String(r.status || 'REQUESTED') as 'REQUESTED' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED',
+    requestedById: String(r.requested_by_id),
+    requestedByName: String(r.requested_by_name),
+    requestedByRole: String(r.requested_by_role) as User['role'],
+    requestedAt: String(r.requested_at),
+    submissionRef: r.submission_ref ? String(r.submission_ref) : undefined,
+    submittedAt: r.submitted_at ? String(r.submitted_at) : undefined,
+    submittedDocs: r.submitted_docs_json ? (JSON.parse(String(r.submitted_docs_json)) as KycDocType[]) : undefined,
+    shopkeeperRemarks: r.shopkeeper_remarks ? String(r.shopkeeper_remarks) : undefined,
+    reviewedById: r.reviewed_by_id ? String(r.reviewed_by_id) : undefined,
+    reviewedByName: r.reviewed_by_name ? String(r.reviewed_by_name) : undefined,
+    reviewedByRole: r.reviewed_by_role ? (String(r.reviewed_by_role) as User['role']) : undefined,
+    reviewedAt: r.reviewed_at ? String(r.reviewed_at) : undefined,
+    reviewRemarks: r.review_remarks ? String(r.review_remarks) : undefined,
+    reviewDecision: r.review_decision ? String(r.review_decision) : undefined,
+  }));
+}
+
+export function markShopReKycSubmitted(params: {
+  requestId: string;
+  submissionRef: string;
+  submittedDocs: KycDocType[];
+  shopkeeperRemarks?: string;
+}): void {
+  db.prepare(
+    `UPDATE shop_rekyc_requests
+     SET status = 'SUBMITTED', submission_ref = ?, submitted_at = ?, submitted_docs_json = ?, shopkeeper_remarks = ?
+     WHERE id = ?`
+  ).run(
+    params.submissionRef,
+    new Date().toISOString(),
+    JSON.stringify(params.submittedDocs),
+    params.shopkeeperRemarks || null,
+    params.requestId
+  );
+}
+
+export function reviewShopReKycRequest(params: {
+  requestId: string;
+  status: 'APPROVED' | 'REJECTED' | 'CORRECTION_REQUIRED';
+  decision: string;
+  remarks?: string;
+  actorId: string;
+  actorName: string;
+  actorRole: User['role'];
+}): void {
+  db.prepare(
+    `UPDATE shop_rekyc_requests
+     SET status = ?, review_decision = ?, review_remarks = ?, reviewed_by_id = ?, reviewed_by_name = ?, reviewed_by_role = ?, reviewed_at = ?
+     WHERE id = ?`
+  ).run(
+    params.status,
+    params.decision,
+    params.remarks || null,
+    params.actorId,
+    params.actorName,
+    params.actorRole,
+    new Date().toISOString(),
+    params.requestId
+  );
+}
+
+export function recordShopChangeHistory(entry: {
+  retailerId: string;
+  shopName: string;
+  category: 'PROFILE_EDIT' | 'GST_EDIT' | 'USER_ID_CHANGE' | 'ACCOUNT_STATUS' | 'KYC_RESTRICTION' | 'ASSIGNMENT';
+  fieldName: string;
+  fieldLabel: string;
+  oldValue: string;
+  newValue: string;
+  reason?: string;
+  verificationTriggered?: boolean;
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+}) {
+  const id = `sch-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const createdAt = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO shop_change_history (
+      id, retailer_id, shop_name, category, field_name, field_label, old_value, new_value,
+      reason, verification_triggered, actor_id, actor_name, actor_role, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    entry.retailerId,
+    entry.shopName,
+    entry.category,
+    entry.fieldName,
+    entry.fieldLabel,
+    entry.oldValue,
+    entry.newValue,
+    entry.reason || null,
+    entry.verificationTriggered ? 1 : 0,
+    entry.actorId,
+    entry.actorName,
+    entry.actorRole,
+    createdAt
+  );
+  return { ...entry, id, createdAt };
+}
+
+export function listShopChangeHistory(retailerId: string) {
+  const rows = db
+    .prepare(`SELECT * FROM shop_change_history WHERE retailer_id = ? ORDER BY created_at DESC LIMIT 300`)
+    .all(retailerId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: String(r.id),
+    retailerId: String(r.retailer_id),
+    shopName: String(r.shop_name),
+    category: String(r.category) as 'PROFILE_EDIT' | 'GST_EDIT' | 'USER_ID_CHANGE' | 'ACCOUNT_STATUS' | 'KYC_RESTRICTION' | 'ASSIGNMENT',
+    fieldName: String(r.field_name),
+    fieldLabel: String(r.field_label),
+    oldValue: String(r.old_value ?? ''),
+    newValue: String(r.new_value ?? ''),
+    reason: r.reason ? String(r.reason) : undefined,
+    verificationTriggered: Number(r.verification_triggered || 0) === 1,
+    actorId: String(r.actor_id),
+    actorName: String(r.actor_name),
+    actorRole: String(r.actor_role) as User['role'],
+    createdAt: String(r.created_at),
+  }));
+}
+
+export function recordShopAccountActivity(entry: {
+  retailerId: string;
+  eventType:
+    | 'REGISTRATION'
+    | 'INITIAL_KYC_SUBMISSION'
+    | 'INITIAL_APPROVAL'
+    | 'SHOP_REJECTED'
+    | 'SHOP_HELD'
+    | 'RE_KYC_REQUEST'
+    | 'RE_KYC_SUBMISSION'
+    | 'DOC_REPLACEMENT'
+    | 'KYC_APPROVAL'
+    | 'KYC_REJECTION'
+    | 'PROFILE_EDIT'
+    | 'USER_ID_CHANGE'
+    | 'ACCOUNT_STATUS_CHANGE'
+    | 'KYC_RESTRICTION_CHANGE';
+  actionLabel: string;
+  previousValue?: string;
+  newValue?: string;
+  remarks?: string;
+  actorId: string;
+  actorName: string;
+  actorRole: string;
+}) {
+  const id = `sact-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const createdAt = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO shop_account_activity (
+      id, retailer_id, event_type, action_label, previous_value, new_value, remarks,
+      actor_id, actor_name, actor_role, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    entry.retailerId,
+    entry.eventType,
+    entry.actionLabel,
+    entry.previousValue || null,
+    entry.newValue || null,
+    entry.remarks || null,
+    entry.actorId,
+    entry.actorName,
+    entry.actorRole,
+    createdAt
+  );
+  return { ...entry, id, createdAt };
+}
+
+export function listShopAccountActivity(retailerId: string) {
+  const rows = db
+    .prepare(`SELECT * FROM shop_account_activity WHERE retailer_id = ? ORDER BY created_at DESC LIMIT 300`)
+    .all(retailerId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: String(r.id),
+    retailerId: String(r.retailer_id),
+    eventType: String(r.event_type),
+    actionLabel: String(r.action_label),
+    previousValue: r.previous_value ? String(r.previous_value) : undefined,
+    newValue: r.new_value ? String(r.new_value) : undefined,
+    remarks: r.remarks ? String(r.remarks) : undefined,
+    actorId: String(r.actor_id),
+    actorName: String(r.actor_name),
+    actorRole: String(r.actor_role),
+    createdAt: String(r.created_at),
+  }));
 }
 
 // ============================================================================
@@ -7036,11 +7528,13 @@ export function checkUserIdAvailability(
       conflictUserId: stateConflict.id,
     };
   }
-  // Also prevent claiming a pending shopkeeper's reserved code if different account
+  // Also prevent claiming a pending shopkeeper's reserved code or requested/assigned loginId if different account
   const pendingRetConflict = st.retailers.find(
     (r) =>
       r.status !== 'APPROVED' &&
-      normalizeUserId(r.retailerCode || '') === fmt.normalized &&
+      (normalizeUserId(r.retailerCode || '') === fmt.normalized ||
+        normalizeUserId(r.requestedUsername || '') === fmt.normalized ||
+        normalizeUserId(r.loginId || '') === fmt.normalized) &&
       !st.users.some((u) => u.id === excludeUserId && u.retailerId === r.id)
   );
   if (pendingRetConflict) {
@@ -7320,6 +7814,7 @@ function mergeDesignerStudioWithDefaults(raw: Partial<DesignerStudioConfig> | un
     banners: Array.isArray(raw.banners) ? raw.banners : d.banners,
     navigationItems: Array.isArray(raw.navigationItems) && raw.navigationItems.length > 0 ? raw.navigationItems : d.navigationItems,
     appAppearance: { ...d.appAppearance, ...(raw.appAppearance || {}) },
+    homePageBuilder: mergeHomePageBuilderWithDefaults(raw.homePageBuilder),
   };
 }
 
@@ -7685,6 +8180,7 @@ export function publishDesignerStudioConfig(
   if (JSON.stringify(prevPublished.shopkeeperContactDisplay) !== JSON.stringify(nextConfig.shopkeeperContactDisplay)) diffSummary.push('Shopkeeper contact display updated');
   if (JSON.stringify(prevPublished.navigationItems) !== JSON.stringify(nextConfig.navigationItems)) diffSummary.push('Navigation menu updated');
   if (JSON.stringify(prevPublished.appAppearance) !== JSON.stringify(nextConfig.appAppearance)) diffSummary.push('App appearance updated');
+  if (JSON.stringify(prevPublished.homePageBuilder) !== JSON.stringify(nextConfig.homePageBuilder)) diffSummary.push('Home Page Builder updated');
   if (diffSummary.length === 0) diffSummary.push('Published design configuration');
 
   const now = new Date().toISOString();
@@ -8144,6 +8640,37 @@ export function getMediaAssetRecord(id: string): {
   const resolved = path.resolve(row.file_path);
   if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) return null;
   return { id: row.id, category: row.category, filename: row.filename, mimeType: row.mime_type, buffer: fs.readFileSync(resolved) };
+}
+
+export function listPublicUploadedMedia(limit = 80): UploadedMediaSummary[] {
+  const safeLimit = Math.min(200, Math.max(10, Number(limit || 80)));
+  const rows = db
+    .prepare(
+      `SELECT id, category, filename, mime_type, size_bytes, uploaded_by, created_at
+       FROM media_assets
+       WHERE category IN ('CMS_BANNER', 'PRODUCT', 'PRODUCT_GALLERY', 'CATALOGUE_COVER')
+       ORDER BY created_at DESC
+       LIMIT ?`
+    )
+    .all(safeLimit) as Array<{
+    id: string;
+    category: string;
+    filename: string;
+    mime_type: string;
+    size_bytes: number;
+    uploaded_by: string;
+    created_at: string;
+  }>;
+  return rows.map((r) => ({
+    id: r.id,
+    url: `/api/media/${r.id}`,
+    filename: r.filename,
+    category: r.category,
+    mimeType: r.mime_type,
+    sizeBytes: r.size_bytes,
+    uploadedBy: r.uploaded_by,
+    createdAt: r.created_at,
+  }));
 }
 
 export function buildMinimalPdfBuffer(title: string, subtitle: string, lines: string[]): Buffer {
@@ -9119,7 +9646,10 @@ function overlayPublishedCmsOntoSettings(state: DbState): CompanySettings {
   };
 }
 
-export function buildPublicCatalog(state: DbState) {
+export function buildPublicCatalog(
+  state: DbState,
+  villageFilter?: { villageId?: string; village?: string }
+) {
   const pubSettings = overlayPublishedCmsOntoSettings(state);
   const today = new Date().toISOString().slice(0, 10);
   const pub = state.cmsState?.published;
@@ -9172,7 +9702,49 @@ export function buildPublicCatalog(state: DbState) {
       fields: (publishedStudio.contactControl?.fields || []).filter((f) => f.visible),
     },
   };
+  const villageRules = loadVillageVisibilityRules();
+  const unifiedVillages = getUnifiedVillageList(state);
+  const publicVillageCtx =
+    villageFilter && (villageFilter.villageId || villageFilter.village)
+      ? resolveVillageContext(
+          { villageId: villageFilter.villageId, village: villageFilter.village },
+          unifiedVillages
+        )
+      : null;
+
+  const isPublicCompanyAllowed = (companyName?: string): boolean => {
+    if (!companyName) return true;
+    return evaluateCompanyVillageVisibility({
+      companyName,
+      village: publicVillageCtx,
+      companies: state.companies,
+      companyRules: villageRules.companyRules,
+    }).visible;
+  };
+
+  const studioState = getDesignerStudioState();
+  const resolvedHomePage = resolvePublicHomePagePayload({
+    config: mergeHomePageBuilderWithDefaults(publishedStudio.homePageBuilder),
+    state,
+    isCompanyAllowedByVillage: (companyName) => isPublicCompanyAllowed(companyName),
+    isProductAllowedByVillage: (p) =>
+      evaluateProductVillageVisibility({
+        product: p,
+        village: publicVillageCtx,
+        companies: state.companies,
+        rules: villageRules,
+        forCustomerOrdering: true,
+      }).visible,
+    allowMrpGlobally: pubDisplay.showMrp !== false,
+    lastPublishedAt: studioState.lastPublishedAt,
+    lastPublishedBy: studioState.lastPublishedBy,
+  });
+
   return {
+    selectedVillage: publicVillageCtx
+      ? { id: publicVillageCtx.villageId, name: publicVillageCtx.villageName }
+      : null,
+    homePageBuilder: resolvedHomePage,
     products: state.products
       .filter(
         (p) =>
@@ -9180,7 +9752,14 @@ export function buildPublicCatalog(state: DbState) {
           p.showOnWebsite !== false &&
           p.availability !== 'HIDDEN_FROM_SHOPKEEPER' &&
           p.isActive !== false &&
-          !hiddenCompanies.has((p.brand || '').toLowerCase())
+          !hiddenCompanies.has((p.brand || p.company || '').toLowerCase()) &&
+          evaluateProductVillageVisibility({
+            product: p,
+            village: publicVillageCtx,
+            companies: state.companies,
+            rules: villageRules,
+            forCustomerOrdering: true,
+          }).visible
       )
       .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
       .map((p) => sanitizeProductForPublicWebsite(p, pubDisplay)),
@@ -9191,7 +9770,8 @@ export function buildPublicCatalog(state: DbState) {
               s.isActive &&
               s.showBenefitToRetailer !== false &&
               (!s.startDate || s.startDate <= today) &&
-              (!s.endDate || s.endDate >= today)
+              (!s.endDate || s.endDate >= today) &&
+              (!s.company || isPublicCompanyAllowed(s.company))
           )
           .map((s) => ({
             ...s,
@@ -9202,7 +9782,14 @@ export function buildPublicCatalog(state: DbState) {
     websiteBanners: activeWebsiteBanners,
     cataloguePdfs: publicCatalogues,
     productCategories: (state.productCategories || []).filter((c) => c.isActive && c.showOnWebsite !== false).sort((a, b) => a.displayOrder - b.displayOrder),
-    brands: (state.brands || []).filter((b) => b.isActive && b.showOnWebsite !== false).sort((a, b) => a.displayOrder - b.displayOrder),
+    brands: (state.brands || [])
+      .filter(
+        (b) =>
+          b.isActive &&
+          b.showOnWebsite !== false &&
+          isPublicCompanyAllowed(b.companyName || b.name)
+      )
+      .sort((a, b) => a.displayOrder - b.displayOrder),
     companySettings: pubSettings,
     publishedCms: pub ? { ...pub, banners: activeBanners } : undefined,
     designerStudio: publicSafeStudio,
@@ -9211,15 +9798,13 @@ export function buildPublicCatalog(state: DbState) {
     contactSettings: state.contactSettings,
     cmsPolicyDocuments: state.cmsPolicyDocuments.filter((p) => p.visibleOnWebsite && p.status === 'PUBLISHED'),
     companyDisplaySettings: [...state.companyDisplaySettings]
-      .filter((c) => c.isVisible)
+      .filter((c) => c.isVisible && isPublicCompanyAllowed(c.companyName))
       .sort((a, b) => a.displayOrder - b.displayOrder),
-    // Strictly sanitized active villages for Shopkeeper Registration (ZERO Beat / Salesman / Area leak)
-    activeVillages: (state.villages || [])
+    // Strictly sanitized active villages for Shopkeeper Registration & Public Village Filter (ZERO Beat / Salesman / Area leak)
+    activeVillages: unifiedVillages
       .filter((v) => v.isActive)
-      .sort((a, b) => a.name.localeCompare(b.name))
       .map((v) => ({
         id: v.id,
-        villageCode: v.villageCode,
         name: v.name,
         hindiName: v.hindiName,
         tehsil: v.tehsil,
@@ -9363,8 +9948,38 @@ export function buildBootstrapForUser(
     (state.companies || []).forEach((c, idx) => {
       companySortOrderMap.set(c.name.trim().toLowerCase(), c.displayOrder ?? idx + 1);
     });
+    const retailerVillageRules = loadVillageVisibilityRules();
+    const retailerUnifiedVillages = getUnifiedVillageList(state);
+    const retailerVillageCtx = ownRetailer
+      ? resolveVillageContext(
+          { villageId: ownRetailer.villageId, village: ownRetailer.village },
+          retailerUnifiedVillages
+        )
+      : null;
+    const isRetailerCompanyAllowed = (companyName?: string): boolean => {
+      if (!companyName) return true;
+      return evaluateCompanyVillageVisibility({
+        companyName,
+        village: retailerVillageCtx,
+        companies: state.companies,
+        companyRules: retailerVillageRules.companyRules,
+      }).visible;
+    };
     const visibleProducts = state.products
-      .filter((p) => !p.isArchived && p.showToShopkeeper !== false && p.availability !== 'HIDDEN_FROM_SHOPKEEPER' && p.isActive !== false)
+      .filter(
+        (p) =>
+          !p.isArchived &&
+          p.showToShopkeeper !== false &&
+          p.availability !== 'HIDDEN_FROM_SHOPKEEPER' &&
+          p.isActive !== false &&
+          evaluateProductVillageVisibility({
+            product: p,
+            village: retailerVillageCtx,
+            companies: state.companies,
+            rules: retailerVillageRules,
+            forCustomerOrdering: true,
+          }).visible
+      )
       .sort((a, b) => {
         const ca = companySortOrderMap.get((a.company || a.brand || '').trim().toLowerCase()) ?? 999;
         const cb = companySortOrderMap.get((b.company || b.brand || '').trim().toLowerCase()) ?? 999;
@@ -9436,7 +10051,8 @@ export function buildBootstrapForUser(
                 s.isActive &&
                 s.showBenefitToRetailer !== false &&
                 (!s.startDate || s.startDate <= today) &&
-                (!s.endDate || s.endDate >= today)
+                (!s.endDate || s.endDate >= today) &&
+                (!s.company || isRetailerCompanyAllowed(s.company))
             )
             .map((s) => ({ ...s, estimatedMarginImpactPercent: undefined }))
         : [],
@@ -9545,7 +10161,7 @@ export function buildBootstrapForUser(
         : [],
       contactSettings: state.contactSettings,
       companyDisplaySettings: [...state.companyDisplaySettings]
-        .filter((c) => c.isVisible)
+        .filter((c) => c.isVisible && isRetailerCompanyAllowed(c.companyName))
         .sort((a, b) => a.displayOrder - b.displayOrder),
       productViews: state.productViews.filter(
         (pv) => pv.userId === viewer.id || (ownRetailer && pv.retailerId === ownRetailer.id)
@@ -9603,7 +10219,9 @@ export function buildBootstrapForUser(
         (p) => p.visibleInShopkeeperPortal && p.status === 'PUBLISHED'
       ),
       productCategories: (state.productCategories || []).filter((c) => c.isActive).sort((a, b) => a.displayOrder - b.displayOrder),
-      brands: (state.brands || []).filter((b) => b.isActive).sort((a, b) => a.displayOrder - b.displayOrder),
+      brands: (state.brands || [])
+        .filter((b) => b.isActive && isRetailerCompanyAllowed(b.companyName || b.name))
+        .sort((a, b) => a.displayOrder - b.displayOrder),
       bankAccounts: (state.bankAccounts || [])
         .filter((ba) => ba.isActive && (ba.showToShopkeeper || ba.showOnShopkeeperPayment || ba.showOnShopkeeperDashboard))
         .sort((a, b) => Number(a.displayOrder ?? 999) - Number(b.displayOrder ?? 999))
@@ -9639,7 +10257,10 @@ export function buildBootstrapForUser(
       openingBalanceHistory: [],
       bankingConfigHistory: [],
       paymentVerificationHistory: [],
-      companies: (state.companies || []).filter((c) => c.status === 'ACTIVE'),
+      companies: (state.companies || []).filter(
+        (c) => c.status === 'ACTIVE' && isRetailerCompanyAllowed(c.name)
+      ),
+      villageVisibilityRules: { companyRules: [], productRules: [] },
       activeRetailerOtps: state.orders
         .filter(
           (o) =>
@@ -10475,6 +11096,10 @@ export function buildBootstrapForUser(
         ? (state.companies || [])
         : (state.companies || []).filter((c) => c.status === 'ACTIVE')
     ).slice().sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999) || a.name.localeCompare(b.name)),
+    villageVisibilityRules:
+      adminFlag || role === 'BILLER' || role === 'SALESMAN'
+        ? loadVillageVisibilityRules()
+        : { companyRules: [], productRules: [] },
     billRegister: adminFlag || role === 'BILLER' ? syncBillRegisterForState(state) : [],
     stockAdjustments: adminFlag || role === 'BILLER' ? listStockAdjustments(200) : [],
     accountAdjustments:
@@ -10626,6 +11251,248 @@ export function buildBootstrapForUser(
         ? (state.salesmanFieldDayClosings || []).filter((c) => c.salesmanId === viewer.id)
         : [],
   };
+}
+
+export interface KycDocMetaItem {
+  docType: KycDocType;
+  label: string;
+  labelHi: string;
+  category: 'PHOTO' | 'DOCUMENT';
+  defaultMode: KycDocRequirementMode;
+}
+
+export const ALL_KYC_DOC_META: KycDocMetaItem[] = [
+  { docType: 'SHOP_PHOTO', label: 'Shop Front Photo', labelHi: 'दुकान की फ्रंट फोटो', category: 'PHOTO', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'SHOP_INTERIOR_PHOTO', label: 'Shop Interior Photo', labelHi: 'दुकान के अंदर की फोटो', category: 'PHOTO', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'OWNER_PHOTO', label: 'Owner Photo', labelHi: 'दुकानदार की फोटो', category: 'PHOTO', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'AADHAAR_FRONT', label: 'Aadhaar Card (Front)', labelHi: 'आधार कार्ड (सामने)', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'AADHAAR_BACK', label: 'Aadhaar Card (Back)', labelHi: 'आधार कार्ड (पीछे)', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'PAN_CARD', label: 'PAN Card', labelHi: 'पैन कार्ड', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'GST_CERTIFICATE', label: 'GST Certificate', labelHi: 'GST प्रमाण पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Certificate', labelHi: 'दुकान पंजीकरण प्रमाण पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'ADDRESS_PROOF', label: 'Address Proof', labelHi: 'पता प्रमाण पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'IDENTITY_PROOF', label: 'Other Identity Proof', labelHi: 'अन्य पहचान पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'ADDITIONAL_DOC', label: 'Other Supporting Document', labelHi: 'अन्य सहायक दस्तावेज', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+];
+
+export function getEffectiveKycDocRequirements(): Array<
+  KycDocMetaItem & { mode: KycDocRequirementMode; requiredAtRegistration: boolean; updatedBy?: string; updatedAt?: string }
+> {
+  const rows = db
+    .prepare('SELECT doc_type, mode, updated_by, updated_at FROM kyc_doc_requirements')
+    .all() as Array<{ doc_type: string; mode: string; updated_by?: string; updated_at?: string }>;
+  const map = new Map(rows.map((r) => [r.doc_type, r]));
+  return ALL_KYC_DOC_META.map((item) => {
+    const saved = map.get(item.docType);
+    const mode =
+      saved?.mode === 'REQUIRED_REGISTRATION' ||
+      saved?.mode === 'OPTIONAL_REGISTRATION' ||
+      saved?.mode === 'REKYC_ONLY'
+        ? (saved.mode as KycDocRequirementMode)
+        : item.defaultMode;
+    return {
+      ...item,
+      mode,
+      requiredAtRegistration: mode === 'REQUIRED_REGISTRATION',
+      updatedBy: saved?.updated_by,
+      updatedAt: saved?.updated_at,
+    };
+  });
+}
+
+export function saveKycDocRequirements(
+  updates: Partial<Record<KycDocType, KycDocRequirementMode>>,
+  actorName: string
+): ReturnType<typeof getEffectiveKycDocRequirements> {
+  const now = new Date().toISOString();
+  const stmt = db.prepare(
+    `INSERT INTO kyc_doc_requirements (doc_type, mode, updated_by, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(doc_type) DO UPDATE SET
+       mode = excluded.mode,
+       updated_by = excluded.updated_by,
+       updated_at = excluded.updated_at`
+  );
+  const validDocTypes = new Set(ALL_KYC_DOC_META.map((m) => m.docType));
+  for (const [docType, mode] of Object.entries(updates)) {
+    if (!validDocTypes.has(docType as KycDocType)) continue;
+    if (mode !== 'REQUIRED_REGISTRATION' && mode !== 'OPTIONAL_REGISTRATION' && mode !== 'REKYC_ONLY') continue;
+    stmt.run(docType, mode, actorName, now);
+  }
+  return getEffectiveKycDocRequirements();
+}
+
+export function computeShopKycVerificationStatus(
+  retailer: Retailer,
+  docs: KycDocumentSummary[]
+): ShopKycVerificationStatus {
+  const activeDocs = (docs || []).filter((d) => d.isCurrent !== false);
+  const hasLegacy = Boolean(
+    retailer.photoUrl ||
+      retailer.kycDocs?.aadharUrl ||
+      retailer.kycDocs?.panUrl ||
+      retailer.kycDocs?.gstUrl ||
+      retailer.kycDocs?.otherUrl
+  );
+  if (activeDocs.length === 0 && !hasLegacy) {
+    return retailer.kycVerificationStatus === 'REJECTED' ? 'REJECTED' : 'NOT_SUBMITTED';
+  }
+  if (activeDocs.some((d) => d.status === 'REJECTED' || d.status === 'RESUBMIT_REQUIRED')) {
+    return 'REJECTED';
+  }
+  if (activeDocs.length > 0 && activeDocs.every((d) => d.status === 'VERIFIED')) {
+    return 'VERIFIED';
+  }
+  if (activeDocs.length === 0 && hasLegacy && retailer.kycVerificationStatus === 'VERIFIED') {
+    return 'VERIFIED';
+  }
+  return 'PENDING_VERIFICATION';
+}
+
+export function suggestUniqueUsername(shopName: string, phone: string, state?: DbState): string {
+  const st = state || loadState();
+  const slug = String(shopName || 'shop')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 12);
+  const phoneTail = String(phone || '').replace(/\D/g, '').slice(-4) || '1001';
+  const base = `${slug || 'shop'}_${phoneTail}`;
+  if (checkUserIdAvailability(base, undefined, st).available) {
+    return base;
+  }
+  for (let i = 2; i <= 999; i++) {
+    const candidate = `${base}_${i}`;
+    if (checkUserIdAvailability(candidate, undefined, st).available) {
+      return candidate;
+    }
+  }
+  return `shop_${Date.now().toString(36)}`;
+}
+
+export function upsertShopVisitRow(visit: ShopVisitEntry): void {
+  const createdAt = visit.createdAt || visit.startTime || new Date().toISOString();
+  db.prepare(
+    `INSERT INTO shop_visits (
+      id, shop_id, shop_name, village, salesman_id, salesman_name,
+      beat_id, actual_beat_name, actual_route_name, visit_date, start_time, end_time,
+      duration_minutes, visit_purpose, visit_status, result, visit_type,
+      order_id, order_number, order_reference, payment_id, payment_recorded_amount,
+      gps_lat, gps_lng, gps_address, gps_verified, photo_url,
+      reason, notes, remarks, shopkeeper_feedback,
+      next_follow_up_date, next_follow_up_time, follow_up_method, is_productive, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      end_time = excluded.end_time,
+      duration_minutes = excluded.duration_minutes,
+      visit_purpose = excluded.visit_purpose,
+      visit_status = excluded.visit_status,
+      result = excluded.result,
+      beat_id = excluded.beat_id,
+      actual_beat_name = excluded.actual_beat_name,
+      actual_route_name = excluded.actual_route_name,
+      order_id = excluded.order_id,
+      order_number = excluded.order_number,
+      order_reference = excluded.order_reference,
+      payment_id = excluded.payment_id,
+      payment_recorded_amount = excluded.payment_recorded_amount,
+      gps_lat = excluded.gps_lat,
+      gps_lng = excluded.gps_lng,
+      gps_address = excluded.gps_address,
+      gps_verified = excluded.gps_verified,
+      photo_url = excluded.photo_url,
+      reason = excluded.reason,
+      notes = excluded.notes,
+      remarks = excluded.remarks,
+      shopkeeper_feedback = excluded.shopkeeper_feedback,
+      next_follow_up_date = excluded.next_follow_up_date,
+      next_follow_up_time = excluded.next_follow_up_time,
+      follow_up_method = excluded.follow_up_method,
+      is_productive = excluded.is_productive`
+  ).run(
+    visit.id,
+    visit.retailerId,
+    visit.retailerName,
+    visit.village || '',
+    visit.salesmanId,
+    visit.salesmanName,
+    visit.beatId || '',
+    visit.actualBeatName || '',
+    visit.actualRouteName || '',
+    visit.visitDate,
+    visit.startTime,
+    visit.endTime || '',
+    Number(visit.durationMinutes || 0),
+    visit.visitPurpose || '',
+    visit.visitStatus || 'COMPLETED',
+    visit.result,
+    visit.visitType || 'BEAT',
+    visit.orderId || null,
+    visit.orderNumber || null,
+    visit.orderReference || visit.orderNumber || visit.orderId || null,
+    visit.paymentId || null,
+    visit.paymentRecordedAmount ?? null,
+    visit.gpsLocation?.lat ?? null,
+    visit.gpsLocation?.lng ?? null,
+    visit.gpsLocation?.address || null,
+    visit.gpsVerified ? 1 : 0,
+    visit.photoUrl || null,
+    visit.reason || null,
+    visit.notes || null,
+    visit.remarks || visit.notes || null,
+    visit.shopkeeperFeedback || null,
+    visit.nextFollowUpDate || null,
+    visit.nextFollowUpTime || null,
+    visit.followUpMethod || null,
+    visit.isProductive ? 1 : 0,
+    createdAt
+  );
+}
+
+export function listShopVisitRowsForRetailer(retailerId: string): ShopVisitEntry[] {
+  const rows = db
+    .prepare(
+      `SELECT * FROM shop_visits WHERE shop_id = ? ORDER BY visit_date DESC, created_at DESC LIMIT 200`
+    )
+    .all(retailerId) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: String(r.id),
+    retailerId: String(r.shop_id),
+    retailerName: String(r.shop_name || ''),
+    village: String(r.village || ''),
+    beatId: String(r.beat_id || ''),
+    actualBeatName: r.actual_beat_name ? String(r.actual_beat_name) : undefined,
+    actualRouteName: r.actual_route_name ? String(r.actual_route_name) : undefined,
+    salesmanId: String(r.salesman_id),
+    salesmanName: String(r.salesman_name || ''),
+    visitDate: String(r.visit_date || ''),
+    startTime: String(r.start_time || ''),
+    endTime: String(r.end_time || ''),
+    durationMinutes: Number(r.duration_minutes || 0),
+    visitPurpose: r.visit_purpose ? String(r.visit_purpose) : undefined,
+    visitStatus: (r.visit_status as ShopVisitEntry['visitStatus']) || 'COMPLETED',
+    result: (r.result as ShopVisitEntry['result']) || 'OTHER',
+    visitType: (r.visit_type as ShopVisitEntry['visitType']) || 'BEAT',
+    orderId: r.order_id ? String(r.order_id) : undefined,
+    orderNumber: r.order_number ? String(r.order_number) : undefined,
+    orderReference: r.order_reference ? String(r.order_reference) : undefined,
+    paymentId: r.payment_id ? String(r.payment_id) : undefined,
+    paymentRecordedAmount: r.payment_recorded_amount !== null && r.payment_recorded_amount !== undefined ? Number(r.payment_recorded_amount) : undefined,
+    gpsLocation:
+      r.gps_lat !== null && r.gps_lat !== undefined && r.gps_lng !== null && r.gps_lng !== undefined
+        ? { lat: Number(r.gps_lat), lng: Number(r.gps_lng), address: r.gps_address ? String(r.gps_address) : undefined }
+        : undefined,
+    gpsVerified: Boolean(r.gps_verified),
+    photoUrl: r.photo_url ? String(r.photo_url) : undefined,
+    reason: r.reason ? String(r.reason) : undefined,
+    notes: r.notes ? String(r.notes) : undefined,
+    remarks: r.remarks ? String(r.remarks) : undefined,
+    shopkeeperFeedback: r.shopkeeper_feedback ? String(r.shopkeeper_feedback) : undefined,
+    nextFollowUpDate: r.next_follow_up_date ? String(r.next_follow_up_date) : undefined,
+    nextFollowUpTime: r.next_follow_up_time ? String(r.next_follow_up_time) : undefined,
+    followUpMethod: r.follow_up_method ? (String(r.follow_up_method) as ShopVisitEntry['followUpMethod']) : undefined,
+    isProductive: Boolean(r.is_productive),
+    createdAt: r.created_at ? String(r.created_at) : undefined,
+  }));
 }
 
 export { db, hashPassword, verifyPassword };

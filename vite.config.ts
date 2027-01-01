@@ -10,8 +10,8 @@ const PWA_MANIFEST = {
   short_name: 'Monika ERP',
   description:
     'Monika Industries ERP — FMCG Distribution, Paper Cup Manufacturing, Order Booking, Packing, Dispatch & Retailer Portal.',
-  theme_color: '#0B1528',
-  background_color: '#FAF8F4',
+  theme_color: '#3B241B',
+  background_color: '#F6F1E8',
   display: 'standalone' as const,
   orientation: 'any' as const,
   start_url: '/',

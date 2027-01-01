@@ -611,6 +611,7 @@ export const ROLE_MENU_REGISTRY: Record<Exclude<UserRole, 'CUSTOM_EMPLOYEE'>, Ma
       submenus: [
         { key: 'BL_PROD_LIST', label: 'Product Master, Company & Stock', hindi: 'प्रोडक्ट मास्टर, कंपनी व स्टॉक' },
         { key: 'BL_PROD_VISIBILITY', label: 'Price & Stock Visibility Control', hindi: 'रेट व स्टॉक दृश्यता नियंत्रण' },
+        { key: 'BL_PROD_AREA_VISIBILITY', label: 'Product & Area Visibility', hindi: 'गाँव-वार कंपनी व प्रोडक्ट दृश्यता' },
       ],
     },
     {
@@ -954,6 +955,7 @@ export const ROLE_MENU_REGISTRY: Record<Exclude<UserRole, 'CUSTOM_EMPLOYEE'>, Ma
       hindi: 'डिज़ाइनर मैनेजमेंट स्टूडियो',
       module: 'CMS',
       submenus: [
+        { key: 'DM_HOME_BUILDER', label: 'Home Page Builder', hindi: 'होम पेज बिल्डर' },
         { key: 'DM_WEB_STUDIO', label: 'Visual Website, App & Shopkeeper Studio (13)', hindi: 'संपूर्ण वेबसाइट, ऐप व दुकानदार डिज़ाइन स्टूडियो' },
         { key: 'DM_WEB_SECTIONS', label: 'Homepage, Banners, Categories, About & Footer', hindi: 'होमपेज, बैनर, श्रेणियाँ व फुटर' },
         { key: 'DM_WEB_PATTERN', label: 'Product Display Pattern', hindi: 'उत्पाद प्रदर्शन पैटर्न' },

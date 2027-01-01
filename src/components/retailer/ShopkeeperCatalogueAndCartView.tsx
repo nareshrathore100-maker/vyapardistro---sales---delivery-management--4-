@@ -211,10 +211,10 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
   return (
     <div className="space-y-4">
       {/* Header & Search Controls */}
-      <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+            <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
               {isEasyMode
                 ? isHi
                   ? 'आसान ऑर्डर कैटलॉग'
@@ -231,7 +231,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
           <button
             type="button"
             onClick={onOpenPhotoOrder}
-            className="h-11 px-4 rounded-xl bg-[#ECFDF5] dark:bg-[#0F2F2A] border border-[#0F9D8A]/35 text-[#0F766E] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#0F9D8A] hover:text-white transition-colors cursor-pointer shrink-0"
+            className="h-11 px-4 rounded-xl bg-[#ECFDF5] dark:bg-[#0F2F2A] border border-[#C9A06A]/35 text-[#5A3828] dark:text-[#2DD4BF] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#C9A06A] hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <Camera className="w-4 h-4" />
             <span>{isHi ? 'पर्ची फोटो अपलोड करें' : 'Upload Order Photo'}</span>
@@ -265,14 +265,14 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                 ? 'प्रोडक्ट, कंपनी या पैक साइज़ खोजें (जैसे Parle, Biscuits, Paper Cup)...'
                 : 'Search product, company, brand or pack size...'
             }
-            className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#CBD5E1] dark:border-[#243957] text-sm text-[#0B1B34] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1D4ED8]"
+            className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#CBD5E1] dark:border-[#243957] text-sm text-[#3B241B] dark:text-white placeholder:text-[#94A3B8] focus:outline-none focus:border-[#3B241B]"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0B1B34] dark:hover:text-white cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#3B241B] dark:hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -288,9 +288,9 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                     setSearch(s.name);
                     setSearchFocused(false);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-[#F8FAFC] dark:hover:bg-[#13233C] flex items-center justify-between gap-2 text-xs cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-left hover:bg-[#F8FAFC] dark:hover:bg-[#3B241B] flex items-center justify-between gap-2 text-xs cursor-pointer"
                 >
-                  <span className="font-semibold text-[#0B1B34] dark:text-white truncate">{s.name}</span>
+                  <span className="font-semibold text-[#3B241B] dark:text-white truncate">{s.name}</span>
                   <span className="text-[#64748B] dark:text-[#94A3B8] shrink-0">{s.company || s.category}</span>
                 </button>
               ))}
@@ -321,8 +321,8 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
               onClick={() => setActiveSegment(seg.id)}
               className={`h-9 px-3.5 rounded-lg text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
                 activeSegment === seg.id
-                  ? 'bg-[#0B1B34] text-white dark:bg-[#1D4ED8]'
-                  : 'bg-[#F1F5F9] dark:bg-[#13233C] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0B1B34] dark:hover:text-white'
+                  ? 'bg-[#3B241B] text-white dark:bg-[#3B241B]'
+                  : 'bg-[#EEE5DA] dark:bg-[#3B241B] text-[#475569] dark:text-[#CBD5E1] hover:text-[#3B241B] dark:hover:text-white'
               }`}
             >
               {seg.label}
@@ -341,8 +341,8 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
               }}
               className={`h-8 px-3 rounded-lg text-xs font-medium shrink-0 border transition-colors cursor-pointer ${
                 selectedCompany === 'ALL'
-                  ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1D4ED8]/20 dark:text-[#93C5FD]'
-                  : 'border-[#E2E8F0] dark:border-[#1E2F49] text-[#475569] dark:text-[#94A3B8]'
+                  ? 'border-[#3B241B] bg-[#EEE5DA] text-[#3B241B] dark:bg-[#3B241B]/20 dark:text-[#93C5FD]'
+                  : 'border-[#E5D8C8] dark:border-[#4A3124] text-[#475569] dark:text-[#94A3B8]'
               }`}
             >
               {isHi ? 'सभी कंपनियाँ' : 'All Companies'}
@@ -357,8 +357,8 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                 }}
                 className={`h-8 px-3 rounded-lg text-xs font-medium shrink-0 border transition-colors cursor-pointer ${
                   selectedCompany === comp
-                    ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1D4ED8]/20 dark:text-[#93C5FD]'
-                    : 'border-[#E2E8F0] dark:border-[#1E2F49] text-[#475569] dark:text-[#94A3B8]'
+                    ? 'border-[#3B241B] bg-[#EEE5DA] text-[#3B241B] dark:bg-[#3B241B]/20 dark:text-[#93C5FD]'
+                    : 'border-[#E5D8C8] dark:border-[#4A3124] text-[#475569] dark:text-[#94A3B8]'
                 }`}
               >
                 {comp}
@@ -369,7 +369,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
 
         {/* Brand sub-filter in Standard Mode */}
         {!isEasyMode && brands.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-[#F1F5F9] dark:border-[#1A2C47]">
+          <div className="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-[#EEE5DA] dark:border-[#1A2C47]">
             <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] mr-1 shrink-0">
               {isHi ? 'ब्रांड:' : 'Brand:'}
             </span>
@@ -378,8 +378,8 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
               onClick={() => setSelectedBrand('ALL')}
               className={`h-7 px-2.5 rounded-md text-[11px] font-semibold shrink-0 cursor-pointer ${
                 selectedBrand === 'ALL'
-                  ? 'bg-[#0F9D8A] text-white'
-                  : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C]'
+                  ? 'bg-[#C9A06A] text-white'
+                  : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#EEE5DA] dark:hover:bg-[#3B241B]'
               }`}
             >
               {isHi ? 'सभी' : 'All'}
@@ -391,8 +391,8 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                 onClick={() => setSelectedBrand(br)}
                 className={`h-7 px-2.5 rounded-md text-[11px] font-semibold shrink-0 cursor-pointer ${
                   selectedBrand === br
-                    ? 'bg-[#0F9D8A] text-white'
-                    : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C]'
+                    ? 'bg-[#C9A06A] text-white'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#EEE5DA] dark:hover:bg-[#3B241B]'
                 }`}
               >
                 {br}
@@ -404,9 +404,9 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
 
       {/* Product Grid */}
       {filteredProducts.length === 0 ? (
-        <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-10 text-center">
+        <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-10 text-center">
           <Package className="w-10 h-10 text-[#94A3B8] mx-auto mb-3" />
-          <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+          <p className="text-sm font-bold text-[#3B241B] dark:text-white">
             {isHi ? 'कोई प्रोडक्ट नहीं मिला' : 'No matching products found'}
           </p>
           <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -423,7 +423,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                 setSelectedBrand('ALL');
                 setActiveSegment('ALL');
               }}
-              className="mt-4 h-10 px-4 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
+              className="mt-4 h-10 px-4 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold cursor-pointer"
             >
               {isHi ? 'फ़िल्टर साफ़ करें' : 'Reset Filters'}
             </button>
@@ -457,10 +457,10 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
             return (
               <article
                 key={p.id}
-                className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-3"
+                className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-3"
               >
                 <div>
-                  <div className="relative aspect-[4/3] w-full rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] overflow-hidden mb-3 flex items-center justify-center">
+                  <div className="relative aspect-[4/3] w-full rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] overflow-hidden mb-3 flex items-center justify-center">
                     <SafeImage
                       src={p.imageUrl}
                       alt={p.name}
@@ -471,7 +471,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                       type="button"
                       onClick={() => onToggleFavorite(p.id)}
                       aria-label={isFav ? 'Remove from saved' : 'Save favorite'}
-                      className={`absolute top-2 right-2 w-8 h-8 rounded-lg flex items-center justify-center bg-white/90 dark:bg-[#0B172A]/90 border border-[#E2E8F0] dark:border-[#1E2F49] cursor-pointer ${
+                      className={`absolute top-2 right-2 w-8 h-8 rounded-lg flex items-center justify-center bg-white/90 dark:bg-[#291810]/90 border border-[#E5D8C8] dark:border-[#4A3124] cursor-pointer ${
                         isFav ? 'text-[#E11D48]' : 'text-[#94A3B8] hover:text-[#E11D48]'
                       }`}
                     >
@@ -484,7 +484,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                       p.category}
                   </p>
                   <h3
-                    className={`font-bold text-[#0B1B34] dark:text-white leading-snug mt-0.5 line-clamp-2 ${
+                    className={`font-bold text-[#3B241B] dark:text-white leading-snug mt-0.5 line-clamp-2 ${
                       isEasyMode ? 'text-base' : 'text-sm'
                     }`}
                   >
@@ -498,7 +498,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                   {(showRate || showMrp) && (
                     <div className="flex items-baseline gap-2 mt-2">
                       {showRate && (
-                        <span className="text-sm font-bold text-[#0B1B34] dark:text-white tabular-nums">
+                        <span className="text-sm font-bold text-[#3B241B] dark:text-white tabular-nums">
                           {formatInr(p.sellingRate!)}
                         </span>
                       )}
@@ -515,7 +515,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                     className={`text-[11px] font-semibold mt-1.5 ${
                       unavailable
                         ? 'text-[#BE123C] dark:text-[#FB7185]'
-                        : 'text-[#0F766E] dark:text-[#2DD4BF]'
+                        : 'text-[#5A3828] dark:text-[#2DD4BF]'
                     }`}
                   >
                     {unavailable
@@ -530,11 +530,11 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
 
                 {/* Add to Order / Quantity Stepper */}
                 {unavailable || !canPlaceOrder ? (
-                  <div className="h-11 rounded-xl bg-[#F1F5F9] dark:bg-[#162843] flex items-center justify-center text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="h-11 rounded-xl bg-[#EEE5DA] dark:bg-[#162843] flex items-center justify-center text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
                     {unavailable ? (isHi ? 'स्टॉक नहीं' : 'Unavailable') : isHi ? 'ऑर्डर बंद' : 'Restricted'}
                   </div>
                 ) : qty > 0 ? (
-                  <div className="flex items-center justify-between bg-[#0B1B34] dark:bg-[#1D4ED8] text-white rounded-xl h-11 px-1.5">
+                  <div className="flex items-center justify-between bg-[#3B241B] dark:bg-[#3B241B] text-white rounded-xl h-11 px-1.5">
                     <button
                       type="button"
                       onClick={() => onUpdateCartQty(p.id, -1)}
@@ -568,7 +568,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                   <button
                     type="button"
                     onClick={() => onUpdateCartQty(p.id, 1)}
-                    className="w-full h-11 rounded-xl border border-[#0F9D8A] text-[#0F766E] dark:text-[#2DD4BF] dark:border-[#0F9D8A]/60 hover:bg-[#0F9D8A] hover:text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full h-11 rounded-xl border border-[#C9A06A] text-[#5A3828] dark:text-[#2DD4BF] dark:border-[#C9A06A]/60 hover:bg-[#C9A06A] hover:text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{isHi ? 'ऑर्डर में जोड़ें' : 'Add to Order'}</span>
@@ -590,7 +590,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
               setSubmitError('');
               onSetCartDrawerOpen(true);
             }}
-            className="w-full sm:w-auto sm:min-w-[320px] h-12 px-4 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white shadow-lg flex items-center justify-between gap-4 hover:opacity-95 transition-opacity cursor-pointer"
+            className="w-full sm:w-auto sm:min-w-[320px] h-12 px-4 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white shadow-lg flex items-center justify-between gap-4 hover:opacity-95 transition-opacity cursor-pointer"
           >
             <div className="flex items-center gap-2.5 text-left">
               <ShoppingCart className="w-4 h-4 text-[#5EEAD4]" />
@@ -609,12 +609,12 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
 
       {/* Order Review & Submit Drawer / Modal */}
       {isCartDrawerOpen && (
-        <div className="fixed inset-0 z-50 bg-[#07111F]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[90vh] bg-white dark:bg-[#0F1D32] rounded-t-2xl sm:rounded-2xl border border-[#E2E8F0] dark:border-[#1E2F49] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-[#1A120E]/65 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4">
+          <div className="w-full sm:max-w-lg max-h-[90vh] bg-white dark:bg-[#0F1D32] rounded-t-2xl sm:rounded-2xl border border-[#E5D8C8] dark:border-[#4A3124] flex flex-col overflow-hidden shadow-2xl">
             {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E2F49] flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-[#E5D8C8] dark:border-[#4A3124] flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-base font-bold text-[#3B241B] dark:text-white">
                   {submittedOrder
                     ? isHi
                       ? 'ऑर्डर सफलतापूर्वक दर्ज हुआ'
@@ -636,7 +636,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                   onSetCartDrawerOpen(false);
                 }}
                 aria-label="Close"
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] cursor-pointer"
+                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#EEE5DA] dark:hover:bg-[#3B241B] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -645,11 +645,11 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
             {/* Post-Submit Confirmation View */}
             {submittedOrder ? (
               <div className="p-6 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-[#ECFDF5] dark:bg-[#0F2F2A] text-[#0F9D8A] mx-auto flex items-center justify-center">
+                <div className="w-14 h-14 rounded-full bg-[#ECFDF5] dark:bg-[#0F2F2A] text-[#C9A06A] mx-auto flex items-center justify-center">
                   {submittedOrder.offlineSaved ? <WifiOff className="w-7 h-7" /> : <CheckCircle2 className="w-7 h-7" />}
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-[#0B1B34] dark:text-white">
+                  <h3 className="text-lg font-bold text-[#3B241B] dark:text-white">
                     {submittedOrder.offlineSaved
                       ? isHi
                         ? 'ऑफ़लाइन ड्राफ़्ट सुरक्षित हो गया'
@@ -659,7 +659,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                       : 'Your order has been placed with Monika Industries'}
                   </h3>
                   {submittedOrder.order && (
-                    <p className="text-sm font-semibold text-[#1D4ED8] dark:text-[#60A5FA] mt-1.5">
+                    <p className="text-sm font-semibold text-[#3B241B] dark:text-[#60A5FA] mt-1.5">
                       {isHi ? 'ऑर्डर नंबर:' : 'Order Number:'} {submittedOrder.order.orderNumber}
                     </p>
                   )}
@@ -683,7 +683,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                         onSetCartDrawerOpen(false);
                         onTrackOrder(ord);
                       }}
-                      className="flex-1 h-11 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-sm font-semibold cursor-pointer"
+                      className="flex-1 h-11 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-sm font-semibold cursor-pointer"
                     >
                       {isHi ? 'ऑर्डर ट्रैक करें' : 'Track This Order'}
                     </button>
@@ -695,7 +695,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                         onSetCartDrawerOpen(false);
                         onGoToOrders();
                       }}
-                      className="flex-1 h-11 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-sm font-semibold cursor-pointer"
+                      className="flex-1 h-11 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-sm font-semibold cursor-pointer"
                     >
                       {isHi ? 'मेरे ऑर्डर देखें' : 'Go to My Orders'}
                     </button>
@@ -706,7 +706,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                       setSubmittedOrder(null);
                       onSetCartDrawerOpen(false);
                     }}
-                    className="flex-1 h-11 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-sm font-semibold text-[#0B1B34] dark:text-white cursor-pointer"
+                    className="flex-1 h-11 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-sm font-semibold text-[#3B241B] dark:text-white cursor-pointer"
                   >
                     {isHi ? 'कैटलॉग पर लौटें' : 'Continue Browsing'}
                   </button>
@@ -715,7 +715,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
             ) : cartEntries.length === 0 ? (
               <div className="p-10 text-center space-y-3">
                 <ShoppingCart className="w-10 h-10 text-[#94A3B8] mx-auto" />
-                <p className="text-sm font-semibold text-[#0B1B34] dark:text-white">
+                <p className="text-sm font-semibold text-[#3B241B] dark:text-white">
                   {isHi ? 'आपका ऑर्डर कार्ट खाली है' : 'Your order cart is empty'}
                 </p>
                 <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -725,11 +725,11 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
             ) : (
               <>
                 {/* Cart Items List */}
-                <div className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+                <div className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
                   {cartEntries.map(({ product, qty }) => (
                     <div key={product.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#0B1B34] dark:text-white truncate">{product.name}</p>
+                        <p className="text-sm font-semibold text-[#3B241B] dark:text-white truncate">{product.name}</p>
                         <p className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
                           {[product.company || product.category, product.packingSize || product.unit].filter(Boolean).join(' · ')}
                         </p>
@@ -768,7 +768,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                 </div>
 
                 {/* Remarks & Submit Footer */}
-                <div className="p-5 border-t border-[#E2E8F0] dark:border-[#1E2F49] bg-[#F8FAFC] dark:bg-[#0B172A] space-y-3">
+                <div className="p-5 border-t border-[#E5D8C8] dark:border-[#4A3124] bg-[#F8FAFC] dark:bg-[#291810] space-y-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#334155] dark:text-[#CBD5E1] mb-1">
                       {isHi ? 'ऑर्डर नोट / डिलीवरी निर्देश (वैकल्पिक)' : 'Order Remarks / Delivery Note (Optional)'}
@@ -779,7 +779,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                       onChange={(e) => setRemarks(e.target.value)}
                       maxLength={240}
                       placeholder={isHi ? 'जैसे: सुबह भेजना, ताज़ा बैच देना...' : 'e.g. Send fresh batch, morning delivery...'}
-                      className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#13233C] border border-[#CBD5E1] dark:border-[#243957] text-xs text-[#0B1B34] dark:text-white focus:outline-none focus:border-[#1D4ED8]"
+                      className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#3B241B] border border-[#CBD5E1] dark:border-[#243957] text-xs text-[#3B241B] dark:text-white focus:outline-none focus:border-[#3B241B]"
                     />
                   </div>
 
@@ -792,7 +792,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                   {canShowRateTotal && estimatedTotal > 0 && (
                     <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#CBD5E1]">
                       <span>{isHi ? 'अनुमानित राशि (अंतिम बिल BUSY के अनुसार)' : 'Estimated Value (Final bill via BUSY)'}</span>
-                      <span className="text-sm font-bold text-[#0B1B34] dark:text-white tabular-nums">
+                      <span className="text-sm font-bold text-[#3B241B] dark:text-white tabular-nums">
                         {formatInr(estimatedTotal)}
                       </span>
                     </div>
@@ -811,7 +811,7 @@ export const ShopkeeperCatalogueAndCartView: React.FC<ShopkeeperCatalogueAndCart
                       type="button"
                       onClick={handleConfirmSubmit}
                       disabled={isSubmitting || !canPlaceOrder}
-                      className="flex-1 h-11 rounded-xl bg-[#0F9D8A] hover:bg-[#0D8A79] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                      className="flex-1 h-11 rounded-xl bg-[#C9A06A] hover:bg-[#B38A54] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <span>
                         {isSubmitting

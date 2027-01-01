@@ -12,6 +12,7 @@ import {
   deleteDraftManagedTerms,
   recordTermsAcceptance,
   listTermsAcceptanceRecords,
+  listPublicUploadedMedia,
   type DbState,
   type StoredUser,
 } from './db.ts';
@@ -22,6 +23,15 @@ import type {
   TermsScopeKey,
   TermsSectionItem,
 } from '../src/types/designerStudio.ts';
+import type { HomePageBuilderConfig } from '../src/types/homePageBuilder.ts';
+import {
+  buildMasterCompaniesFromDb,
+  buildMasterProductsForDesigner,
+  computeHomePageEligibilityAlerts,
+  mergeHomePageBuilderWithDefaults,
+  resolvePublicHomePagePayload,
+  sanitizeHomePageBuilderInput,
+} from './homePageBuilderEngine.ts';
 
 interface AuthedReq extends Request {
   authUser?: StoredUser;
@@ -96,26 +106,26 @@ function sanitizeDesignerStudioPayload(
   if (clean.colors) {
     const c = clean.colors;
     clean.colors = {
-      primary: sanitizeHexColor(c.primary, '#0F2544'),
-      secondary: sanitizeHexColor(c.secondary, '#1D3E6E'),
-      accent: sanitizeHexColor(c.accent, '#C8A258'),
-      background: sanitizeHexColor(c.background, '#FAF8F4'),
-      headerBg: sanitizeHexColor(c.headerBg, '#0B1528'),
-      headerText: sanitizeHexColor(c.headerText, '#FAF8F4'),
-      footerBg: sanitizeHexColor(c.footerBg, '#0B1528'),
-      footerText: sanitizeHexColor(c.footerText, '#CBD5E1'),
-      sidebarBg: sanitizeHexColor(c.sidebarBg, '#0F1B33'),
-      sidebarText: sanitizeHexColor(c.sidebarText, '#F8FAFC'),
-      buttonBg: sanitizeHexColor(c.buttonBg, '#0F2544'),
-      buttonText: sanitizeHexColor(c.buttonText, '#FFFFFF'),
-      textColor: sanitizeHexColor(c.textColor, '#1E293B'),
-      headingColor: sanitizeHexColor(c.headingColor, '#0B1528'),
+      primary: sanitizeHexColor(c.primary, '#3B241B'),
+      secondary: sanitizeHexColor(c.secondary, '#5A3828'),
+      accent: sanitizeHexColor(c.accent, '#C9A06A'),
+      background: sanitizeHexColor(c.background, '#F6F1E8'),
+      headerBg: sanitizeHexColor(c.headerBg, '#3B241B'),
+      headerText: sanitizeHexColor(c.headerText, '#F6F1E8'),
+      footerBg: sanitizeHexColor(c.footerBg, '#291810'),
+      footerText: sanitizeHexColor(c.footerText, '#F6F1E8'),
+      sidebarBg: sanitizeHexColor(c.sidebarBg, '#3B241B'),
+      sidebarText: sanitizeHexColor(c.sidebarText, '#F6F1E8'),
+      buttonBg: sanitizeHexColor(c.buttonBg, '#C9A06A'),
+      buttonText: sanitizeHexColor(c.buttonText, '#291810'),
+      textColor: sanitizeHexColor(c.textColor, '#29221E'),
+      headingColor: sanitizeHexColor(c.headingColor, '#3B241B'),
       cardBg: sanitizeHexColor(c.cardBg, '#FFFFFF'),
-      borderColor: sanitizeHexColor(c.borderColor, '#E2E8F0'),
-      statusSuccess: sanitizeHexColor(c.statusSuccess, '#16A34A'),
-      statusWarning: sanitizeHexColor(c.statusWarning, '#D97706'),
-      statusDanger: sanitizeHexColor(c.statusDanger, '#DC2626'),
-      statusInfo: sanitizeHexColor(c.statusInfo, '#2563EB'),
+      borderColor: sanitizeHexColor(c.borderColor, '#E5D8C8'),
+      statusSuccess: sanitizeHexColor(c.statusSuccess, '#2F6F4E'),
+      statusWarning: sanitizeHexColor(c.statusWarning, '#C9A06A'),
+      statusDanger: sanitizeHexColor(c.statusDanger, '#9E3229'),
+      statusInfo: sanitizeHexColor(c.statusInfo, '#5A3828'),
     };
   }
 
@@ -126,26 +136,26 @@ function sanitizeDesignerStudioPayload(
       description: p.description ? String(p.description).slice(0, 160) : '',
       isBuiltIn: false,
       colors: {
-        primary: sanitizeHexColor(p.colors?.primary, '#0F2544'),
-        secondary: sanitizeHexColor(p.colors?.secondary, '#1D3E6E'),
-        accent: sanitizeHexColor(p.colors?.accent, '#C8A258'),
-        background: sanitizeHexColor(p.colors?.background, '#FAF8F4'),
-        headerBg: sanitizeHexColor(p.colors?.headerBg, '#0B1528'),
-        headerText: sanitizeHexColor(p.colors?.headerText, '#FAF8F4'),
-        footerBg: sanitizeHexColor(p.colors?.footerBg, '#0B1528'),
-        footerText: sanitizeHexColor(p.colors?.footerText, '#CBD5E1'),
-        sidebarBg: sanitizeHexColor(p.colors?.sidebarBg, '#0F1B33'),
-        sidebarText: sanitizeHexColor(p.colors?.sidebarText, '#F8FAFC'),
-        buttonBg: sanitizeHexColor(p.colors?.buttonBg, '#0F2544'),
-        buttonText: sanitizeHexColor(p.colors?.buttonText, '#FFFFFF'),
-        textColor: sanitizeHexColor(p.colors?.textColor, '#1E293B'),
-        headingColor: sanitizeHexColor(p.colors?.headingColor, '#0B1528'),
+        primary: sanitizeHexColor(p.colors?.primary, '#3B241B'),
+        secondary: sanitizeHexColor(p.colors?.secondary, '#5A3828'),
+        accent: sanitizeHexColor(p.colors?.accent, '#C9A06A'),
+        background: sanitizeHexColor(p.colors?.background, '#F6F1E8'),
+        headerBg: sanitizeHexColor(p.colors?.headerBg, '#3B241B'),
+        headerText: sanitizeHexColor(p.colors?.headerText, '#F6F1E8'),
+        footerBg: sanitizeHexColor(p.colors?.footerBg, '#291810'),
+        footerText: sanitizeHexColor(p.colors?.footerText, '#F6F1E8'),
+        sidebarBg: sanitizeHexColor(p.colors?.sidebarBg, '#3B241B'),
+        sidebarText: sanitizeHexColor(p.colors?.sidebarText, '#F6F1E8'),
+        buttonBg: sanitizeHexColor(p.colors?.buttonBg, '#C9A06A'),
+        buttonText: sanitizeHexColor(p.colors?.buttonText, '#291810'),
+        textColor: sanitizeHexColor(p.colors?.textColor, '#29221E'),
+        headingColor: sanitizeHexColor(p.colors?.headingColor, '#3B241B'),
         cardBg: sanitizeHexColor(p.colors?.cardBg, '#FFFFFF'),
-        borderColor: sanitizeHexColor(p.colors?.borderColor, '#E2E8F0'),
-        statusSuccess: sanitizeHexColor(p.colors?.statusSuccess, '#16A34A'),
-        statusWarning: sanitizeHexColor(p.colors?.statusWarning, '#D97706'),
-        statusDanger: sanitizeHexColor(p.colors?.statusDanger, '#DC2626'),
-        statusInfo: sanitizeHexColor(p.colors?.statusInfo, '#2563EB'),
+        borderColor: sanitizeHexColor(p.colors?.borderColor, '#E5D8C8'),
+        statusSuccess: sanitizeHexColor(p.colors?.statusSuccess, '#2F6F4E'),
+        statusWarning: sanitizeHexColor(p.colors?.statusWarning, '#C9A06A'),
+        statusDanger: sanitizeHexColor(p.colors?.statusDanger, '#9E3229'),
+        statusInfo: sanitizeHexColor(p.colors?.statusInfo, '#5A3828'),
       },
     }));
   }
@@ -239,13 +249,13 @@ function sanitizeDesignerStudioPayload(
     const sp = clean.shopkeeperPortalDesign;
     clean.shopkeeperPortalDesign = {
       ...sp,
-      loginThemeBg: sanitizeHexColor(sp.loginThemeBg, '#0B1528'),
-      dashboardBg: sanitizeHexColor(sp.dashboardBg, '#F8FAFC'),
-      headerBgColor: sanitizeHexColor(sp.headerBgColor, '#0B1528'),
-      headerTextColor: sanitizeHexColor(sp.headerTextColor, '#FAF8F4'),
-      sidebarBgColor: sanitizeHexColor(sp.sidebarBgColor, '#0F1B33'),
-      accentColor: sanitizeHexColor(sp.accentColor, '#C8A258'),
-      buttonBgColor: sanitizeHexColor(sp.buttonBgColor, '#0F2544'),
+      loginThemeBg: sanitizeHexColor(sp.loginThemeBg, '#3B241B'),
+      dashboardBg: sanitizeHexColor(sp.dashboardBg, '#F6F1E8'),
+      headerBgColor: sanitizeHexColor(sp.headerBgColor, '#3B241B'),
+      headerTextColor: sanitizeHexColor(sp.headerTextColor, '#F6F1E8'),
+      sidebarBgColor: sanitizeHexColor(sp.sidebarBgColor, '#291810'),
+      accentColor: sanitizeHexColor(sp.accentColor, '#C9A06A'),
+      buttonBgColor: sanitizeHexColor(sp.buttonBgColor, '#3B241B'),
       buttonTextColor: sanitizeHexColor(sp.buttonTextColor, '#FFFFFF'),
       cardCornerRadiusPx: Math.min(28, Math.max(0, Number(sp.cardCornerRadiusPx ?? 14))),
       welcomeTitleEn: String(sp.welcomeTitleEn || '').slice(0, 160),
@@ -266,8 +276,8 @@ function sanitizeDesignerStudioPayload(
       officeNumber: String(sc.officeNumber || '').trim().slice(0, 24),
       supportNumber: String(sc.supportNumber || '').trim().slice(0, 24),
       fontSizePx: Math.min(28, Math.max(11, Number(sc.fontSizePx || 14))),
-      numberColor: sanitizeHexColor(sc.numberColor, '#0F2544'),
-      backgroundColor: sanitizeHexColor(sc.backgroundColor, '#F1F5F9'),
+      numberColor: sanitizeHexColor(sc.numberColor, '#3B241B'),
+      backgroundColor: sanitizeHexColor(sc.backgroundColor, '#EEE5DA'),
       supportNoticeEn: String(sc.supportNoticeEn || '').slice(0, 300),
       supportNoticeHi: String(sc.supportNoticeHi || '').slice(0, 300),
     };
@@ -315,12 +325,12 @@ function sanitizeDesignerStudioPayload(
       appName: String(appCfg.appName || 'Monika Industries ERP').trim().slice(0, 80),
       appShortName: String(appCfg.appShortName || 'Monika B2B').trim().slice(0, 32),
       appLogoUrl: sanitizeSafeUrl(appCfg.appLogoUrl),
-      splashBgColor: sanitizeHexColor(appCfg.splashBgColor, '#0B1528'),
-      statusBarThemeColor: sanitizeHexColor(appCfg.statusBarThemeColor, '#0F2544'),
-      loginThemeBg: sanitizeHexColor(appCfg.loginThemeBg, '#0B1528'),
-      homeThemeBg: sanitizeHexColor(appCfg.homeThemeBg, '#FAF8F4'),
-      primaryColor: sanitizeHexColor(appCfg.primaryColor, '#0F2544'),
-      secondaryColor: sanitizeHexColor(appCfg.secondaryColor, '#C8A258'),
+      splashBgColor: sanitizeHexColor(appCfg.splashBgColor, '#3B241B'),
+      statusBarThemeColor: sanitizeHexColor(appCfg.statusBarThemeColor, '#291810'),
+      loginThemeBg: sanitizeHexColor(appCfg.loginThemeBg, '#F6F1E8'),
+      homeThemeBg: sanitizeHexColor(appCfg.homeThemeBg, '#F6F1E8'),
+      primaryColor: sanitizeHexColor(appCfg.primaryColor, '#3B241B'),
+      secondaryColor: sanitizeHexColor(appCfg.secondaryColor, '#C9A06A'),
       mobileWelcomeTaglineEn: String(appCfg.mobileWelcomeTaglineEn || '').slice(0, 160),
       mobileWelcomeTaglineHi: String(appCfg.mobileWelcomeTaglineHi || '').slice(0, 160),
     };
@@ -344,9 +354,19 @@ export function registerDesignerStudioRoutes(app: Express, deps: DesignerStudioR
     pub.productCatalogueDisplay.allowPublicStockQty = false;
 
     const publishedTerms = listManagedTermsDocuments().filter((d) => d.status === 'PUBLISHED');
+    const resolvedHomePage = resolvePublicHomePagePayload({
+      config: mergeHomePageBuilderWithDefaults(pub.homePageBuilder),
+      state,
+      isCompanyAllowedByVillage: () => true,
+      isProductAllowedByVillage: () => true,
+      allowMrpGlobally: pub.productCatalogueDisplay.showMrp !== false,
+      lastPublishedAt: studio.lastPublishedAt,
+      lastPublishedBy: studio.lastPublishedBy,
+    });
 
     res.json({
       published: pub,
+      homePageBuilder: resolvedHomePage,
       lastPublishedAt: studio.lastPublishedAt,
       lastPublishedBy: studio.lastPublishedBy,
       contactSettings: state.contactSettings.status === 'PUBLISHED' ? state.contactSettings : null,
@@ -714,6 +734,284 @@ export function registerDesignerStudioRoutes(app: Express, deps: DesignerStudioR
       );
       saveState(state);
       res.json({ success: true, contactSettings: cs });
+    }
+  );
+
+  // ============================================================================
+  // HOME PAGE BUILDER — VISUAL EDITOR, REAL DB CATALOGUE & VERSION CONTROL
+  // ============================================================================
+
+  // Fetch full Home Page Builder workspace data backed strictly by real Company & Product Master
+  app.get(
+    '/api/designer-studio/homepage-builder',
+    requireAuth,
+    requireRoles('DESIGN_MANAGER', 'ADMIN'),
+    (req: AuthedReq, res: Response) => {
+      const actor = req.authUser!;
+      const studio = getDesignerStudioState();
+      const state = loadState();
+      const draft = mergeHomePageBuilderWithDefaults(studio.draft.homePageBuilder);
+      const published = mergeHomePageBuilderWithDefaults(studio.published.homePageBuilder);
+      const masterCompanies = buildMasterCompaniesFromDb(state);
+      const masterProducts = buildMasterProductsForDesigner(state);
+      const eligibilityAlerts = computeHomePageEligibilityAlerts(draft, state);
+      const uploadedMedia = listPublicUploadedMedia(100);
+      const isAdminActor = isAdminRole(actor.role);
+      const canPublish = isAdminActor || actor.designPermissions?.publishContent !== false;
+
+      res.json({
+        draft,
+        published,
+        versions: studio.versions.map((v) => ({
+          id: v.id,
+          versionLabel: v.versionLabel,
+          publishedAt: v.publishedAt,
+          publishedBy: v.publishedBy,
+          note: v.note,
+          diffSummary: v.diffSummary,
+          hasHomePageBuilder: Boolean(v.snapshot?.homePageBuilder),
+        })),
+        lastPublishedAt: studio.lastPublishedAt,
+        lastPublishedBy: studio.lastPublishedBy,
+        masterCompanies,
+        masterProducts,
+        uploadedMedia,
+        eligibilityAlerts,
+        availabilityPolicy: published.availabilityPolicy,
+        canPublish,
+        isAdminActor,
+        canChangeAvailabilityPolicy: isAdminActor,
+        canRestoreVersion: isAdminActor,
+      });
+    }
+  );
+
+  // Save Home Page Builder Draft ONLY — live public website remains completely untouched until Publish
+  app.put(
+    '/api/designer-studio/homepage-builder/draft',
+    requireAuth,
+    requireRoles('DESIGN_MANAGER', 'ADMIN'),
+    (req: AuthedReq, res: Response) => {
+      const actor = req.authUser!;
+      const studio = getDesignerStudioState();
+      const isAdminActor = isAdminRole(actor.role);
+      const existingDraft = mergeHomePageBuilderWithDefaults(studio.draft.homePageBuilder);
+      const incoming = (req.body?.config || req.body || {}) as Partial<HomePageBuilderConfig>;
+
+      const sanitized = sanitizeHomePageBuilderInput(incoming, existingDraft, isAdminActor);
+      sanitized.updatedBy = actor.name;
+
+      saveDesignerStudioDraft({ homePageBuilder: sanitized }, actor.name);
+
+      const state = loadState();
+      const eligibilityAlerts = computeHomePageEligibilityAlerts(sanitized, state);
+      pushAudit(
+        state,
+        actor,
+        'DESIGN_STUDIO_UPDATE',
+        'Saved Home Page Builder Draft',
+        `Companies selected: ${sanitized.selectedCompanies.filter((c) => c.selected).length} · Products selected: ${sanitized.selectedProducts.filter((p) => p.selected && p.visible).length} · Sections: ${sanitized.sections.length}`,
+        { module: 'CMS' }
+      );
+      saveState(state);
+
+      res.json({
+        success: true,
+        draft: sanitized,
+        eligibilityAlerts,
+        message: 'Home Page Builder draft saved. Live public website is unchanged until you click Publish Changes.',
+      });
+    }
+  );
+
+  // Publish Home Page Builder Draft to Live Public Website + archive previous version snapshot
+  app.post(
+    '/api/designer-studio/homepage-builder/publish',
+    requireAuth,
+    requireRoles('DESIGN_MANAGER', 'ADMIN'),
+    (req: AuthedReq, res: Response) => {
+      const actor = req.authUser!;
+      const isAdminActor = isAdminRole(actor.role);
+      if (!isAdminActor && actor.designPermissions?.publishContent === false) {
+        res.status(403).json({
+          error: 'Direct Publish permission is disabled for your account. Save as Draft and ask Admin to publish.',
+        });
+        return;
+      }
+
+      const studio = getDesignerStudioState();
+      const existingDraft = mergeHomePageBuilderWithDefaults(studio.draft.homePageBuilder);
+      const incoming = (req.body?.config || existingDraft) as Partial<HomePageBuilderConfig>;
+      const sanitized = sanitizeHomePageBuilderInput(
+        { ...incoming, enabled: true },
+        existingDraft,
+        isAdminActor
+      );
+      sanitized.updatedBy = actor.name;
+
+      const note = String(req.body?.note || 'Published Home Page Builder layout').trim().slice(0, 200);
+      const { published: fullPublished, version } = publishDesignerStudioConfig(
+        { homePageBuilder: sanitized },
+        actor.name,
+        note
+      );
+
+      const state = loadState();
+      const publishedBuilder = mergeHomePageBuilderWithDefaults(fullPublished.homePageBuilder);
+      const eligibilityAlerts = computeHomePageEligibilityAlerts(publishedBuilder, state);
+
+      pushAudit(
+        state,
+        actor,
+        'CMS_PUBLISH',
+        `Published Home Page Builder ${version.versionLabel}`,
+        `Selected companies: ${publishedBuilder.selectedCompanies.filter((c) => c.selected).length} · Selected products: ${publishedBuilder.selectedProducts.filter((p) => p.selected && p.visible).length} — ${note}`,
+        { module: 'CMS' }
+      );
+      saveState(state);
+
+      const refreshed = getDesignerStudioState();
+      res.json({
+        success: true,
+        published: publishedBuilder,
+        draft: publishedBuilder,
+        version: {
+          id: version.id,
+          versionLabel: version.versionLabel,
+          publishedAt: version.publishedAt,
+          publishedBy: version.publishedBy,
+          note: version.note,
+          diffSummary: version.diffSummary,
+        },
+        versions: refreshed.versions.map((v) => ({
+          id: v.id,
+          versionLabel: v.versionLabel,
+          publishedAt: v.publishedAt,
+          publishedBy: v.publishedBy,
+          note: v.note,
+          diffSummary: v.diffSummary,
+          hasHomePageBuilder: Boolean(v.snapshot?.homePageBuilder),
+        })),
+        lastPublishedAt: refreshed.lastPublishedAt,
+        lastPublishedBy: refreshed.lastPublishedBy,
+        eligibilityAlerts,
+        message: `Home Page published live (${version.versionLabel}).`,
+      });
+    }
+  );
+
+  // Admin-authorized Version Restoration (strictly Admin-only)
+  app.post(
+    '/api/designer-studio/homepage-builder/restore',
+    requireAuth,
+    requireRoles('DESIGN_MANAGER', 'ADMIN'),
+    (req: AuthedReq, res: Response) => {
+      const actor = req.authUser!;
+      if (!isAdminRole(actor.role)) {
+        res.status(403).json({
+          error: 'Only an authorized Administrator can restore a previous published Home Page version.',
+        });
+        return;
+      }
+      const versionId = String(req.body?.versionId || '').trim();
+      if (!versionId) {
+        res.status(400).json({ error: 'versionId is required.' });
+        return;
+      }
+      const result = restoreDesignerStudioVersion(versionId, actor.name);
+      if (!result.ok) {
+        res.status(404).json({ error: result.error });
+        return;
+      }
+      const state = loadState();
+      pushAudit(
+        state,
+        actor,
+        'CMS_PUBLISH',
+        'Restored Previous Home Page Version',
+        `Admin ${actor.name} restored Home Page Builder snapshot ${versionId}`,
+        { module: 'CMS' }
+      );
+      saveState(state);
+
+      const refreshed = getDesignerStudioState();
+      const restoredBuilder = mergeHomePageBuilderWithDefaults(refreshed.published.homePageBuilder);
+      res.json({
+        success: true,
+        draft: restoredBuilder,
+        published: restoredBuilder,
+        versions: refreshed.versions.map((v) => ({
+          id: v.id,
+          versionLabel: v.versionLabel,
+          publishedAt: v.publishedAt,
+          publishedBy: v.publishedBy,
+          note: v.note,
+          diffSummary: v.diffSummary,
+          hasHomePageBuilder: Boolean(v.snapshot?.homePageBuilder),
+        })),
+        lastPublishedAt: refreshed.lastPublishedAt,
+        lastPublishedBy: refreshed.lastPublishedBy,
+        eligibilityAlerts: computeHomePageEligibilityAlerts(restoredBuilder, state),
+        message: 'Previous Home Page version restored and published live.',
+      });
+    }
+  );
+
+  // Admin-only Availability Policy toggle (ACTIVE_MASTER vs AVAILABLE_STOCK)
+  app.patch(
+    '/api/designer-studio/homepage-builder/availability-policy',
+    requireAuth,
+    requireRoles('DESIGN_MANAGER', 'ADMIN'),
+    (req: AuthedReq, res: Response) => {
+      const actor = req.authUser!;
+      if (!isAdminRole(actor.role)) {
+        res.status(403).json({
+          error: 'Only Admin can change the Public Catalogue Availability Policy.',
+        });
+        return;
+      }
+      const policy = req.body?.availabilityPolicy === 'AVAILABLE_STOCK' ? 'AVAILABLE_STOCK' : 'ACTIVE_MASTER';
+      const studio = getDesignerStudioState();
+      const nextDraft = mergeHomePageBuilderWithDefaults({
+        ...studio.draft.homePageBuilder,
+        availabilityPolicy: policy,
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor.name,
+      });
+      const nextPublished = mergeHomePageBuilderWithDefaults({
+        ...studio.published.homePageBuilder,
+        availabilityPolicy: policy,
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor.name,
+      });
+
+      saveDesignerStudioDraft({ homePageBuilder: nextDraft }, actor.name);
+      publishDesignerStudioConfig(
+        { homePageBuilder: nextPublished },
+        actor.name,
+        `Admin updated availability policy to ${policy}`
+      );
+      // Preserve draft edits alongside updated policy
+      saveDesignerStudioDraft({ homePageBuilder: nextDraft }, actor.name);
+
+      const state = loadState();
+      pushAudit(
+        state,
+        actor,
+        'SETTINGS_UPDATE',
+        'Updated Home Page Availability Policy',
+        `Public catalogue availability policy set to ${policy}`,
+        { module: 'CMS' }
+      );
+      saveState(state);
+
+      res.json({
+        success: true,
+        availabilityPolicy: policy,
+        draft: nextDraft,
+        published: nextPublished,
+        eligibilityAlerts: computeHomePageEligibilityAlerts(nextDraft, state),
+      });
     }
   );
 }

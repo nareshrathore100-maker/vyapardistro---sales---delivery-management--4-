@@ -10,6 +10,14 @@ import {
   createPasswordResetToken,
   revokeAllUserSessions,
   sanitizeRetailerForViewer,
+  getEffectiveKycDocRequirements,
+  saveKycDocRequirements,
+  computeShopKycVerificationStatus,
+  suggestUniqueUsername,
+  checkUserIdAvailability,
+  claimUniqueUserIdAtomic,
+  normalizeUserId,
+  DUPLICATE_USER_ID_MESSAGE,
   type DbState,
 } from './db.ts';
 import { hashPassword, type StoredUser } from './seedData.ts';
@@ -20,6 +28,7 @@ import type {
   AuditLogEntry,
   AppNotification,
   KycDocType,
+  KycDocRequirementMode,
   Order,
   Retailer,
 } from '../src/types/index.ts';
@@ -177,6 +186,40 @@ export function registerAdminMasterControlRoutes(
   const { requireAuth, requireRoles, pushAudit, pushNotif } = deps;
 
   // =========================================================================
+  // 0. ADMIN KYC DOCUMENT REQUIREMENT POLICY (OPTIONAL / REQUIRED / RE-KYC)
+  // =========================================================================
+  app.get(
+    '/api/admin/kyc-requirements',
+    requireAuth,
+    requireRoles('ADMIN', 'BILLER'),
+    (_req: AuthedRequest, res: Response) => {
+      res.json({ requirements: getEffectiveKycDocRequirements() });
+    }
+  );
+
+  app.put(
+    '/api/admin/kyc-requirements',
+    requireAuth,
+    requireRoles('ADMIN'),
+    (req: AuthedRequest, res: Response) => {
+      const actor = req.authUser!;
+      const updates = (req.body?.requirements || req.body || {}) as Partial<Record<KycDocType, KycDocRequirementMode>>;
+      const updated = saveKycDocRequirements(updates, actor.name);
+      const state = loadState();
+      pushAudit(
+        state,
+        actor,
+        'KYC_VERIFICATION',
+        'Updated Shop KYC Document Requirement Policy',
+        `Updated document policy (${updated.filter((u) => u.requiredAtRegistration).length} required at registration, ${updated.filter((u) => u.mode === 'OPTIONAL_REGISTRATION').length} optional).`,
+        { module: 'KYC_POLICY' }
+      );
+      saveState(state);
+      res.json({ success: true, requirements: updated });
+    }
+  );
+
+  // =========================================================================
   // 1. NEW SHOP APPROVAL — COMPLETE KYC & APPLICATION REVIEW
   // =========================================================================
   app.get(
@@ -223,20 +266,37 @@ export function registerAdminMasterControlRoutes(
         legacyDocs.push({ slotType: 'ADDITIONAL_DOC', label: 'Additional Document (Legacy Upload)', url: ret.kycDocs.otherUrl, source: 'LEGACY_URL' });
       }
 
-      const documentChecklist = ALL_EXPECTED_DOC_SLOTS.map((slot) => {
+      const kycRequirements = getEffectiveKycDocRequirements();
+      const documentChecklist = kycRequirements.map((slot) => {
         const enc = encryptedDocs.find((d) => d.docType === slot.docType);
         const leg = legacyDocs.find((d) => d.slotType === slot.docType);
         return {
           docType: slot.docType,
           label: slot.label,
           category: slot.category,
-          required: slot.required,
+          mode: slot.mode,
+          required: slot.requiredAtRegistration,
           present: Boolean(enc || leg),
           encryptedDoc: enc || null,
           legacyUrl: leg?.url || null,
           requestedForCorrection: (ret.missingDocumentsRequested || []).includes(slot.docType),
         };
       });
+
+      const uploadedCount = documentChecklist.filter((d) => d.present).length;
+      const requiredDocs = documentChecklist.filter((d) => d.required);
+      const requiredUploadedCount = requiredDocs.filter((d) => d.present).length;
+      const requiredMissingCount = requiredDocs.length - requiredUploadedCount;
+      const optionalDocs = documentChecklist.filter((d) => d.mode === 'OPTIONAL_REGISTRATION');
+      const optionalUploadedCount = optionalDocs.filter((d) => d.present).length;
+      const summaryText =
+        requiredDocs.length === 0
+          ? uploadedCount === 0
+            ? '0 Optional Documents Uploaded (No Mandatory Documents Pending)'
+            : `${uploadedCount} Optional Document${uploadedCount > 1 ? 's' : ''} Uploaded`
+          : requiredMissingCount === 0
+          ? `${uploadedCount} Uploaded · All ${requiredDocs.length} Required Present`
+          : `${uploadedCount} Uploaded · ${requiredMissingCount} Required Missing`;
 
       const dbHistory = db
         .prepare(`SELECT * FROM shop_approval_history WHERE retailer_id = ? ORDER BY created_at DESC`)
@@ -294,6 +354,9 @@ export function registerAdminMasterControlRoutes(
       ].sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
 
       const retUser = state.users.find((u) => u.retailerId === ret.id);
+      const kycVerificationStatus = computeShopKycVerificationStatus(ret, encryptedDocs);
+      const suggestedUsername =
+        ret.loginId || retUser?.username || ret.requestedUsername || suggestUniqueUsername(ret.shopName, ret.phone, state);
 
       res.json({
         retailer: sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
@@ -322,20 +385,33 @@ export function registerAdminMasterControlRoutes(
           category: ret.category,
           assignedBeatId: ret.beatId || '',
           assignedBeatName: beat?.name || '',
+          defaultRoute: ret.defaultRoute || '',
           assignedSalesmanId: ret.assignedSalesmanId || '',
           assignedSalesmanName: salesman?.name || '',
           registrationDateTime: ret.createdAt || null,
           registrationSource: ret.registrationSource || 'SELF',
           status: ret.status,
           kycStatus: ret.kycStatus || (ret.status === 'APPROVED' ? 'APPROVED' : 'NEW_REGISTRATION'),
+          kycVerificationStatus,
           applicationStatus: ret.applicationStatus || 'PENDING',
           creditLimit: ret.creditLimit,
           requestedCreditLimit: ret.requestedCreditLimit ?? ret.creditLimit,
           loginId: ret.loginId || retUser?.username || '',
+          requestedUsername: ret.requestedUsername || '',
+          suggestedUsername,
           accountActive: retUser ? retUser.status === 'ACTIVE' && !retUser.isDisabled : false,
           reviewNote: ret.reviewNote || '',
           kycRejectionReason: ret.kycRejectionReason || '',
           missingDocumentsRequested: ret.missingDocumentsRequested || [],
+        },
+        documentSummary: {
+          uploadedCount,
+          requiredCount: requiredDocs.length,
+          requiredUploadedCount,
+          requiredMissingCount,
+          optionalCount: optionalDocs.length,
+          optionalUploadedCount,
+          summaryText,
         },
         documentChecklist,
         encryptedDocuments: encryptedDocs,
@@ -347,14 +423,24 @@ export function registerAdminMasterControlRoutes(
     }
   );
 
-  // Admin complete shop approval action handler
+  // Admin & Authorized Biller complete shop approval action handler
   app.post(
     '/api/admin/shop-approvals/:retailerId/action',
     requireAuth,
-    requireRoles('ADMIN'),
+    requireRoles('ADMIN', 'BILLER'),
     async (req: AuthedRequest, res: Response) => {
       const actor = req.authUser!;
       const state = loadState();
+      if (actor.role === 'BILLER') {
+        const canApprove =
+          actor.billerPermissions?.manageRetailerApprovals !== false &&
+          (actor.billerPermissions?.manageRetailerApprovals === true ||
+            Boolean(state.companySettings.rolePermissions?.billerCanApproveRetailers));
+        if (!canApprove) {
+          res.status(403).json({ error: 'Biller does not have permission to perform Shop Approval / KYC verification actions.' });
+          return;
+        }
+      }
       const ret = state.retailers.find((r) => r.id === req.params.retailerId);
       if (!ret) {
         res.status(404).json({ error: 'Shop application not found.' });
@@ -368,6 +454,7 @@ export function registerAdminMasterControlRoutes(
       const assignedBeatId = req.body?.assignedBeatId !== undefined ? String(req.body.assignedBeatId).trim() : undefined;
       const assignedSalesmanId =
         req.body?.assignedSalesmanId !== undefined ? String(req.body.assignedSalesmanId).trim() : undefined;
+      const defaultRoute = req.body?.defaultRoute !== undefined ? String(req.body.defaultRoute).trim() : undefined;
       const villageId = req.body?.villageId !== undefined ? String(req.body.villageId).trim() : undefined;
       const approvedCreditLimit =
         req.body?.approvedCreditLimit !== undefined ? Number(req.body.approvedCreditLimit) : undefined;
@@ -377,6 +464,7 @@ export function registerAdminMasterControlRoutes(
         'APPROVE',
         'REJECT',
         'REQUEST_CORRECTION',
+        'REQUEST_REKYC',
         'HOLD_FOR_VERIFICATION',
         'ASSIGN_BEAT_SALESMAN',
         'ADD_INTERNAL_REMARK',
@@ -464,6 +552,7 @@ export function registerAdminMasterControlRoutes(
       }
       if (assignedBeatId !== undefined) ret.beatId = assignedBeatId;
       if (assignedSalesmanId !== undefined) ret.assignedSalesmanId = assignedSalesmanId || undefined;
+      if (defaultRoute !== undefined) ret.defaultRoute = defaultRoute || undefined;
 
       if (action === 'ASSIGN_BEAT_SALESMAN') {
         const beatName = state.beats.find((b) => b.id === ret.beatId)?.name || 'Unassigned';
@@ -669,33 +758,127 @@ export function registerAdminMasterControlRoutes(
         return;
       }
 
-      // APPROVE FLOW
-      const wasAlreadyApproved = ret.status === 'APPROVED' && ret.kycStatus === 'APPROVED';
-      const generatedLoginId = (loginId || ret.loginId || `ret_${ret.phone.replace(/\D/g, '').slice(-6)}`).trim().toLowerCase();
-      if (state.users.some((u) => u.username?.toLowerCase() === generatedLoginId && u.retailerId !== ret.id)) {
-        res.status(409).json({ error: 'Login ID already in use. Choose another Login ID.' });
+      if (action === 'REQUEST_REKYC') {
+        const rekycNote = [
+          remarks || 'Re-KYC requested by Monika Industries Administration.',
+          missingDocs.length > 0 ? `Requested documents: ${missingDocs.join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join(' | ');
+        ret.kycVerificationStatus = 'PENDING_VERIFICATION';
+        ret.missingDocumentsRequested = missingDocs as KycDocType[];
+        ret.reviewNote = rekycNote;
+        for (const dt of missingDocs) {
+          updateKycDocReviewStatus(ret.id, dt as KycDocType, 'RESUBMIT_REQUIRED', actor.id, actor.name, rekycNote);
+        }
+        ret.kycDocuments = listKycDocSummariesForRetailer(ret.id);
+        const nextStatus = `${ret.status}/REKYC_REQUESTED`;
+        ret.kycHistory.unshift({
+          id: `kych-${Date.now()}`,
+          action: 'REQUEST_MISSING_DOCS',
+          previousStatus: prevStatus,
+          newStatus: nextStatus,
+          actorId: actor.id,
+          actorName: actor.name,
+          actorRole: actor.role,
+          remarks: rekycNote,
+          missingDocs: missingDocs as KycDocType[],
+          timestamp: nowIso,
+        });
+        recordHistory('REQUEST_REKYC', nextStatus, rekycNote, missingDocs);
+        const existingUser = state.users.find((u) => u.retailerId === ret.id);
+        pushNotif(state, {
+          title: `Re-KYC Requested: ${ret.shopName}`,
+          message: rekycNote,
+          hindiMessage: `${ret.shopName} के लिए Re-KYC दस्तावेज मांगे गए हैं: ${rekycNote}`,
+          targetRole: 'RETAILER',
+          targetUserId: existingUser?.id,
+          type: 'SHOPKEEPER_REQUEST',
+          relatedId: ret.id,
+        });
+        pushAudit(state, actor, 'KYC_VERIFICATION', `Re-KYC Requested: ${ret.shopName}`, rekycNote, {
+          shopkeeperName: ret.shopName,
+          missingDocs,
+        });
+        saveState(state);
+        res.json({
+          success: true,
+          action,
+          retailer: sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
+          bootstrap: buildBootstrapForUser(state, actor),
+        });
         return;
       }
 
+      // APPROVE FLOW (Beat & Salesman are NEVER mandatory; KYC verification status stays truthful & separate!)
+      const wasAlreadyApproved = ret.status === 'APPROVED' && ret.kycStatus === 'APPROVED';
+      const existingRetUser = state.users.find((u) => u.retailerId === ret.id || u.phone === ret.phone);
+      const rawLoginCandidate = String(loginId || ret.requestedUsername || ret.loginId || '').trim();
+      const desiredLoginId = rawLoginCandidate
+        ? normalizeUserId(rawLoginCandidate)
+        : suggestUniqueUsername(ret.shopName, ret.phone, state);
+
+      const avail = checkUserIdAvailability(desiredLoginId, existingRetUser?.id, state);
+      if (!avail.available && loginId) {
+        res.status(409).json({ error: avail.error || DUPLICATE_USER_ID_MESSAGE });
+        return;
+      }
+
+      const assignedUserId = existingRetUser ? existingRetUser.id : `u-ret-${Date.now()}`;
+      let claimedLoginId = desiredLoginId;
+      let atomicClaim = claimUniqueUserIdAtomic(assignedUserId, claimedLoginId);
+      if (!atomicClaim.ok) {
+        if (loginId) {
+          res.status(409).json({ error: DUPLICATE_USER_ID_MESSAGE });
+          return;
+        }
+        for (let suffix = 2; suffix <= 99; suffix++) {
+          const candidate = `${claimedLoginId}-${suffix}`;
+          const retry = claimUniqueUserIdAtomic(assignedUserId, candidate);
+          if (retry.ok) {
+            claimedLoginId = retry.normalized;
+            atomicClaim = retry;
+            break;
+          }
+        }
+        if (!atomicClaim.ok) {
+          res.status(409).json({ error: DUPLICATE_USER_ID_MESSAGE });
+          return;
+        }
+      }
+
+      const currentEncDocs = listKycDocSummariesForRetailer(ret.id);
+      if (currentEncDocs.length > 0 && req.body?.verifyUploadedDocs !== false) {
+        updateKycDocReviewStatus(ret.id, 'ALL', 'VERIFIED', actor.id, actor.name, remarks || 'Verified during shop approval');
+      }
+      ret.kycDocuments = listKycDocSummariesForRetailer(ret.id);
+      const resolvedKycVerificationStatus = computeShopKycVerificationStatus(ret, ret.kycDocuments);
+
       ret.kycStatus = 'APPROVED';
+      ret.kycVerificationStatus = resolvedKycVerificationStatus;
       ret.applicationStatus = 'APPROVED';
       ret.status = 'APPROVED';
       ret.missingDocumentsRequested = [];
       ret.kycRejectionReason = undefined;
-      if (approvedCreditLimit !== undefined && !Number.isNaN(approvedCreditLimit)) {
-        ret.creditLimit = Math.max(0, approvedCreditLimit);
+      if (isAdminRole(actor.role)) {
+        if (approvedCreditLimit !== undefined && !Number.isNaN(approvedCreditLimit)) {
+          ret.creditLimit = Math.max(0, approvedCreditLimit);
+        } else if (!ret.creditLimit) {
+          ret.creditLimit = Number(ret.requestedCreditLimit || 50000);
+        }
       } else if (!ret.creditLimit) {
-        ret.creditLimit = Number(ret.requestedCreditLimit || 50000);
+        ret.creditLimit = Number(ret.requestedCreditLimit || 30000);
       }
-      ret.loginId = generatedLoginId;
-      ret.mustChangePassword = true;
-      ret.reviewNote = remarks || 'Complete application & KYC documents reviewed and approved by Admin.';
+      ret.loginId = claimedLoginId;
+      ret.mustChangePassword = !ret.pendingPasswordHash;
+      ret.reviewNote =
+        remarks ||
+        (resolvedKycVerificationStatus === 'NOT_SUBMITTED'
+          ? 'Shop account approved (KYC optional / Not Submitted).'
+          : 'Shop account & uploaded KYC documents reviewed and approved.');
       ret.retailerCode = ret.retailerCode || `MI-RET-${String(state.retailers.indexOf(ret) + 1).padStart(4, '0')}`;
 
-      updateKycDocReviewStatus(ret.id, 'ALL', 'VERIFIED', actor.id, actor.name, ret.reviewNote);
-      ret.kycDocuments = listKycDocSummariesForRetailer(ret.id);
-
-      const nextStatus = 'APPROVED/APPROVED';
+      const nextStatus = `APPROVED/${resolvedKycVerificationStatus}`;
       ret.kycHistory.unshift({
         id: `kych-${Date.now()}-ok`,
         action: 'APPROVED',
@@ -721,9 +904,9 @@ export function registerAdminMasterControlRoutes(
       recordHistory('APPROVED', nextStatus, ret.reviewNote);
 
       const initialSecret = crypto.randomBytes(12).toString('base64url');
-      let retUser = state.users.find((u) => u.retailerId === ret.id || u.phone === ret.phone);
+      let retUser = existingRetUser;
       if (retUser) {
-        retUser.username = generatedLoginId;
+        retUser.username = claimedLoginId;
         retUser.email = ret.email || retUser.email;
         retUser.status = 'ACTIVE';
         retUser.isDisabled = false;
@@ -734,11 +917,11 @@ export function registerAdminMasterControlRoutes(
         }
       } else {
         retUser = {
-          id: `u-ret-${Date.now()}`,
+          id: assignedUserId,
           name: `${ret.ownerName} (${ret.shopName})`,
           phone: ret.phone,
           email: ret.email,
-          username: generatedLoginId,
+          username: claimedLoginId,
           passwordHash: ret.pendingPasswordHash || hashPassword(initialSecret),
           role: 'RETAILER',
           retailerId: ret.id,
@@ -747,6 +930,7 @@ export function registerAdminMasterControlRoutes(
         };
         state.users.push(retUser);
       }
+      ret.pendingPasswordHash = undefined;
 
       let welcomeEmailLog;
       try {
@@ -765,8 +949,8 @@ export function registerAdminMasterControlRoutes(
 
       pushNotif(state, {
         title: `Shop Account Approved: ${ret.shopName}`,
-        message: `Welcome! Your shopkeeper account (${generatedLoginId}) has been approved by ${actor.name}.`,
-        hindiMessage: `बधाई हो! आपका दुकानदार खाता (${generatedLoginId}) स्वीकृत हो गया है।`,
+        message: `Welcome! Your shopkeeper account (${claimedLoginId}) has been approved by ${actor.name}.`,
+        hindiMessage: `बधाई हो! आपका दुकानदार खाता (${claimedLoginId}) स्वीकृत हो गया है।`,
         targetRole: 'RETAILER',
         targetUserId: retUser.id,
         type: 'SHOPKEEPER_REQUEST',
@@ -776,13 +960,15 @@ export function registerAdminMasterControlRoutes(
         shopkeeperName: ret.shopName,
         oldValue: prevStatus,
         newValue: nextStatus,
-        loginId: generatedLoginId,
+        loginId: claimedLoginId,
       });
       saveState(state);
 
       res.json({
         success: true,
         action: 'APPROVE',
+        username: claimedLoginId,
+        kycVerificationStatus: resolvedKycVerificationStatus,
         retailer: sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
         welcomeEmailLog,
         bootstrap: buildBootstrapForUser(state, actor),

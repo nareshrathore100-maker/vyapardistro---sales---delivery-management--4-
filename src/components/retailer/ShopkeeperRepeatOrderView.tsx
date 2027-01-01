@@ -95,9 +95,9 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
 
   if (pastOrders.length === 0) {
     return (
-      <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-10 text-center space-y-3">
+      <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-10 text-center space-y-3">
         <RotateCcw className="w-10 h-10 text-[#94A3B8] mx-auto" />
-        <h2 className="text-base font-bold text-[#0B1B34] dark:text-white">
+        <h2 className="text-base font-bold text-[#3B241B] dark:text-white">
           {isHi ? 'दोहराने के लिए अभी कोई पिछला ऑर्डर नहीं है' : 'No Previous Orders Available to Repeat'}
         </h2>
         <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -108,7 +108,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
         <button
           type="button"
           onClick={onGoToCatalogue}
-          className="h-10 px-5 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
+          className="h-10 px-5 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold cursor-pointer"
         >
           {isHi ? 'कैटलॉग खोलें' : 'Browse Catalogue'}
         </button>
@@ -118,8 +118,8 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
-        <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+      <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
+        <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
           {isHi ? 'पिछला ऑर्डर दोहराएँ' : 'Repeat Previous Order'}
         </h1>
         <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -142,7 +142,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Past Orders List */}
-        <div className="lg:col-span-4 bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-3 space-y-1.5 max-h-[520px] overflow-y-auto">
+        <div className="lg:col-span-4 bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-3 space-y-1.5 max-h-[520px] overflow-y-auto">
           <p className="px-2 py-1 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
             {isHi ? 'पिछले ऑर्डर चुनें' : 'Select Past Order'}
           </p>
@@ -155,8 +155,8 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                 onClick={() => setSelectedOrderId(ord.id)}
                 className={`w-full p-3 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#0B1B34] text-white dark:bg-[#1D4ED8]'
-                    : 'hover:bg-[#F8FAFC] dark:hover:bg-[#13233C] text-[#0B1B34] dark:text-white'
+                    ? 'bg-[#3B241B] text-white dark:bg-[#3B241B]'
+                    : 'hover:bg-[#F8FAFC] dark:hover:bg-[#3B241B] text-[#3B241B] dark:text-white'
                 }`}
               >
                 <div className="min-w-0">
@@ -172,13 +172,13 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
         </div>
 
         {/* Selected Order Items Editor */}
-        <div className="lg:col-span-8 bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-8 bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
           {selectedOrder && (
             <>
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F1F5F9] dark:border-[#1A2C47]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EEE5DA] dark:border-[#1A2C47]">
                   <div>
-                    <h2 className="text-base font-bold text-[#0B1B34] dark:text-white">
+                    <h2 className="text-base font-bold text-[#3B241B] dark:text-white">
                       {selectedOrder.orderNumber}
                     </h2>
                     <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -200,7 +200,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                         return next;
                       });
                     }}
-                    className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#3B241B] dark:text-[#60A5FA] hover:underline cursor-pointer"
                   >
                     {chosenItems.filter((i) => i.available).every((i) => i.checked)
                       ? isHi
@@ -212,7 +212,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                   </button>
                 </div>
 
-                <div className="divide-y divide-[#F1F5F9] dark:divide-[#1A2C47] mt-2">
+                <div className="divide-y divide-[#EEE5DA] dark:divide-[#1A2C47] mt-2">
                   {chosenItems.map((item) => (
                     <div key={item.productId} className="py-3 flex items-center justify-between gap-3">
                       <button
@@ -232,14 +232,14 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                         <span
                           className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                             item.checked
-                              ? 'bg-[#0F9D8A] border-[#0F9D8A] text-white'
+                              ? 'bg-[#C9A06A] border-[#C9A06A] text-white'
                               : 'border-[#CBD5E1] dark:border-[#334155]'
                           }`}
                         >
                           {item.checked && <Check className="w-3.5 h-3.5" />}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#0B1B34] dark:text-white truncate">
+                          <p className="text-sm font-semibold text-[#3B241B] dark:text-white truncate">
                             {item.productName}
                           </p>
                           <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -294,7 +294,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#1E2F49] flex flex-col sm:flex-row gap-2.5">
+              <div className="pt-4 border-t border-[#E5D8C8] dark:border-[#4A3124] flex flex-col sm:flex-row gap-2.5">
                 <button
                   type="button"
                   disabled={!canPlaceOrder || activeSelection.length === 0}
@@ -304,7 +304,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                       false
                     )
                   }
-                  className="flex-1 h-11 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs sm:text-sm font-semibold text-[#0B1B34] dark:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#13233C] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="flex-1 h-11 rounded-xl border border-[#CBD5E1] dark:border-[#243957] text-xs sm:text-sm font-semibold text-[#3B241B] dark:text-white hover:bg-[#F8FAFC] dark:hover:bg-[#3B241B] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Package className="w-4 h-4" />
                   <span>{isHi ? 'कार्ट में जोड़ें और और आइटम चुनें' : 'Add to Cart & Add More Items'}</span>
@@ -318,7 +318,7 @@ export const ShopkeeperRepeatOrderView: React.FC<ShopkeeperRepeatOrderViewProps>
                       true
                     )
                   }
-                  className="flex-1 h-11 rounded-xl bg-[#0F9D8A] hover:bg-[#0D8A79] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="flex-1 h-11 rounded-xl bg-[#C9A06A] hover:bg-[#B38A54] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <ShoppingCart className="w-4 h-4" />
                   <span>

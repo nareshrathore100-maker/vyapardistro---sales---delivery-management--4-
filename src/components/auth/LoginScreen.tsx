@@ -30,6 +30,9 @@ import {
 } from '../../types';
 import { ProductDetailModal } from '../home/ProductDetailModal';
 import { CompanySlidingCatalogue, PREFERRED_COMPANY_ORDER } from '../home/CompanySlidingCatalogue';
+import { HomePageLiveRenderer } from '../home/HomePageLiveRenderer';
+import type { PublicResolvedHomePagePayload } from '../../types/homePageBuilder';
+import monikaHeroImg from '../../assets/images/monika_fmcg_hero_1798718037713.jpg';
 import { ERP_VISUALS, getCategoryVisual } from '../../utils/visualAssets';
 import { PWAInstallButton } from '../../pwa/PWAInstallButton';
 import { LanguageIconMenu, ThemeIconMenu } from '../common/HeaderUtilityControls';
@@ -116,6 +119,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [publicCatalogues, setPublicCatalogues] = useState<CataloguePdfItem[]>(cataloguePdfs || []);
   const [publicCms, setPublicCms] = useState<CmsContentSnapshot | null>(cmsState?.published || null);
   const [publicStudio, setPublicStudio] = useState<import('../../types/designerStudio').DesignerStudioConfig | null>(null);
+  const [publicHomePageBuilder, setPublicHomePageBuilder] = useState<PublicResolvedHomePagePayload | null>(null);
   const [publicManagedTerms, setPublicManagedTerms] = useState<import('../../types/designerStudio').ManagedTermsDocument[]>([]);
 
   // Synced catalogue filters triggered from Brands / Categories / Header Search
@@ -161,6 +165,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         if (!mounted || !data) return;
         if (data.publishedCms) setPublicCms(data.publishedCms);
         if (data.designerStudio) setPublicStudio(data.designerStudio);
+        if (data.homePageBuilder) setPublicHomePageBuilder(data.homePageBuilder);
         if (Array.isArray(data.managedTerms)) setPublicManagedTerms(data.managedTerms);
         if (Array.isArray(data.websiteBanners)) setPublicBanners(data.websiteBanners);
         if (Array.isArray(data.schemeTemplates)) setPublicSchemeTemplates(data.schemeTemplates);
@@ -220,15 +225,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     return new Set(overrides.filter((o) => o.visible === false).map((o) => o.companyName.toLowerCase()));
   }, [publicStudio]);
 
+  const effectivePublicProducts = products;
+
   const activeProducts = useMemo(
     () =>
-      products.filter(
+      effectivePublicProducts.filter(
         (p) =>
           !p.isArchived &&
           p.availability !== 'HIDDEN_FROM_SHOPKEEPER' &&
           !studioHiddenCompanySet.has((p.brand || p.company || '').toLowerCase())
       ),
-    [products]
+    [effectivePublicProducts, studioHiddenCompanySet]
   );
 
   // Genuine Brands derived strictly from real database products & CMS featuredBrands
@@ -480,6 +487,92 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       } as React.CSSProperties)
     : undefined;
 
+  // When Designer Manager Home Page Builder is active, render the real database-backed HomePageLiveRenderer
+  if (publicHomePageBuilder?.config?.enabled) {
+    return (
+      <>
+        <HomePageLiveRenderer
+          payload={publicHomePageBuilder}
+          onOpenLogin={triggerLogin}
+          onOpenRegister={onOpenSelfRegister}
+          legalLinks={publicPolicies
+            .filter((p) => p.status === 'PUBLISHED' && p.visibleOnWebsite)
+            .map((p) => ({
+              id: p.key,
+              title: isHindi ? p.titleHi : p.title,
+              onClick: () => setActivePolicyModal(p),
+            }))}
+          onSubmitEnquiry={async (payload) => {
+            try {
+              const resp = await fetch('/api/public/enquiry', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...payload, source: 'HOMEPAGE_BUILDER' }),
+              });
+              const data = await resp.json().catch(() => ({}));
+              if (!resp.ok) {
+                return { ok: false, msg: data.error || 'Enquiry submission failed' };
+              }
+              return {
+                ok: true,
+                msg: isHindi
+                  ? 'आपका व्यापारिक संदेश सफलतापूर्वक दर्ज हो गया है। हमारी टीम शीघ्र संपर्क करेगी।'
+                  : 'Your business enquiry has been received. Our team will reach out shortly.',
+              };
+            } catch (err) {
+              return { ok: false, msg: err instanceof Error ? err.message : 'Submission error' };
+            }
+          }}
+        />
+
+        {/* Policy Document Modal */}
+        {activePolicyModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#291810]/75 backdrop-blur-xs p-4"
+            onClick={() => setActivePolicyModal(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg bg-white border border-[#E5D8C8] rounded-2xl shadow-2xl overflow-hidden text-xs mi-animate-in"
+            >
+              <div className="bg-[#3B241B] px-5 py-4 text-[#F6F1E8] flex items-center justify-between border-b border-[#C9A06A]/30">
+                <div>
+                  <h3 className="font-editorial text-lg font-semibold">
+                    {isHindi ? activePolicyModal.titleHi : activePolicyModal.title}
+                  </h3>
+                  <p className="text-[11px] text-[#E8D5BD] font-mono">
+                    Version {activePolicyModal.versionNumber}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActivePolicyModal(null)}
+                  className="p-1.5 rounded-lg text-[#E8D5BD] hover:text-white hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-6 max-h-[65vh] overflow-y-auto whitespace-pre-line text-[#29221E] leading-relaxed text-xs sm:text-sm">
+                {isHindi
+                  ? activePolicyModal.contentHi || activePolicyModal.content
+                  : activePolicyModal.content}
+              </div>
+              <div className="p-4 border-t border-[#E5D8C8] flex justify-end bg-[#F6F1E8]">
+                <button
+                  type="button"
+                  onClick={() => setActivePolicyModal(null)}
+                  className="px-4 py-2 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white font-semibold cursor-pointer"
+                >
+                  {isHindi ? 'बंद करें' : 'Close'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <div
       className="min-h-screen bg-[var(--erp-bg)] text-[var(--erp-text)] font-sans transition-colors"
@@ -488,23 +581,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     >
       {/* Optional Slim Admin Announcement Bar */}
       {announcementVisible && (
-        <div className="bg-[#0B1528] text-[#FAF8F4] px-4 py-2 text-xs border-b border-[#C8A258]/20">
+        <div className="bg-[#3B241B] text-white px-4 py-2 text-xs border-b border-[#C9A06A]/25">
           <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 text-center">
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C8A258] shrink-0">
+            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C9A06A] shrink-0">
               {cms.announcementBadgeText || companySettings.announcementBadgeText || (isHindi ? 'सूचना' : 'NOTICE')}
             </span>
             <span className="h-3 w-px bg-white/20 hidden sm:inline-block" />
-            <span className="text-[#E6E2D8] truncate">
+            <span className="text-[#EEE5DA] truncate">
               {cms.frontPageAnnouncement || companySettings.frontPageAnnouncement}
             </span>
           </div>
         </div>
       )}
 
-      {/* A. PREMIUM STICKY NAVIGATION HEADER */}
-      <header className="sticky top-0 z-40 bg-[var(--erp-bg)]/92 backdrop-blur-md border-b border-[var(--erp-border)]">
+      {/* A. MONIKA PREMIUM IVORY & EMERALD STICKY NAVIGATION HEADER */}
+      <header className="sticky top-0 z-40 bg-[#F6F1E8]/95 dark:bg-[var(--erp-bg)]/95 backdrop-blur-md border-b border-[var(--erp-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
-          {/* Original Monika Industries Brand Lockup (Clean, Zero Clutter) */}
+          {/* Original Monika Industries Brand Lockup (Emerald treatment) */}
           <button
             type="button"
             onClick={() => scrollToSection('hero')}
@@ -513,35 +606,35 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <img
               src={cms.logoUrl || '/icon.svg'}
               alt="Monika Industries"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#C8A258]/40 bg-[#0B1528] shrink-0 shadow-xs"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#3B241B]/30 bg-[#3B241B] shrink-0 shadow-xs"
             />
-            <span className="text-sm sm:text-base font-bold tracking-[0.06em] uppercase text-[var(--erp-text)] truncate">
+            <span className="text-sm sm:text-base font-bold tracking-[0.06em] uppercase text-[#3B241B] dark:text-[var(--erp-text)] truncate">
               {companyDisplayName}
             </span>
           </button>
 
-          {/* Clean Single-Line Navigation */}
+          {/* Clean Single-Line Charcoal Navigation */}
           <nav className="hidden lg:flex items-center gap-7" aria-label="Primary Navigation">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="text-[13px] font-medium text-[var(--erp-muted)] hover:text-[var(--erp-text)] transition-colors cursor-pointer whitespace-nowrap"
+                className="text-[13px] font-medium text-[#29221E] dark:text-[var(--erp-muted)] hover:text-[#3B241B] dark:hover:text-[var(--erp-text)] transition-colors cursor-pointer whitespace-nowrap"
               >
                 {item.label}
               </button>
             ))}
           </nav>
 
-          {/* Minimal Utility Icons + Account CTA */}
+          {/* Minimal Utility Icons + Deep Emerald Primary CTA */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleHeaderSearchClick}
               aria-label={isHindi ? 'कैटलॉग खोजें' : 'Search catalogue'}
               title={isHindi ? 'उत्पाद खोजें' : 'Search products'}
-              className="w-9 h-9 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] hover:border-[var(--erp-gold)] text-[var(--erp-text)] flex items-center justify-center transition cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] hover:border-[#3B241B] text-[var(--erp-text)] flex items-center justify-center transition cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -552,9 +645,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <button
               type="button"
               onClick={() => triggerLogin()}
-              className="h-9 px-3.5 sm:px-4 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] hover:bg-[#16366B] dark:hover:bg-[#129486] text-[#FAF8F4] text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+              className="h-9 px-3.5 sm:px-4 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
             >
-              <LogIn className="w-3.5 h-3.5 text-[#C8A258] dark:text-white" />
+              <LogIn className="w-3.5 h-3.5 text-[#C9A06A]" />
               <span>{isHindi ? 'लॉगिन' : 'Login'}</span>
             </button>
 
@@ -579,7 +672,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           aria-label="Mobile Navigation"
         >
           <div
-            className="fixed inset-0 bg-[#091120]/70 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#3B241B]/65 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 w-80 max-w-[86vw] h-full bg-[var(--erp-surface)] border-l border-[var(--erp-border)] flex flex-col justify-between p-6 shadow-2xl mi-animate-in">
@@ -589,7 +682,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <img
                     src={cms.logoUrl || '/icon.svg'}
                     alt="Monika Industries"
-                    className="w-8 h-8 rounded-lg bg-[#0B1528] border border-[#C8A258]/40 shrink-0"
+                    className="w-8 h-8 rounded-lg bg-[#3B241B] border border-[#C9A06A]/40 shrink-0"
                   />
                   <span className="text-xs font-bold tracking-[0.06em] uppercase text-[var(--erp-text)] truncate">
                     {companyDisplayName}
@@ -627,9 +720,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   setMobileMenuOpen(false);
                   triggerLogin();
                 }}
-                className="w-full py-3 px-4 rounded-xl bg-[#0B1528] dark:bg-[#0D7A6F] text-[#FAF8F4] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
               >
-                <LogIn className="w-4 h-4 text-[#C8A258] dark:text-white" />
+                <LogIn className="w-4 h-4 text-[#C9A06A]" />
                 <span>{isHindi ? 'पार्टनर पोर्टल लॉगिन' : 'Retailer & Staff Login'}</span>
               </button>
 
@@ -642,7 +735,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   }}
                   className="w-full py-2.5 px-4 rounded-xl border border-[var(--erp-border)] text-[var(--erp-text)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Store className="w-4 h-4 text-[var(--erp-gold)]" />
+                  <Store className="w-4 h-4 text-[#3B241B]" />
                   <span>{isHindi ? 'अपनी दुकान पंजीकृत करें' : 'Register Your Shop'}</span>
                 </button>
               )}
@@ -655,7 +748,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </div>
       )}
 
-      {/* B. PREMIUM ASYMMETRIC EDITORIAL HERO SECTION */}
+      {/* B. MONIKA PREMIUM IVORY EDITORIAL HERO SECTION */}
       {isSectionVisible('HERO') && (
         <section
           id="hero"
@@ -666,7 +759,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               {/* Left Editorial Copy Column */}
               <div className="lg:col-span-5 space-y-6 mi-animate-in">
                 <div className="flex items-center gap-3">
-                  <span className="w-8 h-px bg-[var(--erp-gold)]" />
+                  <span className="w-8 h-px bg-[#C9A06A]" />
                   <span className="mi-kicker">
                     {companySettings.cityStatePin || 'Sojat City · Rajasthan'}
                   </span>
@@ -687,7 +780,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => scrollToSection('catalogue')}
-                    className="min-h-[46px] px-6 py-3 rounded-lg bg-[#0D7A6F] hover:bg-[#0A635A] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shadow-xs"
+                    className="min-h-[46px] px-6 py-3 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shadow-xs"
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>{isHindi ? 'उत्पाद देखें' : 'Explore Products'}</span>
@@ -696,10 +789,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin()}
-                    className="min-h-[46px] px-6 py-3 rounded-lg bg-[#0B1528] dark:bg-[var(--erp-surface-2)] hover:bg-[#16366B] text-[#FAF8F4] border border-[#C8A258]/30 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                    className="min-h-[46px] px-6 py-3 rounded-lg bg-white dark:bg-[var(--erp-surface-2)] hover:bg-[#EEE5DA] text-[#3B241B] dark:text-[var(--erp-text)] border border-[#3B241B]/30 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
                   >
                     <span>{isHindi ? 'लॉगिन / ऑर्डर करें' : 'Login / Order Now'}</span>
-                    <ArrowRight className="w-4 h-4 text-[#C8A258]" />
+                    <ArrowRight className="w-4 h-4 text-[#C9A06A]" />
                   </button>
                 </div>
 
@@ -708,9 +801,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <button
                       type="button"
                       onClick={onOpenSelfRegister}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[var(--erp-text)] hover:text-[var(--erp-teal)] transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[var(--erp-text)] hover:text-[#3B241B] transition cursor-pointer"
                     >
-                      <Store className="w-3.5 h-3.5 text-[var(--erp-gold)]" />
+                      <Store className="w-3.5 h-3.5 text-[#C9A06A]" />
                       <span>{isHindi ? 'नए रिटेलर के रूप में जुड़ें' : 'Register Your Shop'}</span>
                     </button>
                   )}
@@ -722,20 +815,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div className="lg:col-span-7">
                 <div className="grid grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
                   {/* Primary Hero Editorial Showcase */}
-                  <div className="col-span-12 relative rounded-2xl overflow-hidden border border-[var(--erp-border)] bg-[#0B1528] shadow-[0_24px_60px_rgba(11,21,40,0.14)]">
+                  <div className="col-span-12 relative rounded-2xl overflow-hidden border border-[#E5D8C8] bg-[#3B241B] shadow-[0_24px_60px_rgba(23,76,60,0.14)]">
                     <div className="aspect-[16/10] w-full overflow-hidden">
                       <img
-                        src={cms.heroBannerUrl || ERP_VISUALS.royalHero}
+                        src={cms.heroBannerUrl || monikaHeroImg}
                         alt={companyDisplayName}
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B1528]/90 via-[#0B1528]/35 to-transparent p-5 sm:p-6 flex items-end justify-between gap-4">
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#3B241B]/90 via-[#3B241B]/35 to-transparent p-5 sm:p-6 flex items-end justify-between gap-4">
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D8B774]">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C9A06A]">
                           {isHindi ? 'वितरण एवं विनिर्माण' : 'DISTRIBUTION & MANUFACTURING'}
                         </p>
-                        <p className="font-editorial text-lg sm:text-xl text-[#FAF8F4] mt-0.5">
+                        <p className="font-editorial text-lg sm:text-xl text-white mt-0.5">
                           {isHindi
                             ? 'रोज़मर्रा के ब्रांड्स व पेपर उत्पाद'
                             : 'Everyday FMCG Brands & Paper Goods'}
@@ -744,10 +837,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => scrollToSection('categories')}
-                        className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/12 hover:bg-white/20 backdrop-blur-sm text-[#FAF8F4] text-xs font-semibold border border-white/15 transition cursor-pointer shrink-0"
+                        className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white text-xs font-semibold border border-white/20 transition cursor-pointer shrink-0"
                       >
                         <span>{isHindi ? 'श्रेणियां' : 'Categories'}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#D8B774]" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#C9A06A]" />
                       </button>
                     </div>
                   </div>
@@ -936,7 +1029,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         <p className="text-xs text-[var(--erp-muted)] line-clamp-2">{desc}</p>
                       </div>
 
-                      <span className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] group-hover:bg-[#0B1528] group-hover:text-[#FAF8F4] group-hover:border-[#0B1528] text-xs font-semibold transition">
+                      <span className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] group-hover:bg-[#3B241B] group-hover:text-white group-hover:border-[#3B241B] text-xs font-semibold transition">
                         <span className="hidden sm:inline">{isHindi ? 'देखें' : 'Explore'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -955,9 +1048,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           id="catalogue"
           className="py-16 sm:py-22 bg-[var(--erp-bg)] border-b border-[var(--erp-border)]"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
             <CompanySlidingCatalogue
-              products={products}
+              products={effectivePublicProducts}
               pattern={cms.productDisplayPattern}
               onOpenProductModal={(p) => setSelectedProductForModal(p)}
               onOpenLogin={() => triggerLogin()}
@@ -996,7 +1089,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                             loading="lazy"
                           />
                         ) : (
-                          <div className="w-16 h-22 rounded-xl bg-[#0B1528] text-[#C8A258] border border-[#C8A258]/25 flex items-center justify-center shrink-0">
+                          <div className="w-16 h-22 rounded-xl bg-[#3B241B] text-[#C9A06A] border border-[#C9A06A]/25 flex items-center justify-center shrink-0">
                             <FileText className="w-6 h-6" />
                           </div>
                         )}
@@ -1021,9 +1114,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           href={`/api/catalogues/${encodeURIComponent(cat.id)}/file?download=1`}
                           target="_blank"
                           rel="noreferrer"
-                          className="w-full py-2.5 px-4 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] hover:bg-[#16366B] text-[#FAF8F4] text-xs font-semibold flex items-center justify-center gap-2 transition"
+                          className="w-full py-2.5 px-4 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold flex items-center justify-center gap-2 transition"
                         >
-                          <Download className="w-3.5 h-3.5 text-[#C8A258] dark:text-white" />
+                          <Download className="w-3.5 h-3.5 text-[#C9A06A]" />
                           <span>{isHindi ? 'PDF डाउनलोड करें' : 'Download Catalogue PDF'}</span>
                         </a>
                       ) : (
@@ -1114,23 +1207,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </div>
       </section>
 
-      {/* H. RETAILER / SHOPKEEPER ROYAL INVITATION BAND */}
-      <section className="bg-[#0B1528] text-[#FAF8F4] relative overflow-hidden">
+      {/* H. RETAILER / SHOPKEEPER DEEP EMERALD PROMOTIONAL BAND */}
+      <section className="bg-[#3B241B] text-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-          <div className="rounded-2xl border border-[#C8A258]/25 bg-[#101E38]/90 p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="rounded-2xl border border-[#C9A06A]/30 bg-[#1F5947]/90 p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="space-y-3 max-w-2xl">
               <div className="flex items-center gap-3">
-                <span className="w-7 h-px bg-[#C8A258]" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C8A258]">
+                <span className="w-7 h-px bg-[#C9A06A]" />
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C9A06A]">
                   {isHindi ? 'रिटेलर एवं पार्टनर पोर्टल' : 'RETAILER & PARTNER PORTAL'}
                 </span>
               </div>
-              <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FAF8F4] leading-tight">
+              <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-white leading-tight">
                 {isHindi
                   ? 'अपने व्यापार के लिए डिजिटल ऑर्डरिंग शुरू करें'
                   : 'Order Directly Through Your Retailer Account'}
               </h2>
-              <p className="text-sm text-[#B7C4D8] leading-relaxed">
+              <p className="text-sm text-[#E8D5BD] leading-relaxed">
                 {isHindi
                   ? 'लॉगिन कर अपने अधिकृत कैटलॉग, सक्रिय स्कीम्स, ऑर्डर स्टेटस और खाता विवरण को मोबाइल या डेस्कटॉप से आसानी से प्रबंधित करें।'
                   : 'Access your authorized product catalogue, active trade schemes, live order status, and account statements seamlessly across mobile and desktop.'}
@@ -1141,7 +1234,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="button"
                 onClick={() => triggerLogin()}
-                className="min-h-[46px] px-6 py-3 rounded-lg bg-[#0D7A6F] hover:bg-[#129486] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                className="min-h-[46px] px-6 py-3 rounded-lg bg-white hover:bg-[#EEE5DA] text-[#3B241B] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
                 <span>{isHindi ? 'रिटेलर लॉगिन' : 'Retailer Login'}</span>
@@ -1151,9 +1244,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSelfRegister}
-                  className="min-h-[46px] px-6 py-3 rounded-lg bg-white/8 hover:bg-white/14 border border-[#C8A258]/40 text-[#FAF8F4] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                  className="min-h-[46px] px-6 py-3 rounded-lg bg-white/10 hover:bg-white/18 border border-[#C9A06A]/45 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer"
                 >
-                  <Store className="w-4 h-4 text-[#C8A258]" />
+                  <Store className="w-4 h-4 text-[#C9A06A]" />
                   <span>{isHindi ? 'नई दुकान पंजीकृत करें' : 'Register Your Shop'}</span>
                 </button>
               )}
@@ -1161,7 +1254,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="button"
                 onClick={() => scrollToSection('catalogue')}
-                className="min-h-[46px] px-5 py-3 rounded-lg text-[#D8B774] hover:text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-[46px] px-5 py-3 rounded-lg text-[#C9A06A] hover:text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <span>{isHindi ? 'कैटलॉग देखें' : 'Explore Catalogue'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1245,31 +1338,31 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 {activeSchemeTemplates.slice(0, 6).map((st) => (
                   <div
                     key={st.id}
-                    className="p-6 rounded-2xl bg-[#0B1528] text-[#FAF8F4] border border-[#C8A258]/30 flex flex-col justify-between gap-4"
+                    className="p-6 rounded-2xl bg-[#3B241B] text-white border border-[#C9A06A]/30 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.15em]">
-                        <span className="text-[#C8A258]">{st.brandOrCompany}</span>
-                        <span className="text-[#9FB0CC]">{st.templateKey.replace(/_/g, ' ')}</span>
+                        <span className="text-[#C9A06A]">{st.brandOrCompany}</span>
+                        <span className="text-[#E8D5BD]">{st.templateKey.replace(/_/g, ' ')}</span>
                       </div>
-                      <h3 className="font-editorial text-xl font-semibold text-[#FAF8F4]">
+                      <h3 className="font-editorial text-xl font-semibold text-white">
                         {isHindi && st.titleHi ? st.titleHi : st.titleEn}
                       </h3>
                       {st.promoOfferText && (
-                        <p className="text-xs font-bold text-[#D8B774]">{st.promoOfferText}</p>
+                        <p className="text-xs font-bold text-[#C9A06A]">{st.promoOfferText}</p>
                       )}
-                      <p className="text-xs text-[#B7C4D8] leading-relaxed">
+                      <p className="text-xs text-[#E8D5BD] leading-relaxed">
                         {isHindi && st.descriptionHi ? st.descriptionHi : st.descriptionEn}
                       </p>
                     </div>
-                    <div className="pt-3 border-t border-white/12 flex items-center justify-between text-xs">
-                      <span className="font-mono text-[11px] text-[#9FB0CC]">
+                    <div className="pt-3 border-t border-white/15 flex items-center justify-between text-xs">
+                      <span className="font-mono text-[11px] text-[#E8D5BD]">
                         {st.endDate ? `Valid till ${st.endDate}` : isHindi ? 'सक्रिय' : 'Active'}
                       </span>
                       <button
                         type="button"
                         onClick={() => triggerLogin()}
-                        className="font-semibold text-[#D8B774] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                        className="font-semibold text-[#C9A06A] hover:text-white inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>{isHindi ? 'लाभ लें' : 'Claim'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -1640,9 +1733,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       <button
                         type="submit"
                         disabled={enquirySending}
-                        className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] hover:bg-[#16366B] dark:hover:bg-[#129486] text-[#FAF8F4] text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
+                        className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
                       >
-                        <Send className="w-3.5 h-3.5 text-[#C8A258] dark:text-white" />
+                        <Send className="w-3.5 h-3.5 text-[#C9A06A]" />
                         <span>
                           {enquirySending
                             ? isHindi
@@ -1662,9 +1755,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </section>
       )}
 
-      {/* L. STRUCTURED PREMIUM CORPORATE FOOTER */}
+      {/* L. STRUCTURED DEEP EMERALD CORPORATE FOOTER */}
       {isSectionVisible('FOOTER') && (
-        <footer className="bg-[#0B1528] text-[#C7D2E2]">
+        <footer className="bg-[#3B241B] text-[#EEE5DA]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
             {/* Brand Column */}
             <div className="lg:col-span-4 space-y-4">
@@ -1672,30 +1765,30 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <img
                   src={cms.logoUrl || '/icon.svg'}
                   alt="Monika Industries"
-                  className="w-10 h-10 rounded-xl border border-[#C8A258]/40 bg-[#0B1528]"
+                  className="w-10 h-10 rounded-xl border border-[#C9A06A]/40 bg-[#3B241B]"
                 />
                 <div>
-                  <span className="text-sm font-bold tracking-[0.08em] uppercase text-[#FAF8F4] block">
+                  <span className="text-sm font-bold tracking-[0.08em] uppercase text-white block">
                     {companyDisplayName}
                   </span>
-                  <span className="text-[11px] text-[#9FB0CC] block">
+                  <span className="text-[11px] text-[#E8D5BD] block">
                     {companySettings.cityStatePin || 'Sojat City, Rajasthan'}
                   </span>
                 </div>
               </div>
-              <p className="text-xs text-[#9FB0CC] leading-relaxed max-w-sm">
+              <p className="text-xs text-[#E8D5BD] leading-relaxed max-w-sm">
                 {isHindi
                   ? 'प्रमुख FMCG ब्रांड्स का अधिकृत थोक वितरण, पेपर कप उत्पादन एवं आधुनिक रिटेलर ऑर्डरिंग प्लेटफॉर्म।'
                   : 'Authorized multi-brand FMCG distribution, disposable paper cup manufacturing, and digital retailer ordering.'}
               </p>
               {companySettings.gstNumber && (
-                <p className="text-[11px] font-mono text-[#D8B774]">GSTIN: {companySettings.gstNumber}</p>
+                <p className="text-[11px] font-mono text-[#C9A06A]">GSTIN: {companySettings.gstNumber}</p>
               )}
             </div>
 
             {/* Quick Links */}
             <div className="lg:col-span-2 space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C8A258]">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C9A06A]">
                 {isHindi ? 'त्वरित लिंक' : 'Quick Links'}
               </h4>
               <ul className="space-y-2 text-xs">
@@ -1704,7 +1797,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => scrollToSection(item.id)}
-                      className="text-[#B7C4D8] hover:text-white transition cursor-pointer"
+                      className="text-[#E8D5BD] hover:text-white transition cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -1714,7 +1807,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => triggerLogin()}
-                    className="text-[#D8B774] hover:text-white font-semibold transition cursor-pointer"
+                    className="text-[#C9A06A] hover:text-white font-semibold transition cursor-pointer"
                   >
                     {isHindi ? 'पार्टनर लॉगिन' : 'Partner Login'}
                   </button>
@@ -1724,7 +1817,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
             {/* Product Categories */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C8A258]">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C9A06A]">
                 {isHindi ? 'उत्पाद श्रेणियां' : 'Product Categories'}
               </h4>
               <ul className="space-y-2 text-xs">
@@ -1740,7 +1833,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectCategory(cat.id)}
-                        className="text-[#B7C4D8] hover:text-white transition cursor-pointer text-left"
+                        className="text-[#E8D5BD] hover:text-white transition cursor-pointer text-left"
                       >
                         {label}
                       </button>
@@ -1752,24 +1845,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
             {/* Support & Contact */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C8A258]">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C9A06A]">
                 {isHindi ? 'ग्राहक सहायता व संपर्क' : 'Customer Support'}
               </h4>
-              <div className="space-y-2.5 text-xs text-[#B7C4D8]">
+              <div className="space-y-2.5 text-xs text-[#E8D5BD]">
                 {contactIsPublished && (
                   <>
-                    <p className="flex items-center gap-2 font-mono text-[#FAF8F4]">
-                      <Phone className="w-3.5 h-3.5 text-[#C8A258] shrink-0" />
+                    <p className="flex items-center gap-2 font-mono text-white">
+                      <Phone className="w-3.5 h-3.5 text-[#C9A06A] shrink-0" />
                       <span>+91 {primaryPhone}</span>
                     </p>
                     {contactSettings.email && (
                       <p className="flex items-center gap-2 truncate">
-                        <Mail className="w-3.5 h-3.5 text-[#C8A258] shrink-0" />
+                        <Mail className="w-3.5 h-3.5 text-[#C9A06A] shrink-0" />
                         <span className="truncate">{contactSettings.email}</span>
                       </p>
                     )}
                     <p className="flex items-start gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#C8A258] shrink-0 mt-0.5" />
+                      <MapPin className="w-3.5 h-3.5 text-[#C9A06A] shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{resolvedAddress}</span>
                     </p>
                   </>
@@ -1779,8 +1872,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Bottom Legal & Policy Bar */}
-          <div className="border-t border-white/10">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#9FB0CC]">
+          <div className="border-t border-white/15">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#E8D5BD]">
               <span>
                 {cms.footerText || `© ${new Date().getFullYear()} ${companyDisplayName}. All rights reserved.`}
               </span>
@@ -1792,7 +1885,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       key={p.key}
                       type="button"
                       onClick={() => setActivePolicyModal(p)}
-                      className="text-[#C7D2E2] hover:text-[#D8B774] transition cursor-pointer"
+                      className="text-[#EEE5DA] hover:text-[#C9A06A] transition cursor-pointer"
                     >
                       {isHindi ? p.titleHi : p.title}
                     </button>
@@ -1806,26 +1899,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       {/* Policy Document Modal */}
       {activePolicyModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#091120]/75 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3B241B]/70 backdrop-blur-xs p-4"
           onClick={() => setActivePolicyModal(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg bg-[var(--erp-surface)] border border-[var(--erp-border)] rounded-2xl shadow-2xl overflow-hidden text-xs mi-animate-in"
           >
-            <div className="bg-[#0B1528] px-5 py-4 text-[#FAF8F4] flex items-center justify-between border-b border-[#C8A258]/20">
+            <div className="bg-[#3B241B] px-5 py-4 text-white flex items-center justify-between border-b border-[#C9A06A]/25">
               <div>
                 <h3 className="font-editorial text-lg font-semibold">
                   {isHindi ? activePolicyModal.titleHi : activePolicyModal.title}
                 </h3>
-                <p className="text-[11px] text-[#9FB0CC] font-mono">
+                <p className="text-[11px] text-[#E8D5BD] font-mono">
                   Version {activePolicyModal.versionNumber}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActivePolicyModal(null)}
-                className="p-1.5 rounded-lg text-[#9FB0CC] hover:text-white hover:bg-white/10 cursor-pointer"
+                className="p-1.5 rounded-lg text-[#E8D5BD] hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1839,7 +1932,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setActivePolicyModal(null)}
-                className="px-4 py-2 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] text-white font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white font-semibold cursor-pointer"
               >
                 {isHindi ? 'बंद करें' : 'Close'}
               </button>
@@ -1855,6 +1948,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         onClose={() => setSelectedProductForModal(null)}
         onOpenLogin={() => triggerLogin()}
         isHindi={isHindi}
+        allProducts={effectivePublicProducts}
+        onSelectProduct={(prod) => setSelectedProductForModal(prod)}
+        onBackToCompany={(companyName) => {
+          setCatalogueCompany(companyName);
+          document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' });
+        }}
       />
     </div>
   );

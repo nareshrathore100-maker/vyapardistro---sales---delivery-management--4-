@@ -13,6 +13,8 @@ import {
   type DbState,
 } from './db.ts';
 import { isAdminRole } from './rbac.ts';
+import { getUnifiedVillageList, loadVillageVisibilityRules } from './villageVisibilityRoutes.ts';
+import { evaluateProductVillageVisibility, resolveVillageContext } from '../src/utils/villageVisibility.ts';
 import type { StoredUser } from './seedData.ts';
 import type {
   OfflineOrderDraft,
@@ -223,6 +225,11 @@ export function registerOfflineSyncRoutes(app: Express, deps: OfflineSyncDeps): 
       // Re-validate visibility, availability, and server rates
       const conflicts: NonNullable<OfflineOrderDraft['conflictDetails']> = [];
       const computedItems: OrderItem[] = [];
+      const offlineVillageRules = loadVillageVisibilityRules();
+      const offlineVillageCtx = resolveVillageContext(
+        { villageId: retailer.villageId, village: retailer.village },
+        getUnifiedVillageList(state)
+      );
 
       for (const it of itemsIn) {
         const prod = state.products.find((p) => p.id === it.productId);
@@ -241,6 +248,22 @@ export function registerOfflineSyncRoutes(app: Express, deps: OfflineSyncDeps): 
             productName: prod.name,
             issue: 'PRODUCT_HIDDEN',
             message: `${prod.name} is currently hidden from Shopkeeper ordering.`,
+          });
+          continue;
+        }
+        const villageEval = evaluateProductVillageVisibility({
+          product: prod,
+          village: offlineVillageCtx,
+          companies: state.companies,
+          rules: offlineVillageRules,
+          forCustomerOrdering: actor.role === 'RETAILER',
+        });
+        if (!villageEval.visible) {
+          conflicts.push({
+            productId: prod.id,
+            productName: prod.name,
+            issue: 'PRODUCT_HIDDEN',
+            message: villageEval.message,
           });
           continue;
         }

@@ -23,6 +23,10 @@ import { HandwrittenPhotoOrderCapture } from '../common/HandwrittenPhotoOrderCap
 import { PhotoOrderViewerModal } from '../common/PhotoOrderViewerModal';
 import { OrderEditBeforeLockModal, isOrderLockedForCreatorEdit } from '../common/OrderLockUtils';
 import { getProductFlags } from '../../utils/productVisibility';
+import {
+  evaluateProductVillageVisibility,
+  resolveVillageContext,
+} from '../../utils/villageVisibility';
 import { formatDateShort, formatInr, type SalesmanOrderSubTab } from './salesmanNavTypes';
 
 interface SalesmanOrdersHubViewProps {
@@ -53,6 +57,9 @@ export const SalesmanOrdersHubView: React.FC<SalesmanOrdersHubViewProps> = ({
   const {
     currentUser,
     products,
+    companies,
+    villages,
+    villageVisibilityRules,
     orders,
     retailers,
     createOrder,
@@ -92,7 +99,14 @@ export const SalesmanOrdersHubView: React.FC<SalesmanOrdersHubViewProps> = ({
   // Repeat Order state
   const [repeatSourceOrderId, setRepeatSourceOrderId] = useState('');
   const [repeatItems, setRepeatItems] = useState<
-    Array<{ productId: string; productName: string; included: boolean; quantity: number; unitPrice: number }>
+    Array<{
+      productId: string;
+      productName: string;
+      included: boolean;
+      quantity: number;
+      unitPrice: number;
+      blockedReason?: string;
+    }>
   >([]);
 
   // Tracking & Modals
@@ -112,15 +126,73 @@ export const SalesmanOrdersHubView: React.FC<SalesmanOrdersHubViewProps> = ({
     if (preselectedShopId) setSelectedShopId(preselectedShopId);
   }, [preselectedShopId]);
 
-  const activeProducts = useMemo<Product[]>(
-    () => products.filter((p) => !p.isArchived && p.isActive !== false),
-    [products]
-  );
-
   const selectedShop = useMemo(
     () => shops.find((s) => s.id === selectedShopId) || retailers.find((r) => r.id === selectedShopId),
     [shops, retailers, selectedShopId]
   );
+
+  // Strictly resolve visibility context from the SELECTED SHOP'S registered village (never the salesman's own village)
+  const selectedShopVillageCtx = useMemo(
+    () =>
+      selectedShop
+        ? resolveVillageContext(
+            { villageId: selectedShop.villageId, village: selectedShop.village },
+            villages
+          )
+        : null,
+    [selectedShop, villages]
+  );
+
+  const activeProducts = useMemo<Product[]>(
+    () =>
+      products.filter((p) => {
+        if (p.isArchived || p.isActive === false) return false;
+        return evaluateProductVillageVisibility({
+          product: p,
+          village: selectedShopVillageCtx,
+          companies,
+          rules: villageVisibilityRules,
+        }).visible;
+      }),
+    [products, selectedShopVillageCtx, companies, villageVisibilityRules]
+  );
+
+  // Prune cart items if switching to a shop whose village restricts them
+  useEffect(() => {
+    if (!selectedShopVillageCtx) return;
+    setCart((prev) => {
+      const entries = Object.entries(prev);
+      if (entries.length === 0) return prev;
+      const next: Record<string, CartRow> = {};
+      let removedCount = 0;
+      for (const [pid, row] of entries) {
+        const prod = products.find((p) => p.id === pid);
+        const isAllowed =
+          prod &&
+          evaluateProductVillageVisibility({
+            product: prod,
+            village: selectedShopVillageCtx,
+            companies,
+            rules: villageVisibilityRules,
+          }).visible;
+        if (isAllowed) {
+          next[pid] = row;
+        } else {
+          removedCount += 1;
+        }
+      }
+      if (removedCount > 0) {
+        setFeedback({
+          ok: false,
+          text: isHi
+            ? `${selectedShopVillageCtx.villageName} गाँव के दृश्यता नियमों के कारण ${removedCount} प्रतिबंधित आइटम कार्ट से हटा दिए गए।`
+            : `Removed ${removedCount} item(s) from cart that are hidden in ${selectedShopVillageCtx.villageName}.`,
+        });
+        return next;
+      }
+      return prev;
+    });
+  }, [selectedShopVillageCtx, products, companies, villageVisibilityRules, isHi]);
 
   const isOutsideBeat = useMemo(() => {
     if (!selectedShop) return false;
@@ -452,20 +524,32 @@ export const SalesmanOrdersHubView: React.FC<SalesmanOrdersHubViewProps> = ({
       return;
     }
     setRepeatItems(
-      ord.items.map((it) => ({
-        productId: it.productId,
-        productName: it.productName,
-        included: true,
-        quantity: it.quantity,
-        unitPrice: it.rate,
-      }))
+      ord.items.map((it) => {
+        const prod = products.find((p) => p.id === it.productId);
+        const evalRes = prod
+          ? evaluateProductVillageVisibility({
+              product: prod,
+              village: selectedShopVillageCtx,
+              companies,
+              rules: villageVisibilityRules,
+            })
+          : { visible: false, message: 'Product unavailable' };
+        return {
+          productId: it.productId,
+          productName: it.productName,
+          included: evalRes.visible,
+          quantity: it.quantity,
+          unitPrice: it.rate,
+          blockedReason: evalRes.visible ? undefined : evalRes.message,
+        };
+      })
     );
   };
 
   const handleConfirmRepeatOrder = async () => {
     setFeedback(null);
     if (!selectedShop) return;
-    const chosen = repeatItems.filter((i) => i.included && i.quantity > 0);
+    const chosen = repeatItems.filter((i) => i.included && !i.blockedReason && i.quantity > 0);
     if (chosen.length === 0) {
       setFeedback({ ok: false, text: isHi ? 'कम से कम एक आइटम चुनें।' : 'Keep at least one item selected.' });
       return;
@@ -952,22 +1036,30 @@ export const SalesmanOrdersHubView: React.FC<SalesmanOrdersHubViewProps> = ({
                   <label className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1">
                     <input
                       type="checkbox"
-                      checked={it.included}
+                      disabled={Boolean(it.blockedReason)}
+                      checked={it.included && !it.blockedReason}
                       onChange={(e) =>
                         setRepeatItems((prev) =>
                           prev.map((row, i) => (i === idx ? { ...row, included: e.target.checked } : row))
                         )
                       }
-                      className="w-4 h-4 accent-[#1D4ED8]"
+                      className="w-4 h-4 accent-[#1D4ED8] disabled:opacity-40"
                     />
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
-                      {it.productName}
-                    </span>
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate block">
+                        {it.productName}
+                      </span>
+                      {it.blockedReason && (
+                        <span className="text-[11px] text-rose-600 dark:text-rose-400 block">
+                          {it.blockedReason}
+                        </span>
+                      )}
+                    </div>
                   </label>
                   <input
                     type="number"
                     min="1"
-                    disabled={!it.included}
+                    disabled={!it.included || Boolean(it.blockedReason)}
                     value={it.quantity}
                     onChange={(e) =>
                       setRepeatItems((prev) =>

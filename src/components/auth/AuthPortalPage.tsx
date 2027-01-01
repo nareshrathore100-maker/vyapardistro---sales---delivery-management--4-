@@ -427,7 +427,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
       {/* ===================================================================== */}
       {/* LEFT BRAND PANEL — DEEP MIDNIGHT NAVY ROYAL SHOWCASE                  */}
       {/* ===================================================================== */}
-      <aside className="relative bg-[#0B1528] text-[#FAF8F4] lg:w-[45%] xl:w-[46%] lg:min-h-screen lg:sticky lg:top-0 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#C8A258]/20">
+      <aside className="relative bg-[#3B241B] text-[#FFFFFF] lg:w-[45%] xl:w-[46%] lg:min-h-screen lg:sticky lg:top-0 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-[#C9A06A]/20">
         {/* Subtle Architectural Background Image & Navy Vignette */}
         <div className="absolute inset-0 pointer-events-none select-none">
           <img
@@ -435,9 +435,9 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
             alt=""
             className="w-full h-full object-cover opacity-22 mix-blend-luminosity scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0B1528]/95 via-[#0B1528]/88 to-[#16366B]/85" />
-          <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-[#C8A258]/10 blur-3xl" />
-          <div className="absolute top-12 right-0 w-72 h-72 rounded-full bg-[#0D7A6F]/12 blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#3B241B]/95 via-[#3B241B]/88 to-[#5A3828]/85" />
+          <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-[#C9A06A]/10 blur-3xl" />
+          <div className="absolute top-12 right-0 w-72 h-72 rounded-full bg-[#3B241B]/12 blur-3xl" />
         </div>
 
         {/* Mobile Compact Header vs Desktop Full Editorial Composition */}
@@ -449,7 +449,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
               onClick={onBackToWebsite}
               className="flex items-center gap-3.5 text-left group cursor-pointer"
             >
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-[#C8A258]/45 bg-[#0B1528]/90 p-1 flex items-center justify-center shadow-lg shrink-0">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-[#C9A06A]/45 bg-[#3B241B]/90 p-1 flex items-center justify-center shadow-lg shrink-0">
                 <img
                   src="/icon.svg"
                   alt="Monika Industries"
@@ -457,10 +457,10 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                 />
               </div>
               <div className="min-w-0">
-                <div className="font-editorial text-lg sm:text-xl font-semibold tracking-wide text-[#FAF8F4] group-hover:text-[#C8A258] transition">
+                <div className="font-editorial text-lg sm:text-xl font-semibold tracking-wide text-[#FFFFFF] group-hover:text-[#C9A06A] transition">
                   MONIKA INDUSTRIES
                 </div>
-                <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C8A258]">
+                <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C9A06A]">
                   {isHindi ? 'सोजत सिटी · राजस्थान' : 'Sojat City · Rajasthan'}
                 </div>
               </div>
@@ -475,13 +475,13 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
 
           {/* Editorial Headline & Visual Composition */}
           <div className="space-y-5 lg:my-auto py-1 lg:py-6">
-            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#C8A258] font-semibold">
-              <span className="w-6 h-px bg-[#C8A258]" />
+            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#C9A06A] font-semibold">
+              <span className="w-6 h-px bg-[#C9A06A]" />
               <span>{isHindi ? 'अधिकृत व्यापार पोर्टल' : 'Official Trade Portal'}</span>
             </div>
 
             <div className="space-y-2">
-              <h1 className="font-editorial text-xl sm:text-2xl lg:text-[26px] font-semibold leading-snug text-[#FAF8F4]">
+              <h1 className="font-editorial text-xl sm:text-2xl lg:text-[26px] font-semibold leading-snug text-[#FFFFFF]">
                 {isHindi ? 'मोनिका इंडस्ट्रीज पोर्टल' : 'Monika Industries Portal'}
               </h1>
               <p className="text-xs sm:text-sm text-[#C2CFE3] max-w-md leading-relaxed">
@@ -493,7 +493,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
 
             {/* Curated FMCG & Distribution Photography Strip (Desktop / Tablet) */}
             <div className="hidden lg:grid grid-cols-2 gap-3.5 pt-2 max-w-md">
-              <div className="rounded-2xl overflow-hidden border border-[#C8A258]/25 bg-[#101E38]/80 shadow-xl group">
+              <div className="rounded-2xl overflow-hidden border border-[#C9A06A]/25 bg-[#1F5947]/80 shadow-xl group">
                 <div className="aspect-[16/10] overflow-hidden">
                   <img
                     src={ERP_VISUALS.paperCups}
@@ -502,7 +502,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                   />
                 </div>
                 <div className="px-3.5 py-2.5">
-                  <div className="text-[11px] font-semibold text-[#FAF8F4]">
+                  <div className="text-[11px] font-semibold text-[#FFFFFF]">
                     {isHindi ? 'इन-हाउस पेपर कप निर्माण' : 'In-House Paper Cups'}
                   </div>
                   <div className="text-[10px] text-[#9FB0CC]">
@@ -511,7 +511,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl overflow-hidden border border-[#C8A258]/25 bg-[#101E38]/80 shadow-xl group">
+              <div className="rounded-2xl overflow-hidden border border-[#C9A06A]/25 bg-[#1F5947]/80 shadow-xl group">
                 <div className="aspect-[16/10] overflow-hidden">
                   <img
                     src={ERP_VISUALS.edibleOilGhee}
@@ -520,7 +520,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                   />
                 </div>
                 <div className="px-3.5 py-2.5">
-                  <div className="text-[11px] font-semibold text-[#FAF8F4]">
+                  <div className="text-[11px] font-semibold text-[#FFFFFF]">
                     {isHindi ? 'प्रमुख FMCG वितरण' : 'Premier FMCG Supply'}
                   </div>
                   <div className="text-[10px] text-[#9FB0CC]">
@@ -533,7 +533,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
             {/* Subtle Value Pillars (Desktop) */}
             <div className="hidden lg:grid grid-cols-3 gap-3 pt-2 max-w-md border-t border-white/10">
               <div>
-                <div className="text-xs font-semibold text-[#FAF8F4]">
+                <div className="text-xs font-semibold text-[#FFFFFF]">
                   {isHindi ? 'सीधा ऑर्डर' : 'Direct Ordering'}
                 </div>
                 <div className="text-[11px] text-[#9FB0CC] mt-0.5">
@@ -541,7 +541,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#FAF8F4]">
+                <div className="text-xs font-semibold text-[#FFFFFF]">
                   {isHindi ? 'सटीक बिलिंग' : 'Live Ledger'}
                 </div>
                 <div className="text-[11px] text-[#9FB0CC] mt-0.5">
@@ -549,7 +549,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#FAF8F4]">
+                <div className="text-xs font-semibold text-[#FFFFFF]">
                   {isHindi ? 'सुरक्षित लॉगिन' : 'Role-Protected'}
                 </div>
                 <div className="text-[11px] text-[#9FB0CC] mt-0.5">
@@ -562,7 +562,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
           {/* Left Footer (Desktop) */}
           <div className="hidden lg:flex items-center justify-between text-[11px] text-[#8EA2C2] pt-4 border-t border-white/10">
             <span>© {new Date().getFullYear()} Monika Industries</span>
-            <span className="flex items-center gap-1.5 text-[#C8A258]">
+            <span className="flex items-center gap-1.5 text-[#C9A06A]">
               <ShieldCheck className="w-3.5 h-3.5" />
               {isHindi ? 'सुरक्षित एंटरप्राइज पोर्टल' : 'Secured Enterprise Access'}
             </span>
@@ -579,7 +579,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
           <button
             type="button"
             onClick={onBackToWebsite}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--erp-text)] hover:text-[#16366B] dark:hover:text-[#C8A258] transition cursor-pointer min-h-[38px]"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--erp-text)] hover:text-[#5A3828] dark:hover:text-[#C9A06A] transition cursor-pointer min-h-[38px]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{isHindi ? 'वेबसाइट पर वापस जाएं' : 'Back to Website'}</span>
@@ -608,14 +608,14 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
               isRegisterMode ? 'max-w-[680px]' : 'max-w-[460px]'
             }`}
           >
-            <div className="rounded-3xl bg-[var(--erp-surface)] border border-[var(--erp-border)] shadow-xl shadow-[#0B1528]/5 dark:shadow-black/30 p-5 sm:p-8">
+            <div className="rounded-3xl bg-[var(--erp-surface)] border border-[var(--erp-border)] shadow-xl shadow-[#3B241B]/5 dark:shadow-black/30 p-5 sm:p-8">
               {/* ============================================================= */}
               {/* MODE 1 & 2: PASSWORD LOGIN & EMAIL OTP LOGIN                  */}
               {/* ============================================================= */}
               {(mode === 'PASSWORD' || mode === 'EMAIL_OTP') && (
                 <div className="space-y-6 mi-animate-in">
                   <div>
-                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C8A258]">
+                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C9A06A]">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>{isHindi ? 'सदस्य व पार्टनर लॉगिन' : 'Partner & Staff Sign In'}</span>
                     </div>
@@ -636,7 +636,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                       onClick={() => switchMode('PASSWORD')}
                       className={`py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
                         mode === 'PASSWORD'
-                          ? 'bg-[#0B1528] text-[#FAF8F4] shadow-xs'
+                          ? 'bg-[#3B241B] text-[#FFFFFF] shadow-xs'
                           : 'text-[var(--erp-muted)] hover:text-[var(--erp-text)]'
                       }`}
                     >
@@ -648,7 +648,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                       onClick={() => switchMode('EMAIL_OTP')}
                       className={`py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
                         mode === 'EMAIL_OTP'
-                          ? 'bg-[#0B1528] text-[#FAF8F4] shadow-xs'
+                          ? 'bg-[#3B241B] text-[#FFFFFF] shadow-xs'
                           : 'text-[var(--erp-muted)] hover:text-[var(--erp-text)]'
                       }`}
                     >
@@ -695,7 +695,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             placeholder={
                               isHindi ? 'Login ID, ईमेल या 10 अंकों का मोबाइल' : 'Login ID, Email, or Mobile Number'
                             }
-                            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258] transition"
+                            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A] transition"
                             required
                           />
                         </div>
@@ -712,7 +712,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           <button
                             type="button"
                             onClick={() => switchMode('FORGOT')}
-                            className="text-xs font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline cursor-pointer"
                           >
                             {isHindi ? 'पासवर्ड भूल गए?' : 'Forgot Password?'}
                           </button>
@@ -726,7 +726,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258] transition"
+                            className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A] transition"
                             required
                           />
                           <button
@@ -745,7 +745,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           type="checkbox"
                           checked={rememberMe}
                           onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 accent-[#0B1528] rounded cursor-pointer"
+                          className="w-4 h-4 accent-[#3B241B] rounded cursor-pointer"
                         />
                         <span>
                           {isHindi
@@ -757,7 +757,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center justify-center gap-2 shadow-md shadow-[#0B1528]/15 transition cursor-pointer disabled:opacity-60"
+                        className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center justify-center gap-2 shadow-md shadow-[#3B241B]/15 transition cursor-pointer disabled:opacity-60"
                       >
                         <span>
                           {loading
@@ -777,9 +777,9 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                   {mode === 'EMAIL_OTP' && (
                     <div className="space-y-4">
                       {authConfig.loaded && !authConfig.emailOtpEnabled ? (
-                        <div className="rounded-2xl border border-[#C8A258]/35 bg-[#C8A258]/8 p-5 space-y-3">
+                        <div className="rounded-2xl border border-[#C9A06A]/35 bg-[#C9A06A]/8 p-5 space-y-3">
                           <div className="flex items-start gap-3">
-                            <Mail className="w-5 h-5 text-[#C8A258] shrink-0 mt-0.5" />
+                            <Mail className="w-5 h-5 text-[#C9A06A] shrink-0 mt-0.5" />
                             <div className="space-y-1">
                               <h3 className="text-sm font-bold text-[var(--erp-text)]">
                                 {isHindi
@@ -796,7 +796,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           <button
                             type="button"
                             onClick={() => switchMode('PASSWORD')}
-                            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+                            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
                           >
                             <Lock className="w-3.5 h-3.5" />
                             <span>{isHindi ? 'पासवर्ड लॉगिन पर जाएं' : 'Continue with Password Login'}</span>
@@ -820,7 +820,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                                 value={otpEmail}
                                 onChange={(e) => setOtpEmail(e.target.value)}
                                 placeholder="name@monikaindustries.in"
-                                className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                                className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                                 required
                               />
                             </div>
@@ -834,7 +834,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           <button
                             type="submit"
                             disabled={loading || otpCooldown > 0}
-                            className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                            className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                           >
                             <KeyRound className="w-4 h-4" />
                             <span>
@@ -861,7 +861,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                                 setOtpCode('');
                                 setError(null);
                               }}
-                              className="text-[#16366B] dark:text-[#C8A258] font-semibold hover:underline shrink-0 ml-2 cursor-pointer"
+                              className="text-[#5A3828] dark:text-[#C9A06A] font-semibold hover:underline shrink-0 ml-2 cursor-pointer"
                             >
                               {isHindi ? 'बदलें' : 'Change'}
                             </button>
@@ -883,7 +883,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                               value={otpCode}
                               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                               placeholder="• • • • • •"
-                              className="w-full min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-center font-mono text-xl font-bold tracking-[0.45em] focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                              className="w-full min-h-[50px] px-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-center font-mono text-xl font-bold tracking-[0.45em] focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                               required
                             />
                           </div>
@@ -893,7 +893,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                               type="checkbox"
                               checked={rememberMe}
                               onChange={(e) => setRememberMe(e.target.checked)}
-                              className="w-4 h-4 accent-[#0B1528] rounded cursor-pointer"
+                              className="w-4 h-4 accent-[#3B241B] rounded cursor-pointer"
                             />
                             <span>
                               {isHindi ? 'इस डिवाइस पर मुझे लॉगिन रखें' : 'Keep me signed in on this device'}
@@ -903,7 +903,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           <button
                             type="submit"
                             disabled={loading || otpCode.length < 6}
-                            className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#0D7A6F] hover:bg-[#0B665D] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                            className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                           >
                             <CheckCircle2 className="w-4 h-4" />
                             <span>
@@ -925,7 +925,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                               type="button"
                               disabled={otpCooldown > 0 || loading}
                               onClick={() => void handleSendEmailOtp()}
-                              className="font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
+                              className="font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer"
                             >
                               {otpCooldown > 0
                                 ? isHindi
@@ -946,9 +946,9 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                     <button
                       type="button"
                       onClick={() => switchMode('REGISTER')}
-                      className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-[#C8A258]/50 bg-[#C8A258]/8 hover:bg-[#C8A258]/16 text-[var(--erp-text)] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+                      className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-[#C9A06A]/50 bg-[#C9A06A]/8 hover:bg-[#C9A06A]/16 text-[var(--erp-text)] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
                     >
-                      <Store className="w-4 h-4 text-[#C8A258]" />
+                      <Store className="w-4 h-4 text-[#C9A06A]" />
                       <span>
                         {isHindi
                           ? 'नए दुकानदार हैं? अपनी दुकान रजिस्टर करें'
@@ -1033,7 +1033,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                   )}
 
                   {authConfig.loaded && !authConfig.passwordResetEmailEnabled ? (
-                    <div className="rounded-2xl border border-[#C8A258]/35 bg-[#C8A258]/8 p-4 text-xs text-[var(--erp-text)] leading-relaxed space-y-1.5">
+                    <div className="rounded-2xl border border-[#C9A06A]/35 bg-[#C9A06A]/8 p-4 text-xs text-[var(--erp-text)] leading-relaxed space-y-1.5">
                       <p className="font-bold">
                         {isHindi
                           ? 'स्वचालित ईमेल रीसेट सेवा अभी कॉन्फ़िगर नहीं है'
@@ -1063,7 +1063,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             value={forgotEmail}
                             onChange={(e) => setForgotEmail(e.target.value)}
                             placeholder="name@example.com"
-                            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                             required
                           />
                         </div>
@@ -1071,7 +1071,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                       <button
                         type="submit"
                         disabled={loading || forgotCooldown > 0}
-                        className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                        className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                       >
                         <Mail className="w-4 h-4" />
                         <span>
@@ -1087,7 +1087,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                     </form>
                   ) : (
                     <div className="rounded-2xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)]/60 p-5 text-center space-y-3">
-                      <div className="w-11 h-11 rounded-full bg-[#0D7A6F]/15 text-[#0D7A6F] flex items-center justify-center mx-auto">
+                      <div className="w-11 h-11 rounded-full bg-[#3B241B]/15 text-[#3B241B] flex items-center justify-center mx-auto">
                         <Mail className="w-5 h-5" />
                       </div>
                       <h3 className="text-base font-bold text-[var(--erp-text)]">
@@ -1106,7 +1106,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             setInfoMsg(null);
                           }}
                           disabled={forgotCooldown > 0}
-                          className="text-xs font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline disabled:opacity-50 cursor-pointer"
+                          className="text-xs font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline disabled:opacity-50 cursor-pointer"
                         >
                           {forgotCooldown > 0
                             ? `${isHindi ? 'पुनः भेजें' : 'Resend in'} ${forgotCooldown}s`
@@ -1138,7 +1138,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           ? 'ईमेल उपलब्ध नहीं? Admin / Billing Desk से रीसेट अनुरोध करें'
                           : 'Need Desk Assistance? Request Reset from Admin / Biller'}
                       </span>
-                      <span className="text-[#C8A258]">
+                      <span className="text-[#C9A06A]">
                         {showDeskResetHelp || !authConfig.passwordResetEmailEnabled ? '−' : '+'}
                       </span>
                     </button>
@@ -1154,7 +1154,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                               ? 'Login ID, मोबाइल नंबर या पंजीकृत ईमेल'
                               : 'Login ID, 10-digit Mobile, or Registered Email'
                           }
-                          className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-sm text-[var(--erp-text)] focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                          className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-sm text-[var(--erp-text)] focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                         />
                         <input
                           type="text"
@@ -1163,12 +1163,12 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                           placeholder={
                             isHindi ? 'वैकल्पिक टिप्पणी (जैसे पासवर्ड भूल गए)' : 'Optional note (e.g. Forgot portal password)'
                           }
-                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-xs text-[var(--erp-text)] focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                          className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-xs text-[var(--erp-text)] focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                         />
                         <button
                           type="submit"
                           disabled={loading}
-                          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[#16366B]/40 dark:border-[#C8A258]/40 text-[#16366B] dark:text-[#C8A258] hover:bg-[#16366B]/8 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+                          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl border border-[#5A3828]/40 dark:border-[#C9A06A]/40 text-[#5A3828] dark:text-[#C9A06A] hover:bg-[#5A3828]/8 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
                         >
                           {isHindi
                             ? 'Admin / Billing Desk को अनुरोध भेजें'
@@ -1187,7 +1187,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                 <div className="space-y-5 mi-animate-in">
                   {tokenState === 'CHECKING' && (
                     <div className="py-10 text-center space-y-3">
-                      <RefreshCw className="w-7 h-7 text-[#C8A258] animate-spin mx-auto" />
+                      <RefreshCw className="w-7 h-7 text-[#C9A06A] animate-spin mx-auto" />
                       <p className="text-sm font-semibold text-[var(--erp-text)]">
                         {isHindi ? 'सुरक्षित रीसेट लिंक की जांच हो रही है...' : 'Verifying secure reset link...'}
                       </p>
@@ -1212,7 +1212,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             onResetTokenConsumed?.();
                             switchMode('FORGOT');
                           }}
-                          className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-xs font-semibold cursor-pointer"
+                          className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-xs font-semibold cursor-pointer"
                         >
                           {isHindi ? 'नया रीसेट लिंक मांगें' : 'Request New Reset Link'}
                         </button>
@@ -1248,7 +1248,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                       <button
                         type="button"
                         onClick={() => switchMode('PASSWORD')}
-                        className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <span>{isHindi ? 'लॉगिन पेज पर लौटें' : 'Return to Login'}</span>
                         <ArrowRight className="w-4 h-4" />
@@ -1259,7 +1259,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                   {tokenState === 'VALID' && (
                     <form onSubmit={handleConfirmResetPassword} className="space-y-4">
                       <div>
-                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0D7A6F]">
+                        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#3B241B]">
                           <Sparkles className="w-3.5 h-3.5" />
                           <span>{isHindi ? 'सत्यापित सुरक्षित लिंक' : 'Verified Recovery Link'}</span>
                         </div>
@@ -1292,7 +1292,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                            className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                             required
                           />
                           <button
@@ -1341,7 +1341,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                             value={confirmNewPassword}
                             onChange={(e) => setConfirmNewPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                            className="w-full min-h-[46px] pl-10 pr-12 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-bg)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                             required
                           />
                           <button
@@ -1358,7 +1358,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#0D7A6F] hover:bg-[#0B665D] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                        className="w-full min-h-[48px] py-3 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>
@@ -1407,14 +1407,14 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
       {/* ===================================================================== */}
       {supportOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#091120]/70 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#113A2E]/70 backdrop-blur-xs p-4"
           onClick={() => setSupportOpen(false)}
         >
           <div
             className="w-full max-w-md rounded-2xl bg-[var(--erp-surface)] border border-[var(--erp-border)] shadow-2xl overflow-hidden mi-animate-in"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-[#0B1528] text-[#FAF8F4] px-5 py-4 flex items-center justify-between border-b border-[#C8A258]/25">
+            <div className="bg-[#3B241B] text-[#FFFFFF] px-5 py-4 flex items-center justify-between border-b border-[#C9A06A]/25">
               <div>
                 <h3 className="font-editorial text-lg font-semibold">
                   {isHindi ? 'मोनिका इंडस्ट्रीज सहायता डेस्क' : 'Monika Industries Support'}
@@ -1442,9 +1442,9 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                     void openSafePhoneDialer(supportPhone);
                   }
                 }}
-                className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--erp-border)] hover:border-[#C8A258] bg-[var(--erp-surface-2)]/50 transition"
+                className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--erp-border)] hover:border-[#C9A06A] bg-[var(--erp-surface-2)]/50 transition"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#0B1528] text-[#C8A258] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#3B241B] text-[#C9A06A] flex items-center justify-center shrink-0">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div>
@@ -1459,9 +1459,9 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
                 href={`https://wa.me/91${supportWhatsapp.slice(-10)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--erp-border)] hover:border-[#0D7A6F] bg-[var(--erp-surface-2)]/50 transition"
+                className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--erp-border)] hover:border-[#3B241B] bg-[var(--erp-surface-2)]/50 transition"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#0D7A6F] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#3B241B] text-white flex items-center justify-center shrink-0">
                   <MessageCircle className="w-4 h-4" />
                 </div>
                 <div>
@@ -1472,9 +1472,9 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
 
               <a
                 href={`mailto:${supportEmail}`}
-                className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--erp-border)] hover:border-[#16366B] bg-[var(--erp-surface-2)]/50 transition"
+                className="flex items-center gap-3 p-3.5 rounded-xl border border-[var(--erp-border)] hover:border-[#5A3828] bg-[var(--erp-surface-2)]/50 transition"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#16366B] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#5A3828] text-white flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1484,7 +1484,7 @@ export const AuthPortalPage: React.FC<AuthPortalPageProps> = ({
               </a>
 
               <div className="flex items-start gap-2.5 pt-2 text-xs text-[var(--erp-muted)]">
-                <MapPin className="w-4 h-4 text-[#C8A258] shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#C9A06A] shrink-0 mt-0.5" />
                 <span>{supportAddress}</span>
               </div>
             </div>

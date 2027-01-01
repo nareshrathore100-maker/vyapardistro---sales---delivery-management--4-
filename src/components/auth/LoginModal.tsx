@@ -223,13 +223,13 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#091120]/75 p-4 backdrop-blur-xs">
       <div className="w-full max-w-md rounded-2xl bg-[var(--erp-surface)] text-[var(--erp-text)] shadow-2xl border border-[var(--erp-border)] overflow-hidden mi-animate-in">
-        <div className="bg-[#0B1528] p-5 text-[#FAF8F4] relative border-b border-[#C8A258]/20">
+        <div className="bg-[#291810] p-5 text-[#FAF8F4] relative border-b border-[#C8A258]/20">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src="/icon.svg"
                 alt="Monika Industries Logo"
-                className="w-10 h-10 rounded-xl border border-[#C8A258]/40 bg-[#0B1528] shrink-0"
+                className="w-10 h-10 rounded-xl border border-[#C8A258]/40 bg-[#291810] shrink-0"
               />
               <div className="min-w-0">
                 <h2 className="font-editorial text-lg font-semibold text-[#FAF8F4] leading-tight">

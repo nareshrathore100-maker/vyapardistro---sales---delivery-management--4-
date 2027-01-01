@@ -89,10 +89,22 @@ import {
   releasePackingLock,
   closeOrderChatThreadsOnDelivery,
   listStockAdjustments,
+  getEffectiveKycDocRequirements,
+  computeShopKycVerificationStatus,
+  suggestUniqueUsername,
+  upsertShopVisitRow,
+  listShopVisitRowsForRetailer,
   type DbState,
 } from './server/db.ts';
 import { registerDeliveryReportsRoutes } from './server/deliveryReportsRoutes.ts';
 import { registerBillerWorkflowRoutes } from './server/billerWorkflowRoutes.ts';
+import {
+  registerVillageVisibilityRoutes,
+  validateOrderItemsAgainstVillageVisibility,
+  loadVillageVisibilityRules,
+  getUnifiedVillageList,
+} from './server/villageVisibilityRoutes.ts';
+import { evaluateProductVillageVisibility, resolveVillageContext } from './src/utils/villageVisibility.ts';
 import { registerBillerOrderMonitoringRoutes } from './server/billerOrderMonitoringRoutes.ts';
 import { registerBillerPhase2Routes, insertRateChangeHistoryRow } from './server/billerPhase2Routes.ts';
 import {
@@ -574,6 +586,7 @@ const BILLER_PERM_LABELS: Record<BillerPermissionKey, string> = {
   addProduct: 'Add New Products in Product Master',
   editProduct: 'Edit Product Details in Product Master',
   toggleProductVisibility: 'Hide / Show Products (Role Visibility)',
+  manageVillageVisibility: 'Manage Product & Area Village Visibility',
   markOutOfStock: 'Mark Product Available / Out of Stock',
   manageCompanies: 'Create / Edit Companies & Brands',
   adjustStock: 'Manual Stock Add / Less Adjustment',
@@ -600,6 +613,14 @@ const BILLER_PERM_LABELS: Record<BillerPermissionKey, string> = {
   manageDocExpiry: 'Manage Document Expiry & Re-KYC Alerts',
   unlockLockedAccounts: 'Unlock Locked Shopkeeper Accounts (24h Lock Reset)',
   changeUserIds: 'Change Permitted Shopkeeper User IDs (With Password Verification)',
+  editBasicShopDetails: 'Edit Basic Shop Details (Shop Name, Owner, Mobile, Email, Category)',
+  editShopAddress: 'Edit Shop Address, Village & PIN Code',
+  editShopGstDetails: 'Edit Shop GST, PAN, Aadhaar & Tax Details',
+  editShopCreditLimit: 'Edit Shop Credit Limit & Payment Terms',
+  uploadReplaceKycDocs: 'Upload or Replace Shop KYC Documents',
+  verifyKycDocs: 'Verify, Approve or Reject Shop KYC Documents',
+  changeDefaultSalesman: 'Change Shop Optional Default Salesman',
+  changeDefaultBeat: 'Change Shop Optional Default Beat & Route',
 };
 
 function getEffectiveBillerPerms(user: StoredUser): BillerWorkPermissionProfile {
@@ -1576,10 +1597,12 @@ async function startServer() {
     res.json({ ok: true, service: 'Monika Industries ERP', time: new Date().toISOString() });
   });
 
-  // Public Catalog (strictly no sensitive rates, no stock, no passwords)
-  app.get('/api/public/catalog', (_req, res) => {
+  // Public Catalog (strictly no sensitive rates, no stock, no passwords; supports optional village context)
+  app.get('/api/public/catalog', (req, res) => {
     const state = loadState();
-    res.json(buildPublicCatalog(state));
+    const villageId = typeof req.query.villageId === 'string' ? req.query.villageId.trim() : undefined;
+    const village = typeof req.query.village === 'string' ? req.query.village.trim() : undefined;
+    res.json(buildPublicCatalog(state, villageId || village ? { villageId, village } : undefined));
   });
 
   // Public Active Village Master list (strictly sanitized — zero Beat/Salesman/Area exposure)
@@ -1637,10 +1660,32 @@ async function startServer() {
     res.status(201).json({ success: true, enquiry: enq });
   });
 
-  // Public Self Registration for New Shopkeeper (Always PENDING_APPROVAL, Compulsory Village Master + Encrypted KYC)
+  // Public KYC Document Requirements (Admin-configurable, defaults all to OPTIONAL_REGISTRATION)
+  app.get('/api/public/kyc-requirements', (_req, res) => {
+    const requirements = getEffectiveKycDocRequirements();
+    const requiredCount = requirements.filter((r) => r.requiredAtRegistration).length;
+    const optionalCount = requirements.filter((r) => r.mode === 'OPTIONAL_REGISTRATION').length;
+    res.json({
+      requirements,
+      requiredCount,
+      optionalCount,
+      rekycOnlyCount: requirements.filter((r) => r.mode === 'REKYC_ONLY').length,
+    });
+  });
+
+  // Public Unique Username Suggestion
+  app.get('/api/public/suggest-username', (req, res) => {
+    const shopName = String(req.query?.shopName || '').trim();
+    const phone = String(req.query?.phone || '').replace(/\D/g, '').slice(-10);
+    const state = loadState();
+    const suggestedUsername = suggestUniqueUsername(shopName || 'shop', phone || '1001', state);
+    res.json({ suggestedUsername });
+  });
+
+  // Public Self Registration for New Shopkeeper (Always PENDING_APPROVAL, Compulsory Village Master + Optional/Configurable KYC)
   app.post('/api/public/register-shopkeeper', (req, res) => {
     const ipKey = String(req.ip || 'unknown');
-    const regLimit = checkAuthRateLimit('public_register', ipKey, 10, 30 * 60 * 1000);
+    const regLimit = checkAuthRateLimit('public_register', ipKey, 25, 30 * 60 * 1000);
     if (!regLimit.allowed) {
       res.status(429).json({
         error: `Too many registration requests. Please try again in ${Math.ceil(regLimit.retryAfterSeconds / 60)} minute(s).`,
@@ -1658,8 +1703,8 @@ async function startServer() {
       res.status(400).json({ error: 'Shop Name, Shopkeeper Name, 10-digit Mobile, and Full Address are required.' });
       return;
     }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      res.status(400).json({ error: 'मान्य Email Address दर्ज करना अनिवार्य है (Welcome Email व Account Recovery के लिए)।' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'मान्य Email Address दर्ज करें (e.g. shop@example.com)।' });
       return;
     }
     if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
@@ -1668,14 +1713,17 @@ async function startServer() {
     }
 
     const state = loadState();
-    const requestedUserId = body.username ? String(body.username).trim() : '';
-    if (requestedUserId) {
-      const uidCheck = checkUserIdAvailability(requestedUserId, undefined, state);
+    const requestedUserIdRaw = String(body.requestedUsername || body.username || '').trim();
+    let requestedUsernameNormalized: string | undefined;
+    if (requestedUserIdRaw) {
+      const uidCheck = checkUserIdAvailability(requestedUserIdRaw, undefined, state);
       if (!uidCheck.available) {
         res.status(409).json({ error: uidCheck.error || DUPLICATE_USER_ID_MESSAGE });
         return;
       }
+      requestedUsernameNormalized = uidCheck.normalized;
     }
+    const suggestedUsername = requestedUsernameNormalized || suggestUniqueUsername(String(body.shopName), phone, state);
     let pendingPasswordHash: string | undefined;
     if (rawPassword) {
       const policyErr = validatePasswordAgainstPolicy(rawPassword, state.securityPolicy);
@@ -1783,6 +1831,19 @@ async function startServer() {
       }
     }
 
+    // Validate only documents currently configured as REQUIRED_REGISTRATION by Admin
+    const kycPolicy = getEffectiveKycDocRequirements();
+    const requiredDocTypes = kycPolicy.filter((p) => p.requiredAtRegistration);
+    const uploadedDocTypeSet = new Set(parsedDocs.map((d) => d.docType));
+    const missingRequiredDocs = requiredDocTypes.filter((r) => !uploadedDocTypeSet.has(r.docType));
+    if (missingRequiredDocs.length > 0) {
+      res.status(400).json({
+        error: `Required KYC document(s) missing: ${missingRequiredDocs.map((m) => m.label).join(', ')}`,
+        missingRequiredDocs: missingRequiredDocs.map((m) => m.docType),
+      });
+      return;
+    }
+
     const now = new Date().toISOString();
     const nextNum = state.retailers.length + 1;
     const retailerId = `ret-${Date.now()}`;
@@ -1796,12 +1857,7 @@ async function startServer() {
       })
     );
 
-    const hasAllCoreKyc =
-      savedDocSummaries.some((d) => d.docType === 'SHOP_PHOTO') &&
-      savedDocSummaries.some((d) => d.docType === 'OWNER_PHOTO') &&
-      savedDocSummaries.some((d) => d.docType === 'AADHAAR_FRONT') &&
-      savedDocSummaries.some((d) => d.docType === 'AADHAAR_BACK') &&
-      savedDocSummaries.some((d) => d.docType === 'PAN_CARD');
+    const kycVerificationStatus = savedDocSummaries.length > 0 ? 'PENDING_VERIFICATION' : 'NOT_SUBMITTED';
 
     const newRet: Retailer = {
       id: retailerId,
@@ -1831,7 +1887,9 @@ async function startServer() {
       pincode,
       remarks: body.remarks ? String(body.remarks).trim() : undefined,
       beatId: '',
+      defaultRoute: undefined,
       assignedSalesmanId: undefined,
+      requestedUsername: requestedUsernameNormalized,
       category: body.category || 'RETAILER',
       creditLimit: 0,
       requestedCreditLimit: Number(body.requestedCreditLimit || body.creditLimit || 25000),
@@ -1841,7 +1899,8 @@ async function startServer() {
       lng: Number(body.lng || 77.209),
       photoUrl: photoUrlRaw,
       kycDocs: body.kycDocs,
-      kycStatus: hasAllCoreKyc ? 'PENDING_KYC' : 'NEW_REGISTRATION',
+      kycStatus: savedDocSummaries.length > 0 ? 'PENDING_KYC' : 'NEW_REGISTRATION',
+      kycVerificationStatus,
       kycConsentGiven: kycConsentGiven,
       kycConsentAt: kycConsentGiven ? now : undefined,
       kycDocuments: savedDocSummaries.length > 0 ? savedDocSummaries : listKycDocSummariesForRetailer(retailerId),
@@ -1852,7 +1911,10 @@ async function startServer() {
           actorId: 'public-self',
           actorName: String(body.ownerName).trim(),
           actorRole: 'PUBLIC',
-          remarks: `Submitted ${savedDocSummaries.length} encrypted KYC document(s) via Registration Form`,
+          remarks:
+            savedDocSummaries.length > 0
+              ? `Submitted ${savedDocSummaries.length} optional/encrypted KYC document(s) via Registration Form`
+              : 'Registered without optional KYC documents (KYC status: Not Submitted)',
           timestamp: now,
         },
       ],
@@ -1868,7 +1930,7 @@ async function startServer() {
           action: 'SUBMITTED',
           villageId: villageRec.id,
           villageName: villageRec.name,
-          note: `Submitted via Shopkeeper Registration Form (Village Master + ${savedDocSummaries.length} Encrypted KYC Docs)`,
+          note: `Submitted via Shopkeeper Registration Form (Village: ${villageRec.name} · KYC Docs: ${savedDocSummaries.length}${requestedUsernameNormalized ? ` · Preferred Username: ${requestedUsernameNormalized}` : ''})`,
           actorId: 'public-self',
           actorName: String(body.ownerName).trim(),
           actorRole: 'RETAILER',
@@ -1921,9 +1983,14 @@ async function startServer() {
       success: true,
       retailerId: newRet.id,
       retailerCode: newRet.retailerCode,
+      username: requestedUsernameNormalized,
+      requestedUsername: requestedUsernameNormalized,
+      suggestedUsername,
       status: 'PENDING_APPROVAL',
       kycStatus: newRet.kycStatus,
+      kycVerificationStatus: newRet.kycVerificationStatus,
       kycDocsUploaded: savedDocSummaries.length,
+      requiredMissingCount: 0,
     });
   });
 
@@ -3393,19 +3460,20 @@ async function startServer() {
       });
     }
 
-    const finalBeat = assignedBeatId !== undefined ? String(assignedBeatId) : ret.beatId || '';
+    const finalBeat = assignedBeatId !== undefined ? String(assignedBeatId).trim() : ret.beatId || '';
     const finalCredit =
       isAdminRole(user.role)
         ? Number(approvedCreditLimit ?? ret.requestedCreditLimit ?? ret.creditLimit ?? 50000)
         : Number(ret.creditLimit || 30000);
-    const generatedLoginId = (loginId || `ret_${ret.phone.slice(-6)}`).trim().toLowerCase();
+    const rawLoginInput = String(loginId || ret.requestedUsername || ret.loginId || '').trim();
+    const generatedLoginId = rawLoginInput
+      ? normalizeUserId(rawLoginInput)
+      : suggestUniqueUsername(ret.shopName, ret.phone, state);
 
-    if (
-      state.users.some(
-        (u) => u.username?.toLowerCase() === generatedLoginId && u.retailerId !== ret.id
-      )
-    ) {
-      res.status(409).json({ error: 'Login ID already in use. Choose another Login ID.' });
+    const existingRetUser = state.users.find((u) => u.retailerId === ret.id || u.phone === ret.phone);
+    const uidAvail = checkUserIdAvailability(generatedLoginId, existingRetUser?.id, state);
+    if (!uidAvail.available && loginId) {
+      res.status(409).json({ error: uidAvail.error || DUPLICATE_USER_ID_MESSAGE });
       return;
     }
 
@@ -3415,13 +3483,22 @@ async function startServer() {
     const useSelfRegisteredPassword = Boolean(ret.pendingPasswordHash && !explicitTempPass);
     const plainPass = String(explicitTempPass || `Mi@${crypto.randomBytes(3).toString('hex')}9`);
     const resolvedPasswordHash = useSelfRegisteredPassword ? ret.pendingPasswordHash! : hashPassword(plainPass);
+    const currentEncDocs = listKycDocSummariesForRetailer(ret.id);
+    const resolvedKycVerificationStatus = computeShopKycVerificationStatus(ret, currentEncDocs);
+
     ret.status = 'APPROVED';
-    ret.kycStatus = 'APPROVED';
+    ret.kycStatus = resolvedKycVerificationStatus === 'NOT_SUBMITTED' ? 'APPROVED' : 'APPROVED';
+    ret.kycVerificationStatus = resolvedKycVerificationStatus;
     ret.applicationStatus = 'APPROVED';
     if (reviewNote) ret.reviewNote = String(reviewNote).trim();
     ret.beatId = finalBeat;
+    if (req.body?.defaultRoute !== undefined) {
+      ret.defaultRoute = String(req.body.defaultRoute || '').trim() || undefined;
+    }
     ret.creditLimit = finalCredit;
-    if (assignedSalesmanId) ret.assignedSalesmanId = assignedSalesmanId;
+    if (assignedSalesmanId !== undefined) {
+      ret.assignedSalesmanId = String(assignedSalesmanId).trim() || undefined;
+    }
     ret.loginId = generatedLoginId;
     ret.mustChangePassword = !useSelfRegisteredPassword;
     ret.pendingPasswordHash = undefined;
@@ -3431,21 +3508,22 @@ async function startServer() {
       action: 'APPROVED',
       villageId: ret.villageId,
       villageName: ret.village,
-      note: reviewNote ? String(reviewNote).trim() : `Approved with Credit Limit ₹${finalCredit.toLocaleString()} (Village verified: ${ret.village})`,
+      note: reviewNote ? String(reviewNote).trim() : `Approved with Credit Limit ₹${finalCredit.toLocaleString()} (Village verified: ${ret.village} · KYC: ${resolvedKycVerificationStatus})`,
       actorId: user.id,
       actorName: user.name,
       actorRole: user.role,
       timestamp: now,
     });
 
-    let retUser = state.users.find(
-      (u) => u.retailerId === ret.id || u.phone === ret.phone
-    );
+    let retUser = existingRetUser;
     const assignedUserId = retUser ? retUser.id : `u-ret-${Date.now()}`;
     let claimedLoginId = normalizeUserId(generatedLoginId);
     let atomicClaim = claimUniqueUserIdAtomic(assignedUserId, claimedLoginId);
     if (!atomicClaim.ok) {
-      // Auto-resolve collision deterministically for generated retailer codes while preserving uniqueness
+      if (loginId) {
+        res.status(409).json({ error: DUPLICATE_USER_ID_MESSAGE });
+        return;
+      }
       for (let suffix = 2; suffix <= 99; suffix++) {
         const candidate = `${claimedLoginId}-${suffix}`;
         const retry = claimUniqueUserIdAtomic(assignedUserId, candidate);
@@ -3534,9 +3612,11 @@ async function startServer() {
     saveState(state);
 
     res.json({
+      username: claimedLoginId,
+      kycVerificationStatus: resolvedKycVerificationStatus,
       credentials: {
         phone: ret.phone,
-        username: generatedLoginId,
+        username: claimedLoginId,
         password: useSelfRegisteredPassword ? '(Chosen by Shopkeeper at Registration)' : plainPass,
         shopName: ret.shopName,
         ownerName: ret.ownerName,
@@ -4908,6 +4988,26 @@ async function startServer() {
     } else if (rawItems.length === 0) {
       res.status(400).json({ error: 'Order must contain at least one product.' });
       return;
+    }
+
+    // Strict Backend Company & Product Village-Wise Visibility Enforcement (4-level hierarchy)
+    if (orderMode === 'MANUAL' && rawItems.length > 0) {
+      const villageVisCheck = validateOrderItemsAgainstVillageVisibility({
+        state,
+        retailer,
+        productIds: rawItems.map((ri: { productId?: string }) => String(ri?.productId || '')),
+        actorRole: user.role,
+        adminOverride: Boolean(body.overrideVillageVisibility),
+      });
+      if (!villageVisCheck.ok) {
+        res.status(403).json({
+          error: villageVisCheck.error || 'One or more products are hidden in this shopkeeper’s village.',
+          villageVisibilityBlocked: true,
+          villageName: villageVisCheck.villageName,
+          blockedItems: villageVisCheck.blockedItems,
+        });
+        return;
+      }
     }
 
     const computedItems: OrderItem[] = [];
@@ -12105,21 +12205,33 @@ async function startServer() {
     const visitType: ShopVisitEntry['visitType'] =
       b.visitType === 'OUTSIDE_BEAT' || !isBeatAssigned ? 'OUTSIDE_BEAT' : 'BEAT';
 
+    const resolvedBeatId = String(b.beatId || b.actualBeatId || retailer.beatId || '').trim();
+    const resolvedBeatObj = resolvedBeatId ? state.beats.find((bt) => bt.id === resolvedBeatId) : undefined;
+    const actualBeatName = String(b.actualBeatName || resolvedBeatObj?.name || '').trim() || undefined;
+    const actualRouteName = String(b.actualRouteName || b.routeName || retailer.defaultRoute || '').trim() || undefined;
+    const relatedOrder = b.orderId ? state.orders.find((o) => o.id === b.orderId) : undefined;
+    const createdAtIso = new Date().toISOString();
+
     const visit: ShopVisitEntry = {
-      id: `vis-${Date.now()}`,
+      id: `vis-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
       retailerId: retailer.id,
       retailerName: retailer.shopName,
       village: retailer.village,
-      beatId: retailer.beatId || '',
+      beatId: resolvedBeatId,
+      actualBeatName,
+      actualRouteName,
       salesmanId: user.id,
       salesmanName: user.name,
-      visitDate: String(b.visitDate || new Date().toISOString().slice(0, 10)),
+      visitDate: String(b.visitDate || createdAtIso.slice(0, 10)),
       startTime,
       endTime,
       durationMinutes,
       result,
+      visitPurpose: String(b.visitPurpose || b.purpose || 'Regular Sales & Collection Visit').trim(),
+      visitStatus: (b.visitStatus === 'STARTED' || b.visitStatus === 'CANCELLED' ? b.visitStatus : 'COMPLETED'),
       reason: b.reason,
       notes: b.notes,
+      remarks: String(b.remarks || b.notes || b.reason || '').trim() || undefined,
       shopkeeperFeedback: b.shopkeeperFeedback,
       nextFollowUpDate: b.nextFollowUpDate,
       nextFollowUpTime: b.nextFollowUpTime,
@@ -12129,11 +12241,17 @@ async function startServer() {
       gpsVerified,
       visitType,
       orderId: b.orderId,
+      orderNumber: relatedOrder?.orderNumber || b.orderNumber,
+      orderReference: b.orderReference || relatedOrder?.orderNumber || b.orderId,
       paymentId: b.paymentId,
+      paymentRecordedAmount: b.paymentRecordedAmount !== undefined ? Number(b.paymentRecordedAmount) : undefined,
       isProductive,
+      createdAt: createdAtIso,
     };
 
+    // IMPORTANT: Never overwrite retailer.assignedSalesmanId or retailer.beatId on visit!
     state.shopVisits.unshift(visit);
+    upsertShopVisitRow(visit);
     retailer.lastVisitDate = visit.visitDate;
 
     // Auto-create Nil Visit entry if non-order visit
@@ -12216,6 +12334,85 @@ async function startServer() {
     pushAudit(state, user, 'VISIT_LOG', `Visit: ${retailer.shopName}`, `${result}${b.reason ? ` (${b.reason})` : ''}`);
     saveState(state);
     res.status(201).json({ visit, bootstrap: buildBootstrapForUser(state, user) });
+  });
+
+  // Dynamic Visit Start (records actual visiting salesman without altering shop's optional default salesman/beat)
+  app.post('/api/visits/start', requireAuth, requireMenuAccess({ SALESMAN: 'SM_VISITS', ADMIN: 'AD_EMPLOYEES' }, undefined, 'ADD'), (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const state = loadState();
+    const b = req.body || {};
+    const retailer = state.retailers.find((r) => r.id === b.retailerId);
+    if (!retailer) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const resolvedBeatId = String(b.beatId || b.actualBeatId || retailer.beatId || '').trim();
+    const resolvedBeatObj = resolvedBeatId ? state.beats.find((bt) => bt.id === resolvedBeatId) : undefined;
+    const visit: ShopVisitEntry = {
+      id: `vis-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      retailerId: retailer.id,
+      retailerName: retailer.shopName,
+      village: retailer.village,
+      beatId: resolvedBeatId,
+      actualBeatName: String(b.actualBeatName || resolvedBeatObj?.name || '').trim() || undefined,
+      actualRouteName: String(b.actualRouteName || b.routeName || retailer.defaultRoute || '').trim() || undefined,
+      salesmanId: user.id,
+      salesmanName: user.name,
+      visitDate: String(b.visitDate || nowIso.slice(0, 10)),
+      startTime: nowIso,
+      endTime: '',
+      durationMinutes: 0,
+      result: 'OTHER',
+      visitPurpose: String(b.visitPurpose || b.purpose || 'Regular Shop Visit').trim(),
+      visitStatus: 'STARTED',
+      notes: b.notes ? String(b.notes).trim() : undefined,
+      remarks: b.remarks ? String(b.remarks).trim() : undefined,
+      gpsLocation: b.gpsLocation,
+      gpsVerified: Boolean(b.gpsLocation?.lat && b.gpsLocation?.lng),
+      visitType: b.visitType === 'OUTSIDE_BEAT' ? 'OUTSIDE_BEAT' : 'BEAT',
+      isProductive: false,
+      createdAt: nowIso,
+    };
+    state.shopVisits.unshift(visit);
+    upsertShopVisitRow(visit);
+    saveState(state);
+    res.status(201).json({ success: true, visit });
+  });
+
+  // Dynamic Visit Complete (finalizes started visit without mutating salesmanId or shop master defaults)
+  app.post('/api/visits/:visitId/complete', requireAuth, requireMenuAccess({ SALESMAN: 'SM_VISITS', ADMIN: 'AD_EMPLOYEES' }, undefined, 'ADD'), (req: AuthedRequest, res) => {
+    const user = req.authUser!;
+    const state = loadState();
+    const visit = state.shopVisits.find((v) => v.id === req.params.visitId);
+    if (!visit) {
+      res.status(404).json({ error: 'Visit record not found.' });
+      return;
+    }
+    if (user.role === 'SALESMAN' && visit.salesmanId !== user.id) {
+      res.status(403).json({ error: 'You can only complete your own started visit.' });
+      return;
+    }
+    const b = req.body || {};
+    const endTime = new Date().toISOString();
+    const durationMinutes = Math.max(1, Math.round((Date.parse(endTime) - Date.parse(visit.startTime)) / 60000) || 1);
+    visit.endTime = endTime;
+    visit.durationMinutes = durationMinutes;
+    visit.visitStatus = 'COMPLETED';
+    if (b.result) visit.result = b.result as VisitResultType;
+    if (b.orderId) visit.orderId = String(b.orderId);
+    if (b.orderNumber) visit.orderNumber = String(b.orderNumber);
+    if (b.orderReference) visit.orderReference = String(b.orderReference);
+    if (b.remarks !== undefined) visit.remarks = String(b.remarks).trim();
+    if (b.notes !== undefined) visit.notes = String(b.notes).trim();
+    if (b.reason !== undefined) visit.reason = String(b.reason).trim();
+    visit.isProductive =
+      visit.result === 'ORDER_RECEIVED' || visit.result === 'PAYMENT_COLLECTED' || visit.result === 'ORDER_AND_PAYMENT';
+    upsertShopVisitRow(visit);
+    const retailer = state.retailers.find((r) => r.id === visit.retailerId);
+    if (retailer) retailer.lastVisitDate = visit.visitDate;
+    saveState(state);
+    res.json({ success: true, visit, bootstrap: buildBootstrapForUser(state, user) });
   });
 
   app.post('/api/followups', requireAuth, (req: AuthedRequest, res) => {
@@ -15277,8 +15474,42 @@ async function startServer() {
     const isAdmin = isAdminRole(role);
     const boot = buildBootstrapForUser(state, actor);
 
-    // Search permitted products (already sanitized per role)
-    boot.products
+    // Optional village context for Salesman/Biller product search (Retailer boot.products is already filtered by shop village)
+    let searchProducts = boot.products;
+    if (role !== 'RETAILER') {
+      const qRetailerId = typeof req.query.retailerId === 'string' ? req.query.retailerId.trim() : '';
+      const qVillageId = typeof req.query.villageId === 'string' ? req.query.villageId.trim() : '';
+      const qVillage = typeof req.query.village === 'string' ? req.query.village.trim() : '';
+      let targetVId = qVillageId;
+      let targetVName = qVillage;
+      if (qRetailerId) {
+        const ret = state.retailers.find((r) => r.id === qRetailerId);
+        if (ret) {
+          targetVId = ret.villageId || '';
+          targetVName = ret.village || '';
+        }
+      }
+      if (targetVId || targetVName) {
+        const vCtx = resolveVillageContext(
+          { villageId: targetVId, village: targetVName },
+          getUnifiedVillageList(state)
+        );
+        const vRules = loadVillageVisibilityRules();
+        searchProducts = boot.products.filter(
+          (p) =>
+            evaluateProductVillageVisibility({
+              product: p,
+              village: vCtx,
+              companies: state.companies,
+              rules: vRules,
+              forCustomerOrdering: false,
+            }).visible
+        );
+      }
+    }
+
+    // Search permitted products (already sanitized per role & village context)
+    searchProducts
       .filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
@@ -16517,11 +16748,27 @@ async function startServer() {
 
     const isRetailerViewer = actor.role === 'RETAILER';
     const suggestions: ReorderSuggestionItem[] = [];
+    const reorderVillageRules = loadVillageVisibilityRules();
+    const reorderVillageCtx = resolveVillageContext(
+      { villageId: retailer.villageId, village: retailer.village },
+      getUnifiedVillageList(state)
+    );
 
     for (const st of statsMap.values()) {
       const prod = state.products.find((p) => p.id === st.productId);
       if (!prod) continue;
       if (prod.availability && prod.availability !== 'AVAILABLE') continue;
+      if (
+        !evaluateProductVillageVisibility({
+          product: prod,
+          village: reorderVillageCtx,
+          companies: state.companies,
+          rules: reorderVillageRules,
+          forCustomerOrdering: isRetailerViewer,
+        }).visible
+      ) {
+        continue;
+      }
 
       const avgQty = Math.round(st.totalQty / st.orderCount);
       const daysSince = Math.max(0, Math.floor((nowMs - st.lastOrderMs) / 86400000));
@@ -22213,6 +22460,13 @@ async function startServer() {
     requireRoles,
     pushAudit: (state, actor, actionType, title, details, extra) =>
       pushAudit(state, actor, actionType as Parameters<typeof pushAudit>[2], title, details, extra),
+  });
+
+  registerVillageVisibilityRoutes(app, {
+    requireAuth,
+    pushAudit: (state, actor, actionType, title, details, extra) =>
+      pushAudit(state, actor, actionType as Parameters<typeof pushAudit>[2], title, details, extra),
+    emitRealtimeEvent,
   });
 
   // Completely isolated Disposable Manufacturing & Carton Tracking System (/api/disposable/*)

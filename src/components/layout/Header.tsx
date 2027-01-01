@@ -139,7 +139,7 @@ export const Header: React.FC<HeaderProps> = ({
             <img
               src="/icon.svg"
               alt="Monika Industries Logo"
-              className="w-8 h-8 rounded-lg object-cover border border-[var(--erp-border)] bg-[#0f172a] shrink-0"
+              className="w-8 h-8 rounded-lg object-cover border border-[#C9A06A]/45 bg-[#3B241B] shrink-0"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">

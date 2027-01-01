@@ -213,6 +213,7 @@ import {
   CatalogueVersionRecord,
   DeliveryDaySession,
   RetailerAnnouncementFeed,
+  VillageVisibilityRulesPayload,
   isAdminRole,
 } from '../types';
 import type { EffectiveProductVisibilityPayload } from '../utils/productVisibility';
@@ -409,6 +410,7 @@ interface BootstrapPayload {
   shopProductIssues?: ShopProductIssueReport[];
   shopExpiryReports?: ShopExpiryReport[];
   salesmanFieldDayClosings?: SalesmanFieldDayClosing[];
+  villageVisibilityRules?: VillageVisibilityRulesPayload;
 }
 
 interface ActionResult {
@@ -579,6 +581,8 @@ interface AppContextType {
   liveOtpPopup: ActiveRetailerOtpCard | null;
   dismissLiveOtpPopup: () => void;
   refreshBootstrap: () => Promise<void>;
+  villageVisibilityRules: VillageVisibilityRulesPayload;
+  refreshVillageVisibility: () => Promise<void>;
   publishedCms?: CmsContentSnapshot;
   unreadNotifCount: number;
   isAuthenticated: boolean;
@@ -600,7 +604,7 @@ interface AppContextType {
   logout: () => Promise<void>;
 
   // Shopkeeper / Retailer Management & Registration
-  registerShopkeeper: (data: Omit<Retailer, 'id' | 'status' | 'currentDue' | 'lat' | 'lng'> & { lat?: number; lng?: number } & Record<string, unknown>) => Promise<{ success: boolean; error?: string; retailerCode?: string }>;
+  registerShopkeeper: (data: Omit<Retailer, 'id' | 'status' | 'currentDue' | 'lat' | 'lng'> & { lat?: number; lng?: number } & Record<string, unknown>) => Promise<{ success: boolean; error?: string; retailerCode?: string; username?: string }>;
   addRetailer: (data: Omit<Retailer, 'id'>) => Promise<ActionResult>;
   deleteRetailer: (retailerId: string) => Promise<void>;
   approveShopkeeper: (
@@ -2954,6 +2958,10 @@ function setStoredToken(token: string | null): void {
   }
 }
 
+export async function erpApiFetch<T = unknown>(url: string, options: RequestInit = {}): Promise<T> {
+  return apiFetch<T>(url, options);
+}
+
 async function apiFetch<T = unknown>(url: string, options: RequestInit = {}): Promise<T> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('ऑफलाइन मोड (Offline): यह कार्य पूरा करने के लिए इंटरनेट कनेक्शन आवश्यक है।');
@@ -3114,6 +3122,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [bankingConfigHistory, setBankingConfigHistory] = useState<BankingConfigHistoryEntry[]>([]);
   const [paymentVerificationHistory, setPaymentVerificationHistory] = useState<PaymentVerificationHistoryEntry[]>([]);
   const [companies, setCompanies] = useState<CompanyMasterRecord[]>([]);
+  const [villageVisibilityRules, setVillageVisibilityRules] = useState<VillageVisibilityRulesPayload>({
+    companyRules: [],
+    productRules: [],
+  });
   const [activeRetailerOtps, setActiveRetailerOtps] = useState<ActiveRetailerOtpCard[]>([]);
   const [emergencyDeliveryOverrides, setEmergencyDeliveryOverrides] = useState<EmergencyDeliveryOverride[]>([]);
   const [shopkeeperDeliveryQueries, setShopkeeperDeliveryQueries] = useState<ShopkeeperDeliveryQuery[]>([]);
@@ -3521,6 +3533,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setShopProductIssues(b.shopProductIssues || []);
     setShopExpiryReports(b.shopExpiryReports || []);
     setSalesmanFieldDayClosings(b.salesmanFieldDayClosings || []);
+    setVillageVisibilityRules(b.villageVisibilityRules || { companyRules: [], productRules: [] });
     if (typeof b.chatUnreadCount === 'number') {
       setChatUnreadCount(b.chatUnreadCount);
     } else if (b.currentUser?.role === 'RETAILER') {
@@ -3624,6 +3637,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [applyBootstrap]);
 
+  const refreshVillageVisibility = useCallback(async () => {
+    try {
+      const data = await apiFetch<VillageVisibilityRulesPayload & { rules?: VillageVisibilityRulesPayload }>(
+        '/api/village-visibility/rules'
+      );
+      const nextRules = data?.rules || data;
+      if (nextRules && Array.isArray(nextRules.companyRules) && Array.isArray(nextRules.productRules)) {
+        setVillageVisibilityRules({
+          companyRules: nextRules.companyRules,
+          productRules: nextRules.productRules,
+        });
+      }
+    } catch {
+      // ignore transient refresh failure
+    }
+  }, []);
+
   // Real-time SSE listener for OTP popups, 24h queries, overrides, complaints & Admin live GPS
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -3677,6 +3707,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     es.addEventListener('complaint_update', handleRefreshEvent);
     es.addEventListener('location', handleLocationEvent);
     es.addEventListener('employee_activity', handleEmployeeActivityEvent);
+    es.addEventListener('village_visibility_updated', handleRefreshEvent);
 
     return () => {
       es.close();
@@ -3929,6 +3960,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setBankingConfigHistory([]);
     setPaymentVerificationHistory([]);
     setCompanies([]);
+    setVillageVisibilityRules({ companyRules: [], productRules: [] });
     setActiveRetailerOtps([]);
     setEmergencyDeliveryOverrides([]);
     setShopkeeperDeliveryQueries([]);
@@ -3963,12 +3995,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const registerShopkeeper: AppContextType['registerShopkeeper'] = async (data) => {
     try {
       const url = isAuthenticated ? '/api/retailers' : '/api/public/register-shopkeeper';
-      const resp = await apiFetch<{ success?: boolean; retailerCode?: string; bootstrap?: BootstrapPayload }>(
-        url,
-        { method: 'POST', body: JSON.stringify(data) }
-      );
+      const resp = await apiFetch<{
+        success?: boolean;
+        retailerCode?: string;
+        username?: string;
+        retailer?: { loginId?: string; requestedUsername?: string };
+        bootstrap?: BootstrapPayload;
+      }>(url, { method: 'POST', body: JSON.stringify(data) });
       if (resp.bootstrap) applyBootstrap(resp.bootstrap);
-      return { success: true, retailerCode: resp.retailerCode };
+      return {
+        success: true,
+        retailerCode: resp.retailerCode,
+        username: resp.username || resp.retailer?.loginId || resp.retailer?.requestedUsername,
+      };
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Registration failed' };
     }
@@ -10101,6 +10140,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         liveOtpPopup,
         dismissLiveOtpPopup,
         refreshBootstrap,
+        villageVisibilityRules,
+        refreshVillageVisibility,
         createCompanyMaster,
         updateCompanyMaster,
         toggleCompanyStatus,

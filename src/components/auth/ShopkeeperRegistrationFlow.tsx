@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Store,
   User as UserIcon,
@@ -61,55 +61,55 @@ const KYC_DOC_SLOTS: Array<{
     docType: 'SHOP_PHOTO',
     labelEn: 'Shop Front Photo',
     labelHi: 'दुकान की फ्रंट फोटो',
-    required: true,
+    required: false,
     accept: 'image/jpeg,image/png,image/webp',
-    hintEn: 'Clear front photo showing shop signboard',
-    hintHi: 'दुकान के नाम/बोर्ड सहित स्पष्ट फोटो',
+    hintEn: 'Clear front photo showing shop signboard (Optional unless enabled by Admin)',
+    hintHi: 'दुकान के नाम/बोर्ड सहित स्पष्ट फोटो (वैकल्पिक)',
   },
   {
     docType: 'OWNER_PHOTO',
     labelEn: 'Shopkeeper Photo',
     labelHi: 'दुकानदार की फोटो',
-    required: true,
+    required: false,
     accept: 'image/jpeg,image/png,image/webp',
-    hintEn: 'Recent clear portrait of shop owner',
-    hintHi: 'दुकान मालिक की हालिया स्पष्ट फोटो',
+    hintEn: 'Recent clear portrait of shop owner (Optional unless enabled by Admin)',
+    hintHi: 'दुकान मालिक की हालिया स्पष्ट फोटो (वैकल्पिक)',
   },
   {
     docType: 'AADHAAR_FRONT',
     labelEn: 'Aadhaar Card (Front)',
     labelHi: 'आधार कार्ड (सामने)',
-    required: true,
+    required: false,
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'JPG, PNG, WebP or PDF (max 5 MB)',
-    hintHi: 'JPG, PNG, WebP या PDF (अधिकतम 5 MB)',
+    hintEn: 'JPG, PNG, WebP or PDF up to 5 MB (Optional unless enabled by Admin)',
+    hintHi: 'JPG, PNG, WebP या PDF (वैकल्पिक)',
   },
   {
     docType: 'AADHAAR_BACK',
     labelEn: 'Aadhaar Card (Back)',
     labelHi: 'आधार कार्ड (पीछे)',
-    required: true,
+    required: false,
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'Address side clearly readable',
-    hintHi: 'पते वाला हिस्सा स्पष्ट दिखना चाहिए',
+    hintEn: 'Address side clearly readable (Optional unless enabled by Admin)',
+    hintHi: 'पते वाला हिस्सा स्पष्ट दिखना चाहिए (वैकल्पिक)',
   },
   {
     docType: 'PAN_CARD',
     labelEn: 'PAN Card',
     labelHi: 'पैन कार्ड',
-    required: true,
+    required: false,
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'Mandatory for KYC & billing verification',
-    hintHi: 'KYC और बिलिंग सत्यापन के लिए अनिवार्य',
+    hintEn: 'Optional at registration (can be uploaded later for KYC verification)',
+    hintHi: 'पंजीकरण के समय वैकल्पिक (बाद में भी अपलोड किया जा सकता है)',
   },
   {
     docType: 'GST_CERTIFICATE',
-    labelEn: 'GST Certificate (Optional)',
-    labelHi: 'GST प्रमाण पत्र (वैकल्पिक)',
+    labelEn: 'GST Certificate',
+    labelHi: 'GST प्रमाण पत्र',
     required: false,
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'Upload if your shop is GST registered',
-    hintHi: 'यदि आपकी दुकान GST पंजीकृत है तो अपलोड करें',
+    hintEn: 'Upload if your shop is GST registered (Optional)',
+    hintHi: 'यदि आपकी दुकान GST पंजीकृत है तो अपलोड करें (वैकल्पिक)',
   },
 ];
 
@@ -173,7 +173,7 @@ export function evaluatePasswordStrength(
     return { score: 2, labelEn: 'Fair', labelHi: 'सामान्य', barColor: 'bg-amber-500', meetsPolicy, checks };
   }
   if (score === 3 || score === 4) {
-    return { score: 3, labelEn: 'Good', labelHi: 'अच्छा', barColor: 'bg-[#0D7A6F]', meetsPolicy, checks };
+    return { score: 3, labelEn: 'Good', labelHi: 'अच्छा', barColor: 'bg-[#3B241B]', meetsPolicy, checks };
   }
   return { score: 4, labelEn: 'Strong', labelHi: 'मजबूत', barColor: 'bg-emerald-600', meetsPolicy, checks };
 }
@@ -202,6 +202,10 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
   const [phone, setPhone] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [requestedUsername, setRequestedUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
+  const [usernameMessage, setUsernameMessage] = useState('');
+  const [suggestingUsername, setSuggestingUsername] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -210,6 +214,79 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
   const [gstNumber, setGstNumber] = useState('');
   const [panCard, setPanCard] = useState('');
   const [aadharCard, setAadharCard] = useState('');
+
+  // Dynamic Admin KYC policy fetched from /api/public/kyc-requirements (all optional by default)
+  const [kycPolicyMap, setKycPolicyMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/public/kyc-requirements')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.requirements) return;
+        const next: Record<string, boolean> = {};
+        if (Array.isArray(data.requirements)) {
+          data.requirements.forEach((row: { docType: string; requirementMode?: string; requiredAtRegistration?: boolean }) => {
+            next[row.docType] = Boolean(
+              row.requiredAtRegistration || row.requirementMode === 'REQUIRED_REGISTRATION'
+            );
+          });
+        }
+        setKycPolicyMap(next);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Live uniqueness check for optional preferred username
+  useEffect(() => {
+    const clean = requestedUsername.trim().toLowerCase();
+    if (!clean) {
+      setUsernameStatus('idle');
+      setUsernameMessage('');
+      return;
+    }
+    if (!/^[a-z0-9._-]{4,32}$/.test(clean)) {
+      setUsernameStatus('invalid');
+      setUsernameMessage(
+        isHindi
+          ? '4–32 अक्षर: छोटे अक्षर, अंक, . _ या - ही मान्य हैं।'
+          : 'Use 4–32 lowercase letters, numbers, dot, underscore, or hyphen.'
+      );
+      return;
+    }
+    let cancelled = false;
+    setUsernameStatus('checking');
+    const timer = setTimeout(() => {
+      fetch(`/api/user-ids/check?userId=${encodeURIComponent(clean)}`)
+        .then((r) => r.json().catch(() => ({})))
+        .then((data) => {
+          if (cancelled) return;
+          if (data?.available) {
+            setUsernameStatus('available');
+            setUsernameMessage(isHindi ? 'यह यूज़रनेम उपलब्ध है ✓' : 'Username is available ✓');
+          } else {
+            setUsernameStatus('taken');
+            setUsernameMessage(
+              data?.reason ||
+                (isHindi ? 'यह यूज़रनेम पहले से उपयोग में है।' : 'This username is already taken.')
+            );
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setUsernameStatus('idle');
+            setUsernameMessage('');
+          }
+        });
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [requestedUsername, isHindi]);
 
   // Step 2 — Village Master & Full Address (NO free-text village, NO beat field)
   const [villageId, setVillageId] = useState('');
@@ -281,10 +358,43 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
     [password, passwordPolicy]
   );
 
+  const effectiveKycSlots = useMemo(
+    () =>
+      KYC_DOC_SLOTS.map((slot) => ({
+        ...slot,
+        required: Boolean(kycPolicyMap[slot.docType]),
+      })),
+    [kycPolicyMap]
+  );
+
+  const requiredDocsCount = useMemo(
+    () => effectiveKycSlots.filter((s) => s.required).length,
+    [effectiveKycSlots]
+  );
+
   const uploadedDocsCount = useMemo(
     () => Object.values(kycFiles).filter(Boolean).length,
     [kycFiles]
   );
+
+  const handleSuggestUsername = async () => {
+    setSuggestingUsername(true);
+    try {
+      const qs = new URLSearchParams({
+        shopName: shopName.trim() || ownerName.trim() || 'shop',
+        village: selectedVillage?.name || '',
+      });
+      const resp = await fetch(`/api/public/suggest-username?${qs.toString()}`);
+      const data = await resp.json().catch(() => ({}));
+      if (data?.suggestedUsername) {
+        setRequestedUsername(String(data.suggestedUsername).toLowerCase());
+      }
+    } catch {
+      // ignore network issue
+    } finally {
+      setSuggestingUsername(false);
+    }
+  };
 
   const handleFileChange = (
     docType: KycDocType,
@@ -377,13 +487,27 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
       );
       return false;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError(
         isHindi
-          ? 'कृपया सही Email Address दर्ज करें (खाता सत्यापन व रिकवरी के लिए अनिवार्य)।'
-          : 'Please enter a valid Email Address (required for activation & recovery).'
+          ? 'कृपया सही Email Address दर्ज करें या इसे खाली छोड़ें।'
+          : 'Please enter a valid Email Address or leave it blank.'
       );
       return false;
+    }
+    if (requestedUsername.trim()) {
+      if (usernameStatus === 'invalid') {
+        setError(usernameMessage || 'Invalid preferred username format.');
+        return false;
+      }
+      if (usernameStatus === 'taken') {
+        setError(
+          isHindi
+            ? 'चुना गया यूज़रनेम पहले से उपयोग में है। कृपया दूसरा यूज़रनेम चुनें।'
+            : 'The preferred username is already taken. Please choose a different unique username.'
+        );
+        return false;
+      }
     }
     if (!strength.meetsPolicy) {
       setError(
@@ -445,7 +569,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
 
   const validateStep3 = (): boolean => {
     setError(null);
-    const missingRequired = KYC_DOC_SLOTS.filter((slot) => slot.required && !kycFiles[slot.docType]);
+    const missingRequired = effectiveKycSlots.filter((slot) => slot.required && !kycFiles[slot.docType]);
     if (missingRequired.length > 0) {
       setError(
         isHindi
@@ -454,11 +578,11 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
       );
       return false;
     }
-    if (!kycConsentGiven) {
+    if (uploadedDocsCount > 0 && !kycConsentGiven) {
       setError(
         isHindi
-          ? 'कृपया KYC दस्तावेज़ सत्यापन और गोपनीयता सहमति पर टिक करें।'
-          : 'Please confirm your KYC & Privacy Consent before continuing.'
+          ? 'कृपया अपलोड किए गए KYC दस्तावेजों के सत्यापन हेतु सहमति पर टिक करें।'
+          : 'Please confirm your KYC & Privacy Consent for the uploaded documents.'
       );
       return false;
     }
@@ -491,7 +615,8 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
       ownerName: ownerName.trim(),
       phone: cleanPhone,
       whatsappNumber: cleanWa,
-      email: email.trim().toLowerCase(),
+      email: email.trim().toLowerCase() || undefined,
+      requestedUsername: requestedUsername.trim().toLowerCase() || undefined,
       password,
       businessType,
       gstNumber: gstNumber.trim().toUpperCase() || undefined,
@@ -511,7 +636,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
       registrationSource: 'SELF_WEB',
       photoUrl: kycFiles.SHOP_PHOTO?.dataUrl,
       kycFiles: kycPayload,
-      kycConsentGiven,
+      kycConsentGiven: uploadedDocsCount > 0 ? kycConsentGiven : true,
     });
     setSubmitting(false);
 
@@ -623,16 +748,16 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
   if (submittedInfo) {
     return (
       <div className="space-y-6 mi-animate-in">
-        <div className="rounded-2xl bg-[#0B1528] text-[#FAF8F4] p-6 sm:p-7 border border-[#C8A258]/30 relative overflow-hidden">
+        <div className="rounded-2xl bg-[#3B241B] text-[#FFFFFF] p-6 sm:p-7 border border-[#C9A06A]/30 relative overflow-hidden">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#0D7A6F]/25 border border-[#0D7A6F]/50 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-6 h-6 text-[#4CE0D2]" />
+            <div className="w-12 h-12 rounded-xl bg-[#3B241B]/25 border border-[#3B241B]/50 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-6 h-6 text-[#58B58E]" />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-[#C8A258]">
+              <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-[#C9A06A]">
                 {isHindi ? 'आवेदन प्राप्त हुआ' : 'Application Received'}
               </p>
-              <h3 className="font-editorial text-2xl font-semibold text-[#FAF8F4] mt-1">
+              <h3 className="font-editorial text-2xl font-semibold text-[#FFFFFF] mt-1">
                 {isHindi ? 'सत्यापन के लिए लंबित' : 'Pending Verification & Approval'}
               </h3>
               <p className="text-sm text-[#B7C5DB] mt-1.5 leading-relaxed">
@@ -648,7 +773,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
               <div className="text-[10px] uppercase tracking-wider text-[#9FB0CC]">
                 {isHindi ? 'आवेदन कोड' : 'Application Code'}
               </div>
-              <div className="font-mono text-base font-bold text-[#C8A258] mt-0.5">
+              <div className="font-mono text-base font-bold text-[#C9A06A] mt-0.5">
                 {submittedInfo.retailerCode}
               </div>
             </div>
@@ -656,7 +781,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
               <div className="text-[10px] uppercase tracking-wider text-[#9FB0CC]">
                 {isHindi ? 'दुकान / गाँव' : 'Shop & Village'}
               </div>
-              <div className="text-sm font-semibold text-[#FAF8F4] mt-0.5 truncate">
+              <div className="text-sm font-semibold text-[#FFFFFF] mt-0.5 truncate">
                 {submittedInfo.shopName} · {submittedInfo.villageName}
               </div>
             </div>
@@ -678,7 +803,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
           </h4>
           <ol className="space-y-2.5 text-sm text-[var(--erp-text)]">
             <li className="flex items-start gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#0D7A6F] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-5 h-5 rounded-full bg-[#3B241B] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 1
               </span>
               <span>
@@ -688,7 +813,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
               </span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#16366B] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-5 h-5 rounded-full bg-[#5A3828] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 2
               </span>
               <span>
@@ -698,7 +823,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
               </span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#C8A258] text-[#0B1528] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-5 h-5 rounded-full bg-[#C9A06A] text-[#3B241B] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 3
               </span>
               <span>
@@ -714,7 +839,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
           <button
             type="button"
             onClick={onGoToLogin}
-            className="flex-1 min-h-[46px] px-5 py-3 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+            className="flex-1 min-h-[46px] px-5 py-3 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <span>{isHindi ? 'लॉगिन पेज पर जाएं' : 'Go to Login'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -752,7 +877,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
     <div className="space-y-5">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C8A258]">
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C9A06A]">
           <Sparkles className="w-3.5 h-3.5" />
           <span>{isHindi ? 'दुकानदार पार्टनर पंजीकरण' : 'Shopkeeper Partner Onboarding'}</span>
         </div>
@@ -784,7 +909,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
             }}
             className={`flex-1 min-w-[110px] py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
               subTab === tab.key
-                ? 'bg-[#0B1528] text-[#FAF8F4] shadow-xs'
+                ? 'bg-[#3B241B] text-[#FFFFFF] shadow-xs'
                 : 'text-[var(--erp-muted)] hover:text-[var(--erp-text)]'
             }`}
           >
@@ -814,9 +939,9 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                   }}
                   className={`text-left p-2 rounded-xl border transition ${
                     current
-                      ? 'border-[#C8A258] bg-[#C8A258]/10'
+                      ? 'border-[#C9A06A] bg-[#C9A06A]/10'
                       : completed
-                      ? 'border-[#0D7A6F]/40 bg-[#0D7A6F]/5 cursor-pointer'
+                      ? 'border-[#3B241B]/40 bg-[#3B241B]/5 cursor-pointer'
                       : 'border-[var(--erp-border)] bg-[var(--erp-surface)] opacity-60 cursor-not-allowed'
                   }`}
                 >
@@ -824,9 +949,9 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     <span
                       className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
                         completed
-                          ? 'bg-[#0D7A6F] text-white'
+                          ? 'bg-[#3B241B] text-white'
                           : current
-                          ? 'bg-[#0B1528] text-[#C8A258]'
+                          ? 'bg-[#3B241B] text-[#C9A06A]'
                           : 'bg-[var(--erp-surface-2)] text-[var(--erp-muted)]'
                       }`}
                     >
@@ -866,7 +991,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       value={shopName}
                       onChange={(e) => setShopName(e.target.value)}
                       placeholder={isHindi ? 'जैसे: श्री बालाजी किराना स्टोर' : 'e.g. Shree Balaji Kirana Store'}
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     />
                   </div>
                 </div>
@@ -881,7 +1006,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
                       placeholder={isHindi ? 'जैसे: रमेश कुमार अग्रवाल' : 'e.g. Ramesh Kumar Agarwal'}
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     />
                   </div>
                 </div>
@@ -901,13 +1026,13 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       placeholder="98XXXXXXXX"
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--erp-text)] mb-1.5">
-                    {isHindi ? 'ईमेल पता (अनिवार्य) *' : 'Email Address *'}
+                    {isHindi ? 'ईमेल पता (वैकल्पिक)' : 'Email Address (Optional)'}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[var(--erp-muted)] absolute left-3.5 top-3.5" />
@@ -915,11 +1040,60 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="shopname@example.com"
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      placeholder="shopname@example.com (optional)"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* Optional Preferred Unique Username */}
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-semibold text-[var(--erp-text)]">
+                    {isHindi
+                      ? 'पसंदीदा लॉगिन यूज़रनेम (वैकल्पिक — खाली छोड़ने पर स्वतः बनेगा)'
+                      : 'Preferred Login Username (Optional — auto-assigned on approval if blank)'}
+                  </label>
+                  <button
+                    type="button"
+                    disabled={suggestingUsername}
+                    onClick={() => void handleSuggestUsername()}
+                    className="text-[11px] font-semibold text-[#5A3828] dark:text-[#E8D0A8] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {suggestingUsername
+                      ? isHindi
+                        ? 'सुझाव बन रहा है...'
+                        : 'Suggesting...'
+                      : isHindi
+                      ? 'सुझाव लें'
+                      : 'Auto-suggest'}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={requestedUsername}
+                  onChange={(e) => setRequestedUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32))}
+                  placeholder={isHindi ? 'जैसे: balaji_kirana_sojat (वैकल्पिक)' : 'e.g. balaji_kirana_sojat (optional)'}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono lowercase focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
+                />
+                {usernameMessage && (
+                  <p
+                    className={`mt-1 text-[11px] font-semibold ${
+                      usernameStatus === 'available'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : usernameStatus === 'taken' || usernameStatus === 'invalid'
+                        ? 'text-rose-600 dark:text-rose-300'
+                        : 'text-[var(--erp-muted)]'
+                    }`}
+                  >
+                    {usernameStatus === 'checking'
+                      ? isHindi
+                        ? 'उपलब्धता जांच रहे हैं...'
+                        : 'Checking availability...'
+                      : usernameMessage}
+                  </p>
+                )}
               </div>
 
               {/* Password + Confirm Password with Strength Indicator */}
@@ -936,7 +1110,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     />
                     <button
                       type="button"
@@ -960,7 +1134,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      className="w-full min-h-[44px] pl-10 pr-11 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     />
                     <button
                       type="button"
@@ -1000,7 +1174,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       <div
                         key={idx}
                         className={`text-[11px] flex items-center gap-1.5 ${
-                          c.ok ? 'text-[#0D7A6F] dark:text-[#4CE0D2] font-medium' : 'text-[var(--erp-muted)]'
+                          c.ok ? 'text-[#3B241B] dark:text-[#58B58E] font-medium' : 'text-[var(--erp-muted)]'
                         }`}
                       >
                         <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${c.ok ? 'opacity-100' : 'opacity-35'}`} />
@@ -1022,7 +1196,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     <select
                       value={businessType}
                       onChange={(e) => setBusinessType(e.target.value)}
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                     >
                       <option value="Retail Kirana Store">{isHindi ? 'किराना व जनरल स्टोर' : 'Retail Kirana & General Store'}</option>
                       <option value="Supermarket / Provision">{isHindi ? 'सुपरमार्केट / प्रोविजन स्टोर' : 'Supermarket / Provision Store'}</option>
@@ -1043,7 +1217,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder={isHindi ? 'खाली छोड़ें तो मोबाइल नंबर माना जाएगा' : 'Leave blank if same as mobile'}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                   />
                 </div>
               </div>
@@ -1059,7 +1233,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     value={gstNumber}
                     onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
                     placeholder="08ABCDE1234F1Z5"
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                   />
                 </div>
                 <div>
@@ -1072,7 +1246,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     value={panCard}
                     onChange={(e) => setPanCard(e.target.value.toUpperCase())}
                     placeholder="ABCDE1234F"
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                   />
                 </div>
                 <div>
@@ -1086,7 +1260,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     value={aadharCard}
                     onChange={(e) => setAadharCard(e.target.value.replace(/\D/g, '').slice(0, 12))}
                     placeholder="12-digit number"
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                   />
                 </div>
               </div>
@@ -1096,8 +1270,8 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
           {/* STEP 2: VILLAGE MASTER DROPDOWN & SHOP ADDRESS */}
           {step === 2 && (
             <div className="space-y-4 mi-animate-in">
-              <div className="rounded-xl border border-[#C8A258]/30 bg-[#C8A258]/8 p-3 text-xs text-[var(--erp-text)] flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#C8A258] shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-[#C9A06A]/30 bg-[#C9A06A]/8 p-3 text-xs text-[var(--erp-text)] flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-[#C9A06A] shrink-0 mt-0.5" />
                 <span>
                   {isHindi
                     ? 'कृपया केवल मोनिका इंडस्ट्रीज Village Master सूची से अपना गाँव/कस्बा चुनें। सेवा क्षेत्र सत्यापन के लिए यही मान्य है।'
@@ -1128,10 +1302,10 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                         ? `गाँव खोजें (${activeVillages.length} सक्रिय गाँव उपलब्ध)...`
                         : `Search village (${activeVillages.length} active villages)...`
                     }
-                    className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                    className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                   />
                   {selectedVillage && !villageDropdownOpen && (
-                    <CheckCircle2 className="w-4 h-4 text-[#0D7A6F] absolute right-3.5 top-3.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#3B241B] absolute right-3.5 top-3.5" />
                   )}
                 </div>
 
@@ -1159,7 +1333,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                             }}
                             className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-2 text-sm transition cursor-pointer ${
                               active
-                                ? 'bg-[#0B1528] text-[#FAF8F4]'
+                                ? 'bg-[#3B241B] text-[#FFFFFF]'
                                 : 'hover:bg-[var(--erp-surface-2)] text-[var(--erp-text)]'
                             }`}
                           >
@@ -1172,7 +1346,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                               )}
                             </div>
                             {v.pincode && (
-                              <span className={`font-mono text-xs shrink-0 ${active ? 'text-[#C8A258]' : 'text-[var(--erp-muted)]'}`}>
+                              <span className={`font-mono text-xs shrink-0 ${active ? 'text-[#C9A06A]' : 'text-[var(--erp-muted)]'}`}>
                                 {v.pincode}
                               </span>
                             )}
@@ -1196,7 +1370,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="306104"
-                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                   />
                 </div>
                 <div>
@@ -1231,7 +1405,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       ? 'दुकान नंबर, मुख्य बाज़ार, गली / लैंडमार्क दर्ज करें'
                       : 'Shop No., Main Market, Road / Landmark'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B] dark:focus:ring-[#C8A258]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828] dark:focus:ring-[#C9A06A]"
                 />
               </div>
             </div>
@@ -1240,17 +1414,21 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
           {/* STEP 3: SHOP PHOTO & ENCRYPTED KYC DOCUMENTS */}
           {step === 3 && (
             <div className="space-y-4 mi-animate-in">
-              <div className="rounded-xl border border-[#0D7A6F]/30 bg-[#0D7A6F]/8 p-3 text-xs text-[var(--erp-text)] flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[#0D7A6F] shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-[#3B241B]/25 bg-[#3B241B]/6 p-3 text-xs text-[var(--erp-text)] flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-[#3B241B] dark:text-[#E8D0A8] shrink-0 mt-0.5" />
                 <span>
-                  {isHindi
-                    ? 'आपके सभी KYC दस्तावेज सर्वर पर AES-256 एन्क्रिप्शन के साथ सुरक्षित रखे जाते हैं और केवल सत्यापन हेतु उपयोग होते हैं।'
-                    : 'All uploaded KYC documents are encrypted using AES-256 on the server and strictly used for partner verification.'}
+                  {requiredDocsCount === 0
+                    ? isHindi
+                      ? 'सभी KYC दस्तावेज इस समय वैकल्पिक हैं। आप बिना दस्तावेज अपलोड किए भी पंजीकरण पूरा कर सकते हैं और बाद में स्वीकृति के बाद कभी भी दस्तावेज अपलोड कर सकते हैं।'
+                      : 'All KYC documents are currently optional. You can submit your registration now without uploading documents and upload them anytime later from your shop profile.'
+                    : isHindi
+                    ? `सत्यापन हेतु ${requiredDocsCount} दस्तावेज अनिवार्य (*) हैं; बाकी सभी वैकल्पिक हैं। सभी दस्तावेज AES-256 एन्क्रिप्शन के साथ सुरक्षित रहते हैं।`
+                    : `${requiredDocsCount} document(s) marked with * are required by Admin policy; all other documents are optional. Uploaded files are AES-256 encrypted.`}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {KYC_DOC_SLOTS.map((slot) => {
+                {effectiveKycSlots.map((slot) => {
                   const uploaded = kycFiles[slot.docType];
                   const isBusy = uploadingSlot === slot.docType;
                   const isImg = uploaded?.mimeType.startsWith('image/');
@@ -1259,15 +1437,23 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       key={slot.docType}
                       className={`rounded-xl border p-3.5 transition ${
                         uploaded
-                          ? 'border-[#0D7A6F]/50 bg-[#0D7A6F]/5'
+                          ? 'border-[#3B241B]/50 bg-[#3B241B]/5'
                           : 'border-[var(--erp-border)] bg-[var(--erp-surface)]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-[var(--erp-text)] flex items-center gap-1.5">
+                          <div className="text-xs font-bold text-[var(--erp-text)] flex items-center gap-1.5 flex-wrap">
                             <span>{isHindi ? slot.labelHi : slot.labelEn}</span>
-                            {slot.required && <span className="text-rose-500">*</span>}
+                            {slot.required ? (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
+                                {isHindi ? 'अनिवार्य *' : 'Required *'}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#F3EEE6] text-[#66594F]">
+                                {isHindi ? 'वैकल्पिक' : 'Optional'}
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-[var(--erp-muted)] mt-0.5">
                             {isHindi ? slot.hintHi : slot.hintEn}
@@ -1295,7 +1481,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                         <div className="space-y-1.5 py-2">
                           <div className="h-1.5 w-full rounded-full bg-[var(--erp-surface-2)] overflow-hidden">
                             <div
-                              className="h-full bg-[#0D7A6F] transition-all duration-150"
+                              className="h-full bg-[#3B241B] transition-all duration-150"
                               style={{ width: `${uploadProgress}%` }}
                             />
                           </div>
@@ -1314,18 +1500,18 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                               className="w-14 h-14 rounded-lg object-cover border border-[var(--erp-border)] shrink-0"
                             />
                           ) : (
-                            <div className="w-14 h-14 rounded-lg bg-[#16366B]/10 border border-[#16366B]/25 flex items-center justify-center shrink-0">
-                              <FileText className="w-6 h-6 text-[#16366B] dark:text-[#93B4E8]" />
+                            <div className="w-14 h-14 rounded-lg bg-[#5A3828]/10 border border-[#5A3828]/25 flex items-center justify-center shrink-0">
+                              <FileText className="w-6 h-6 text-[#5A3828] dark:text-[#93B4E8]" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-[var(--erp-text)] truncate">
                               {uploaded.originalName}
                             </p>
-                            <p className="text-[11px] text-[#0D7A6F] dark:text-[#4CE0D2] font-medium">
+                            <p className="text-[11px] text-[#3B241B] dark:text-[#58B58E] font-medium">
                               {(uploaded.sizeBytes / 1024).toFixed(0)} KB · {isHindi ? 'तैयार' : 'Ready'}
                             </p>
-                            <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline mt-1 cursor-pointer">
+                            <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline mt-1 cursor-pointer">
                               <Upload className="w-3 h-3" />
                               <span>{isHindi ? 'बदलें' : 'Replace'}</span>
                               <input
@@ -1338,11 +1524,11 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                           </div>
                         </div>
                       ) : !isBusy ? (
-                        <label className="mt-2 flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 rounded-xl border border-dashed border-[var(--erp-border)] hover:border-[#C8A258] bg-[var(--erp-surface-2)]/50 text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer">
+                        <label className="mt-2 flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 rounded-xl border border-dashed border-[var(--erp-border)] hover:border-[#C9A06A] bg-[var(--erp-surface-2)]/50 text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer">
                           {slot.docType === 'SHOP_PHOTO' || slot.docType === 'OWNER_PHOTO' ? (
-                            <Camera className="w-4 h-4 text-[#C8A258]" />
+                            <Camera className="w-4 h-4 text-[#C9A06A]" />
                           ) : (
-                            <Upload className="w-4 h-4 text-[#16366B] dark:text-[#C8A258]" />
+                            <Upload className="w-4 h-4 text-[#5A3828] dark:text-[#C9A06A]" />
                           )}
                           <span>{isHindi ? 'फ़ोटो / फ़ाइल चुनें' : 'Choose File / Photo'}</span>
                           <input
@@ -1363,7 +1549,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                   type="checkbox"
                   checked={kycConsentGiven}
                   onChange={(e) => setKycConsentGiven(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[#0B1528] rounded cursor-pointer shrink-0"
+                  className="mt-0.5 w-4 h-4 accent-[#3B241B] rounded cursor-pointer shrink-0"
                 />
                 <span className="text-xs text-[var(--erp-text)] leading-relaxed">
                   {isHindi
@@ -1387,7 +1573,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="text-xs font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline cursor-pointer"
                     >
                       {isHindi ? 'संपादित करें' : 'Edit'}
                     </button>
@@ -1407,15 +1593,21 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     </div>
                     <div>
                       <span className="text-[var(--erp-muted)]">{isHindi ? 'ईमेल: ' : 'Email: '}</span>
-                      <span className="font-semibold text-[var(--erp-text)]">{email}</span>
+                      <span className="font-semibold text-[var(--erp-text)]">{email || '—'}</span>
                     </div>
+                    {requestedUsername.trim() && (
+                      <div>
+                        <span className="text-[var(--erp-muted)]">{isHindi ? 'पसंदीदा यूज़रनेम: ' : 'Preferred Username: '}</span>
+                        <span className="font-mono font-semibold text-[var(--erp-text)]">{requestedUsername.trim().toLowerCase()}</span>
+                      </div>
+                    )}
                     <div>
                       <span className="text-[var(--erp-muted)]">{isHindi ? 'श्रेणी: ' : 'Category: '}</span>
                       <span className="font-semibold text-[var(--erp-text)]">{businessType}</span>
                     </div>
                     <div>
                       <span className="text-[var(--erp-muted)]">{isHindi ? 'पासवर्ड: ' : 'Password: '}</span>
-                      <span className="font-semibold text-[#0D7A6F] dark:text-[#4CE0D2]">
+                      <span className="font-semibold text-[#3B241B] dark:text-[#58B58E]">
                         {isHindi ? 'सेट किया गया (सुरक्षित)' : 'Configured (Encrypted)'}
                       </span>
                     </div>
@@ -1431,7 +1623,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     <button
                       type="button"
                       onClick={() => setStep(2)}
-                      className="text-xs font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline cursor-pointer"
                     >
                       {isHindi ? 'संपादित करें' : 'Edit'}
                     </button>
@@ -1459,44 +1651,52 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                     <button
                       type="button"
                       onClick={() => setStep(3)}
-                      className="text-xs font-semibold text-[#16366B] dark:text-[#C8A258] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline cursor-pointer"
                     >
                       {isHindi ? 'संपादित करें' : 'Edit'}
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {KYC_DOC_SLOTS.filter((s) => kycFiles[s.docType]).map((slot) => {
-                      const f = kycFiles[slot.docType]!;
-                      return (
-                        <div
-                          key={slot.docType}
-                          className="flex items-center gap-2 p-2 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface-2)]/60"
-                        >
-                          {f.mimeType.startsWith('image/') ? (
-                            <img
-                              src={f.dataUrl}
-                              alt={slot.labelEn}
-                              className="w-9 h-9 rounded-md object-cover shrink-0"
-                            />
-                          ) : (
-                            <FileText className="w-7 h-7 text-[#16366B] dark:text-[#C8A258] shrink-0" />
-                          )}
-                          <div className="min-w-0">
-                            <div className="text-[11px] font-semibold text-[var(--erp-text)] truncate">
-                              {isHindi ? slot.labelHi : slot.labelEn}
-                            </div>
-                            <div className="text-[10px] text-[#0D7A6F] dark:text-[#4CE0D2]">
-                              {isHindi ? 'संलग्न ✓' : 'Attached ✓'}
+                  {uploadedDocsCount === 0 ? (
+                    <p className="text-xs text-[var(--erp-muted)]">
+                      {isHindi
+                        ? 'कोई वैकल्पिक KYC दस्तावेज अपलोड नहीं किया गया है (स्वीकृति के बाद प्रोफ़ाइल से कभी भी अपलोड किया जा सकता है)।'
+                        : 'No optional KYC documents uploaded (can be uploaded anytime later after approval).'}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {effectiveKycSlots.filter((s) => kycFiles[s.docType]).map((slot) => {
+                        const f = kycFiles[slot.docType]!;
+                        return (
+                          <div
+                            key={slot.docType}
+                            className="flex items-center gap-2 p-2 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface-2)]/60"
+                          >
+                            {f.mimeType.startsWith('image/') ? (
+                              <img
+                                src={f.dataUrl}
+                                alt={slot.labelEn}
+                                className="w-9 h-9 rounded-md object-cover shrink-0"
+                              />
+                            ) : (
+                              <FileText className="w-7 h-7 text-[#5A3828] dark:text-[#C9A06A] shrink-0" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-semibold text-[var(--erp-text)] truncate">
+                                {isHindi ? slot.labelHi : slot.labelEn}
+                              </div>
+                              <div className="text-[10px] text-[#3B241B] dark:text-[#58B58E]">
+                                {isHindi ? 'संलग्न ✓' : 'Attached ✓'}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#0B1528]/5 dark:bg-white/5 border border-[var(--erp-border)] p-3 text-xs text-[var(--erp-muted)]">
+              <div className="rounded-xl bg-[#3B241B]/5 dark:bg-white/5 border border-[var(--erp-border)] p-3 text-xs text-[var(--erp-muted)]">
                 {isHindi
                   ? 'नोट: सबमिट करने के बाद आपका आवेदन "Pending Approval" स्थिति में रहेगा। Admin या अधिकृत Biller द्वारा स्वीकृति मिलने पर आपका खाता सक्रिय होगा।'
                   : 'Note: Upon submission your application enters Pending Approval. Your ordering access activates immediately after Admin or authorized Biller approval.'}
@@ -1532,7 +1732,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-sm"
+                className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-sm"
               >
                 <span>{isHindi ? 'आगे बढ़ें' : 'Continue'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1542,7 +1742,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleFinalSubmit()}
-                className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#0D7A6F] hover:bg-[#0B665D] text-white text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-sm disabled:opacity-60"
+                className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-white text-sm font-semibold flex items-center gap-2 transition cursor-pointer shadow-sm disabled:opacity-60"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>
@@ -1574,7 +1774,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                   value={statusCode}
                   onChange={(e) => setStatusCode(e.target.value.toUpperCase())}
                   placeholder="MI-RET-0001"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm uppercase focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm uppercase focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                 />
               </div>
               <div>
@@ -1588,14 +1788,14 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                   value={statusPhone}
                   onChange={(e) => setStatusPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="98XXXXXXXX"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={statusLoading}
-              className="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-[#0B1528] hover:bg-[#16366B] text-[#FAF8F4] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-[#FFFFFF] text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-4 h-4 ${statusLoading ? 'animate-spin' : ''}`} />
               <span>{isHindi ? 'आवेदन स्थिति जांचें' : 'Check Application Status'}</span>
@@ -1653,7 +1853,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                   <button
                     type="button"
                     onClick={onGoToLogin}
-                    className="mt-1 px-4 py-2 rounded-lg bg-[#0D7A6F] text-white font-semibold cursor-pointer"
+                    className="mt-1 px-4 py-2 rounded-lg bg-[#3B241B] text-white font-semibold cursor-pointer"
                   >
                     {isHindi ? 'अभी लॉगिन करें →' : 'Sign In Now →'}
                   </button>
@@ -1680,7 +1880,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                           setReuploadPhone(statusPhone);
                           setSubTab('REUPLOAD');
                         }}
-                        className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#0B1528] text-[#FAF8F4] font-semibold cursor-pointer"
+                        className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#3B241B] text-[#FFFFFF] font-semibold cursor-pointer"
                       >
                         {isHindi ? 'बकाया KYC अपलोड करें →' : 'Upload Missing KYC →'}
                       </button>
@@ -1719,7 +1919,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                 value={reuploadCode}
                 onChange={(e) => setReuploadCode(e.target.value.toUpperCase())}
                 placeholder="MI-RET-0001"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm uppercase focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm uppercase focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
               />
             </div>
             <div>
@@ -1733,7 +1933,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                 value={reuploadPhone}
                 onChange={(e) => setReuploadPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                 placeholder="98XXXXXXXX"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-[#16366B]"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface)] text-[var(--erp-text)] font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5A3828]"
               />
             </div>
           </div>
@@ -1754,7 +1954,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                       {f ? f.originalName : isHindi ? 'कोई फ़ाइल नहीं चुनी गई' : 'Not selected'}
                     </div>
                   </div>
-                  <label className="px-3 py-1.5 rounded-lg bg-[var(--erp-surface-2)] hover:bg-[#0B1528] hover:text-[#FAF8F4] text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer shrink-0">
+                  <label className="px-3 py-1.5 rounded-lg bg-[var(--erp-surface-2)] hover:bg-[#3B241B] hover:text-[#FFFFFF] text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer shrink-0">
                     {f ? (isHindi ? 'बदलें' : 'Change') : isHindi ? 'चुनें' : 'Select'}
                     <input
                       type="file"
@@ -1773,7 +1973,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
               type="checkbox"
               checked={reuploadConsent}
               onChange={(e) => setReuploadConsent(e.target.checked)}
-              className="mt-0.5 w-4 h-4 accent-[#0B1528] cursor-pointer"
+              className="mt-0.5 w-4 h-4 accent-[#3B241B] cursor-pointer"
             />
             <span>
               {isHindi
@@ -1798,7 +1998,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
           <button
             type="submit"
             disabled={reuploadLoading}
-            className="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-[#0D7A6F] hover:bg-[#0B665D] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+            className="w-full min-h-[46px] py-2.5 px-5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
           >
             <Upload className="w-4 h-4" />
             <span>
@@ -1816,7 +2016,7 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
 
       {/* Subtle Policy Notice */}
       <div className="pt-3 border-t border-[var(--erp-border)] text-[11px] text-[var(--erp-muted)] flex items-center gap-2">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#C8A258] shrink-0" />
+        <ShieldCheck className="w-3.5 h-3.5 text-[#C9A06A] shrink-0" />
         <span>
           {isHindi
             ? 'यह स्व-पंजीकरण केवल दुकानदारों के लिए है। कर्मचारी खाते केवल Admin द्वारा बनाए जाते हैं।'

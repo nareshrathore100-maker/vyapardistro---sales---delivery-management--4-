@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Express, Request, Response, NextFunction } from 'express';
 import {
+  db,
   loadState,
   saveState,
   buildBootstrapForUser,
@@ -13,6 +14,9 @@ import {
   createPasswordResetToken,
   revokeAllUserSessions,
   clearLoginAttempts,
+  checkLoginLockout,
+  computeShopKycVerificationStatus,
+  listShopVisitRowsForRetailer,
   sanitizeRetailerForViewer,
   type DbState,
 } from './db.ts';
@@ -294,9 +298,15 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
       return;
     }
     const isOwner = actor.role === 'RETAILER' && actor.retailerId === ret.id;
-    const isPermittedBiller = canBillerVerifyKyc(state, actor, hasBillerWorkPerm);
+    const isPermittedBiller =
+      actor.role === 'BILLER' &&
+      (hasBillerWorkPerm(actor, 'uploadReplaceKycDocs').allowed ||
+        canBillerVerifyKyc(state, actor, hasBillerWorkPerm));
     if (!isAdminRole(actor.role) && !isOwner && !isPermittedBiller) {
-      res.status(403).json({ error: 'Unauthorized to upload KYC documents for this shopkeeper.' });
+      res.status(403).json({
+        error: 'Unauthorized to upload KYC documents for this shopkeeper.',
+        deniedPermission: 'uploadReplaceKycDocs',
+      });
       return;
     }
 
@@ -323,6 +333,7 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
       buffer: parsed.buffer,
     });
     ret.kycDocuments = listKycDocSummariesForRetailer(ret.id);
+    ret.kycVerificationStatus = computeShopKycVerificationStatus(ret, ret.kycDocuments);
     if (ret.kycStatus === 'INCOMPLETE_DOCUMENTS' || ret.kycStatus === 'REJECTED') {
       ret.kycStatus = 'PENDING_KYC';
       ret.applicationStatus = 'PENDING';
@@ -345,6 +356,7 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
     res.json({
       success: true,
       document: summary,
+      kycVerificationStatus: ret.kycVerificationStatus,
       retailer: sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
       bootstrap: buildBootstrapForUser(state, actor),
     });
@@ -1221,6 +1233,375 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
       success: true,
       activity: entry,
       bootstrap: buildBootstrapForUser(state, actor),
+    });
+  });
+
+  // =========================================================================
+  // 8. COMPLETE SHOP PROFILE (ADMIN & GRANULAR-PERMISSION BILLER) + MY PROFILE
+  // =========================================================================
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS shop_profile_change_history (
+      id TEXT PRIMARY KEY,
+      retailer_id TEXT NOT NULL,
+      field_name TEXT NOT NULL,
+      old_value TEXT,
+      new_value TEXT,
+      reason TEXT NOT NULL,
+      actor_id TEXT NOT NULL,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_shop_prof_hist_ret ON shop_profile_change_history(retailer_id, created_at DESC);
+  `);
+
+  const mergeDynamicShopVisits = (state: DbState, retailerId: string) => {
+    const sqlVisits = listShopVisitRowsForRetailer(retailerId);
+    const seen = new Set(sqlVisits.map((v) => v.id));
+    const stateVisits = (state.shopVisits || []).filter((v) => v.retailerId === retailerId && !seen.has(v.id));
+    const beatMap = new Map((state.beats || []).map((b) => [b.id, b.name]));
+    return [...sqlVisits, ...stateVisits]
+      .map((v) => ({
+        ...v,
+        actualBeatName: v.actualBeatName || (v.beatId ? beatMap.get(v.beatId) || v.beatId : ''),
+        actualRouteName: v.actualRouteName || '',
+        visitPurpose: v.visitPurpose || 'Regular Sales Visit',
+        visitStatus: v.visitStatus || 'COMPLETED',
+        orderReference: v.orderReference || v.orderNumber || v.orderId || '',
+        remarks: v.remarks || v.notes || v.reason || '',
+      }))
+      .sort((a, b) => String(b.createdAt || b.startTime || b.visitDate).localeCompare(String(a.createdAt || a.startTime || a.visitDate)));
+  };
+
+  const resolveShopEditorPerms = (actor: StoredUser) => {
+    if (isAdminRole(actor.role)) {
+      return {
+        editBasicShopDetails: true,
+        editShopAddress: true,
+        editShopGstDetails: true,
+        editShopCreditLimit: true,
+        uploadReplaceKycDocs: true,
+        verifyKycDocs: true,
+        changeUserIds: true,
+        resetShopkeeperPasswords: true,
+        unlockLockedAccounts: true,
+        changeDefaultSalesman: true,
+        changeDefaultBeat: true,
+      };
+    }
+    return {
+      editBasicShopDetails: hasBillerWorkPerm(actor, 'editBasicShopDetails').allowed,
+      editShopAddress: hasBillerWorkPerm(actor, 'editShopAddress').allowed,
+      editShopGstDetails: hasBillerWorkPerm(actor, 'editShopGstDetails').allowed,
+      editShopCreditLimit: hasBillerWorkPerm(actor, 'editShopCreditLimit').allowed,
+      uploadReplaceKycDocs: hasBillerWorkPerm(actor, 'uploadReplaceKycDocs').allowed,
+      verifyKycDocs: hasBillerWorkPerm(actor, 'verifyKycDocs').allowed,
+      changeUserIds: hasBillerWorkPerm(actor, 'changeUserIds').allowed,
+      resetShopkeeperPasswords: hasBillerWorkPerm(actor, 'resetShopkeeperPasswords').allowed,
+      unlockLockedAccounts: hasBillerWorkPerm(actor, 'unlockLockedAccounts').allowed,
+      changeDefaultSalesman: hasBillerWorkPerm(actor, 'changeDefaultSalesman').allowed,
+      changeDefaultBeat: hasBillerWorkPerm(actor, 'changeDefaultBeat').allowed,
+    };
+  };
+
+  // GET /api/shops/:id/visits — Dynamic Visit History (Admin, Biller, Salesman, or Shop Owner)
+  app.get('/api/shops/:id/visits', requireAuth, (req: AuthedRequest, res: Response) => {
+    const actor = req.authUser!;
+    const state = loadState();
+    const ret = state.retailers.find((r) => r.id === req.params.id);
+    if (!ret) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    if (actor.role === 'RETAILER' && actor.retailerId !== ret.id) {
+      res.status(403).json({ error: 'Access denied.' });
+      return;
+    }
+    const visits = mergeDynamicShopVisits(state, ret.id);
+    res.json({
+      shopId: ret.id,
+      shopName: ret.shopName,
+      defaultSalesmanId: ret.assignedSalesmanId || '',
+      defaultBeatId: ret.beatId || '',
+      visits,
+    });
+  });
+
+  // GET /api/shops/:id/full-profile — Complete 6-Tab Shop Profile (Admin & Biller)
+  app.get('/api/shops/:id/full-profile', requireAuth, requireRoles('ADMIN', 'BILLER'), (req: AuthedRequest, res: Response) => {
+    const actor = req.authUser!;
+    const state = loadState();
+    const ret = state.retailers.find((r) => r.id === req.params.id);
+    if (!ret) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    const retUser = state.users.find((u) => u.retailerId === ret.id);
+    const encDocs = listKycDocSummariesForRetailer(ret.id);
+    const kycVerificationStatus = computeShopKycVerificationStatus(ret, encDocs);
+    const visits = mergeDynamicShopVisits(state, ret.id);
+    const lockInfo = retUser
+      ? checkLoginLockout(retUser.username || retUser.phone || retUser.id)
+      : { locked: false, remainingSeconds: 0, attempts: 0 };
+
+    const changeRows = db
+      .prepare('SELECT * FROM shop_profile_change_history WHERE retailer_id = ? ORDER BY created_at DESC LIMIT 120')
+      .all(ret.id) as Array<Record<string, unknown>>;
+    const profileAndKycHistory = [
+      ...changeRows.map((row) => ({
+        id: String(row.id),
+        action: `FIELD_EDITED:${String(row.field_name)}`,
+        fieldName: String(row.field_name),
+        oldValue: row.old_value ? String(row.old_value) : '',
+        newValue: row.new_value ? String(row.new_value) : '',
+        remarks: String(row.reason || ''),
+        actorId: String(row.actor_id || ''),
+        actorName: String(row.actor_name || ''),
+        actorRole: String(row.actor_role || ''),
+        timestamp: String(row.created_at || ''),
+      })),
+      ...(ret.kycHistory || []).map((kh) => ({
+        id: kh.id,
+        action: kh.action,
+        fieldName: '',
+        oldValue: kh.previousStatus || '',
+        newValue: kh.newStatus || '',
+        remarks: kh.remarks || '',
+        actorId: kh.actorId || '',
+        actorName: kh.actorName || '',
+        actorRole: kh.actorRole || '',
+        timestamp: kh.timestamp || '',
+      })),
+    ].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+
+    res.json({
+      retailer: {
+        ...sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
+        kycVerificationStatus,
+      },
+      account: retUser
+        ? {
+            userId: retUser.id,
+            username: retUser.username || ret.loginId || '',
+            status: retUser.status || 'ACTIVE',
+            isDisabled: Boolean(retUser.isDisabled),
+            mustChangePassword: Boolean(retUser.mustChangePassword),
+            failedLoginAttempts: Number(lockInfo.attempts || 0),
+            accountLocked: Boolean(lockInfo.locked),
+            lockedUntil: lockInfo.lockedUntil || null,
+            remainingLockSeconds: Number(lockInfo.remainingSeconds || 0),
+            lastLoginAt: ret.lastLoginAt || null,
+            lastPasswordResetAt: ret.lastPasswordResetAt || null,
+          }
+        : null,
+      kycVerificationStatus,
+      kycDocuments: encDocs,
+      visits,
+      profileAndKycHistory,
+      effectivePermissions: resolveShopEditorPerms(actor),
+    });
+  });
+
+  // PUT /api/shops/:id/full-profile — Enforces Granular 11 Field-Level Biller Permissions + Full Audit Trail
+  app.put('/api/shops/:id/full-profile', requireAuth, requireRoles('ADMIN', 'BILLER'), (req: AuthedRequest, res: Response) => {
+    const actor = req.authUser!;
+    const state = loadState();
+    const ret = state.retailers.find((r) => r.id === req.params.id);
+    if (!ret) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+
+    const body = req.body || {};
+    const reason = String(body.reason || '').trim();
+    if (actor.role === 'BILLER' && reason.length < 3) {
+      res.status(400).json({ error: 'Edit reason (at least 3 characters) is required for audit logging.' });
+      return;
+    }
+    const finalReason = reason || `Profile updated by ${actor.name}`;
+    const perms = resolveShopEditorPerms(actor);
+
+    type FieldDef = {
+      key: keyof Retailer;
+      perm: keyof typeof perms;
+      label: string;
+      normalize?: (v: unknown) => unknown;
+    };
+
+    const FIELD_MAP: FieldDef[] = [
+      // Group 1: Basic Shop Details
+      { key: 'shopName', perm: 'editBasicShopDetails', label: 'Shop Name', normalize: (v) => String(v ?? '').trim() },
+      { key: 'ownerName', perm: 'editBasicShopDetails', label: 'Owner Name', normalize: (v) => String(v ?? '').trim() },
+      { key: 'phone', perm: 'editBasicShopDetails', label: 'Mobile Number', normalize: (v) => String(v ?? '').replace(/\D/g, '').slice(-10) },
+      { key: 'alternatePhone', perm: 'editBasicShopDetails', label: 'Alternate Mobile', normalize: (v) => String(v ?? '').replace(/\D/g, '').slice(-10) || undefined },
+      { key: 'whatsappNumber', perm: 'editBasicShopDetails', label: 'WhatsApp Number', normalize: (v) => String(v ?? '').replace(/\D/g, '').slice(-10) || undefined },
+      { key: 'email', perm: 'editBasicShopDetails', label: 'Email', normalize: (v) => String(v ?? '').trim().toLowerCase() || undefined },
+      { key: 'businessType', perm: 'editBasicShopDetails', label: 'Business Type', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'billingName', perm: 'editBasicShopDetails', label: 'Billing Name', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'category', perm: 'editBasicShopDetails', label: 'Customer Category', normalize: (v) => String(v ?? '').trim() },
+      { key: 'remarks', perm: 'editBasicShopDetails', label: 'Remarks', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'openingTime', perm: 'editBasicShopDetails', label: 'Opening Time', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'closingTime', perm: 'editBasicShopDetails', label: 'Closing Time', normalize: (v) => String(v ?? '').trim() || undefined },
+
+      // Group 2: Address & Village
+      { key: 'address', perm: 'editShopAddress', label: 'Shop Address', normalize: (v) => String(v ?? '').trim() },
+      { key: 'billingAddress', perm: 'editShopAddress', label: 'Billing Address', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'deliveryAddress', perm: 'editShopAddress', label: 'Delivery Address', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'landmark', perm: 'editShopAddress', label: 'Landmark', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'villageId', perm: 'editShopAddress', label: 'Village', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'village', perm: 'editShopAddress', label: 'Village Name', normalize: (v) => String(v ?? '').trim() },
+      { key: 'tehsil', perm: 'editShopAddress', label: 'Tehsil', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'district', perm: 'editShopAddress', label: 'District', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'state', perm: 'editShopAddress', label: 'State', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'pincode', perm: 'editShopAddress', label: 'PIN Code', normalize: (v) => String(v ?? '').replace(/\D/g, '').slice(0, 6) || undefined },
+
+      // Group 3: GST & Tax Details
+      { key: 'gstNumber', perm: 'editShopGstDetails', label: 'GST Number', normalize: (v) => String(v ?? '').trim().toUpperCase() || undefined },
+      { key: 'gstRegistrationType', perm: 'editShopGstDetails', label: 'GST Registration Type', normalize: (v) => String(v ?? '').trim().toUpperCase() || undefined },
+      { key: 'panCard', perm: 'editShopGstDetails', label: 'PAN Card', normalize: (v) => String(v ?? '').trim().toUpperCase() || undefined },
+      { key: 'aadharCard', perm: 'editShopGstDetails', label: 'Aadhaar Number', normalize: (v) => String(v ?? '').replace(/\s+/g, '') || undefined },
+      { key: 'fssaiNumber', perm: 'editShopGstDetails', label: 'FSSAI Number', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'upiId', perm: 'editShopGstDetails', label: 'UPI ID', normalize: (v) => String(v ?? '').trim() || undefined },
+
+      // Group 4: Credit Limit
+      { key: 'creditLimit', perm: 'editShopCreditLimit', label: 'Credit Limit', normalize: (v) => Math.max(0, Number(v ?? 0)) },
+      { key: 'creditLimitMode', perm: 'editShopCreditLimit', label: 'Credit Limit Mode', normalize: (v) => String(v ?? '').trim() || undefined },
+
+      // Group 5: Optional Default Salesman & Beat/Route
+      { key: 'assignedSalesmanId', perm: 'changeDefaultSalesman', label: 'Optional Default Salesman', normalize: (v) => String(v ?? '').trim() || undefined },
+      { key: 'beatId', perm: 'changeDefaultBeat', label: 'Optional Default Beat', normalize: (v) => String(v ?? '').trim() },
+      { key: 'defaultRoute', perm: 'changeDefaultBeat', label: 'Optional Default Route', normalize: (v) => String(v ?? '').trim() || undefined },
+    ];
+
+    const changes: Array<{ key: keyof Retailer; label: string; oldVal: unknown; newVal: unknown }> = [];
+
+    for (const def of FIELD_MAP) {
+      if (!(def.key in body) || body[def.key] === undefined) continue;
+      const nextVal = def.normalize ? def.normalize(body[def.key]) : body[def.key];
+      const prevVal = ret[def.key];
+      const prevStr = prevVal === undefined || prevVal === null ? '' : String(prevVal);
+      const nextStr = nextVal === undefined || nextVal === null ? '' : String(nextVal);
+      if (prevStr === nextStr) continue;
+
+      if (!perms[def.perm]) {
+        res.status(403).json({
+          error: `Permission denied: You do not have "${def.perm}" permission to modify ${def.label}.`,
+          deniedPermission: def.perm,
+          deniedField: def.key,
+        });
+        return;
+      }
+      changes.push({ key: def.key, label: def.label, oldVal: prevVal, newVal: nextVal });
+    }
+
+    // Validate village master if villageId changed
+    const villageChange = changes.find((c) => c.key === 'villageId');
+    if (villageChange && villageChange.newVal) {
+      const vObj = state.villages.find((v) => v.id === String(villageChange.newVal));
+      if (!vObj) {
+        res.status(400).json({ error: 'Selected Village Master record not found.' });
+        return;
+      }
+      ret.villageId = vObj.id;
+      ret.village = vObj.name;
+      if (vObj.district && !changes.some((c) => c.key === 'district')) ret.district = vObj.district;
+      if (vObj.pincode && !changes.some((c) => c.key === 'pincode') && !ret.pincode) ret.pincode = vObj.pincode;
+    }
+
+    const nowIso = new Date().toISOString();
+    const insertHist = db.prepare(
+      `INSERT INTO shop_profile_change_history (id, retailer_id, field_name, old_value, new_value, reason, actor_id, actor_name, actor_role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    for (const ch of changes) {
+      if (ch.key === 'villageId') continue; // already applied with Village Master lookup
+      (ret as unknown as Record<string, unknown>)[ch.key] = ch.newVal;
+      if (ch.key === 'panCard') ret.panNumber = ch.newVal as string | undefined;
+      if (ch.key === 'aadharCard') ret.aadharNumber = ch.newVal as string | undefined;
+    }
+
+    for (const ch of changes) {
+      insertHist.run(
+        `sph-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        ret.id,
+        ch.label,
+        ch.oldVal === undefined || ch.oldVal === null ? '' : String(ch.oldVal),
+        ch.newVal === undefined || ch.newVal === null ? '' : String(ch.newVal),
+        finalReason,
+        actor.id,
+        actor.name,
+        actor.role,
+        nowIso
+      );
+    }
+
+    // Sync linked Shopkeeper user contact details if changed (never alters internal user ID or visit history!)
+    const retUser = state.users.find((u) => u.retailerId === ret.id);
+    if (retUser) {
+      retUser.name = `${ret.ownerName} (${ret.shopName})`;
+      retUser.phone = ret.phone;
+      if (ret.email) retUser.email = ret.email;
+    }
+
+    if (changes.length > 0) {
+      const summaryDesc = changes.map((c) => `${c.label}: "${c.oldVal ?? ''}" → "${c.newVal ?? ''}"`).join('; ');
+      if (!Array.isArray(ret.kycHistory)) ret.kycHistory = [];
+      ret.kycHistory.unshift({
+        id: `kych-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        action: 'PROFILE_UPDATED',
+        actorId: actor.id,
+        actorName: actor.name,
+        actorRole: actor.role,
+        remarks: `${summaryDesc} | Reason: ${finalReason}`,
+        timestamp: nowIso,
+      });
+      pushAudit(state, actor, 'SHOPKEEPER_APPROVE', `Shop Profile Updated: ${ret.shopName}`, `${summaryDesc} | Reason: ${finalReason}`, {
+        shopkeeperName: ret.shopName,
+        reason: finalReason,
+      });
+      saveState(state);
+    }
+
+    res.json({
+      success: true,
+      updatedFields: changes.map((c) => ({ field: c.key, label: c.label, oldValue: c.oldVal ?? '', newValue: c.newVal ?? '' })),
+      retailer: sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
+      bootstrap: buildBootstrapForUser(state, actor),
+    });
+  });
+
+  // GET /api/shopkeeper/my-profile — Logged-in Shopkeeper views own full saved details, KYC docs & visit history
+  app.get('/api/shopkeeper/my-profile', requireAuth, requireRoles('RETAILER'), (req: AuthedRequest, res: Response) => {
+    const actor = req.authUser!;
+    const state = loadState();
+    const ret = state.retailers.find((r) => r.id === actor.retailerId);
+    if (!ret) {
+      res.status(404).json({ error: 'Shop profile not found.' });
+      return;
+    }
+    const encDocs = listKycDocSummariesForRetailer(ret.id);
+    const kycVerificationStatus = computeShopKycVerificationStatus(ret, encDocs);
+    const visits = mergeDynamicShopVisits(state, ret.id);
+    const beat = state.beats.find((b) => b.id === ret.beatId);
+    const defaultSalesman = state.users.find((u) => u.id === ret.assignedSalesmanId);
+
+    res.json({
+      retailer: {
+        ...sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
+        kycVerificationStatus,
+      },
+      account: {
+        userId: actor.id,
+        username: actor.username || ret.loginId || '',
+        accountStatus: ret.status,
+        kycVerificationStatus,
+        defaultBeatName: beat?.name || '',
+        defaultRoute: ret.defaultRoute || '',
+        defaultSalesmanName: defaultSalesman?.name || '',
+      },
+      kycDocuments: encDocs,
+      visits,
     });
   });
 }

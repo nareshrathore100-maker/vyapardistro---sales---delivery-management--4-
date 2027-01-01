@@ -178,7 +178,7 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+            <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
               {isHi ? 'ऐप अनुमतियाँ और गोपनीयता' : 'App Permissions & Privacy'}
             </h1>
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -218,10 +218,10 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
 
     return (
       <div className="space-y-4">
-        <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+              <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
                 {isHi ? 'सूचना केंद्र' : 'Notifications Centre'}
               </h1>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -247,8 +247,8 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
                 onClick={() => setNotifCategory(cat.id)}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold shrink-0 cursor-pointer ${
                   notifCategory === cat.id
-                    ? 'bg-[#0B1B34] text-white dark:bg-[#1D4ED8]'
-                    : 'bg-[#F1F5F9] dark:bg-[#13233C] text-[#475569] dark:text-[#CBD5E1]'
+                    ? 'bg-[#3B241B] text-white dark:bg-[#3B241B]'
+                    : 'bg-[#EEE5DA] dark:bg-[#3B241B] text-[#475569] dark:text-[#CBD5E1]'
                 }`}
               >
                 {cat.label}
@@ -258,14 +258,14 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         </div>
 
         {filteredNotifications.length === 0 ? (
-          <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-10 text-center space-y-2">
+          <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-10 text-center space-y-2">
             <Bell className="w-9 h-9 text-[#94A3B8] mx-auto" />
-            <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+            <p className="text-sm font-bold text-[#3B241B] dark:text-white">
               {isHi ? 'कोई नई सूचना नहीं है' : 'No notifications in this category'}
             </p>
           </div>
         ) : (
-          <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+          <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
             {filteredNotifications.map((n) => {
               const unread = !readNotifIds.has(n.id);
               const cat = classifyNotification(n);
@@ -277,14 +277,14 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
                     onMarkNotifRead(n.id);
                     onNavigateFromNotification(n);
                   }}
-                  className={`w-full p-4 text-left flex items-start justify-between gap-3 hover:bg-[#F8FAFC] dark:hover:bg-[#13233C] transition-colors cursor-pointer ${
-                    unread ? 'bg-[#EFF6FF]/45 dark:bg-[#1D4ED8]/10' : ''
+                  className={`w-full p-4 text-left flex items-start justify-between gap-3 hover:bg-[#F8FAFC] dark:hover:bg-[#3B241B] transition-colors cursor-pointer ${
+                    unread ? 'bg-[#EEE5DA]/45 dark:bg-[#3B241B]/10' : ''
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {unread && <span className="w-2 h-2 rounded-full bg-[#1D4ED8] shrink-0" />}
-                      <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                      {unread && <span className="w-2 h-2 rounded-full bg-[#3B241B] shrink-0" />}
+                      <p className="text-sm font-bold text-[#3B241B] dark:text-white">
                         {isHi ? n.titleHi || n.titleEn : n.titleEn || n.titleHi}
                       </p>
                       <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
@@ -326,19 +326,19 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
       {
         title: isHi ? 'पर्ची फोटो ऑर्डर' : 'Upload Order Image',
         subtitle: isHi ? 'हाथ से लिखी ऑर्डर पर्ची अपलोड करें' : 'Camera or gallery photo order',
-        icon: <Camera className="w-5 h-5 text-[#0F9D8A]" />,
+        icon: <Camera className="w-5 h-5 text-[#C9A06A]" />,
         onClick: onOpenPhotoOrder,
       },
       {
         title: isHi ? 'स्कीम और ऑफ़र' : 'Schemes & Offers',
         subtitle: isHi ? 'मोनिका इंडस्ट्रीज की चालू स्कीम देखें' : 'Active retailer offers from Admin',
-        icon: <Tag className="w-5 h-5 text-[#0F766E]" />,
+        icon: <Tag className="w-5 h-5 text-[#5A3828]" />,
         onClick: () => onNavigate('schemes'),
       },
       {
         title: isHi ? 'बिल और इनवॉइस' : 'My Bills & Invoices',
         subtitle: isHi ? 'BUSY बिल और पेमेंट रसीद देखें' : 'View & download official BUSY bills',
-        icon: <FileText className="w-5 h-5 text-[#1D4ED8]" />,
+        icon: <FileText className="w-5 h-5 text-[#3B241B]" />,
         onClick: () => onNavigate('invoices'),
       },
       {
@@ -350,20 +350,20 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
       {
         title: isHi ? 'सूचना केंद्र' : 'Notifications Centre',
         subtitle: isHi ? 'ऑर्डर, पैकिंग और पेमेंट अलर्ट' : 'Categorized alerts & notices',
-        icon: <Bell className="w-5 h-5 text-[#1D4ED8]" />,
+        icon: <Bell className="w-5 h-5 text-[#3B241B]" />,
         onClick: () => onNavigate('notifications'),
       },
       {
         title: isHi ? 'शॉप प्रोफ़ाइल और सेटिंग्स' : 'Shop Profile & Settings',
         subtitle: isHi ? 'सरल मोड, भाषा, थीम, KYC व नोटिफिकेशन' : 'Easy Mode, Language, Theme, KYC',
-        icon: <Sparkles className="w-5 h-5 text-[#0F9D8A]" />,
+        icon: <Sparkles className="w-5 h-5 text-[#C9A06A]" />,
         onClick: () => onNavigate('settings'),
         badge: isEasyMode ? (isHi ? 'सरल मोड' : 'Easy') : undefined,
       },
       {
         title: isHi ? 'ऐप अनुमतियाँ और गोपनीयता' : 'App Permissions & Privacy',
         subtitle: isHi ? 'कैमरा, फ़ोटो, लोकेशन व प्राइवेसी कंट्रोल' : 'Camera, gallery, GPS & privacy',
-        icon: <Shield className="w-5 h-5 text-[#0F766E]" />,
+        icon: <Shield className="w-5 h-5 text-[#5A3828]" />,
         onClick: () => onNavigate('permissions'),
       },
       ...(offlinePendingCount > 0
@@ -381,21 +381,21 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
     return (
       <div className="space-y-5">
         {/* Compact Shop Card */}
-        <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             {retailer?.photoUrl ? (
               <img
                 src={retailer.photoUrl}
                 alt={retailer.shopName}
-                className="w-12 h-12 rounded-xl object-cover border border-[#E2E8F0] dark:border-[#243957]"
+                className="w-12 h-12 rounded-xl object-cover border border-[#E5D8C8] dark:border-[#243957]"
               />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white font-bold flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white font-bold flex items-center justify-center shrink-0">
                 {getShopInitials(retailer?.shopName, ownerName)}
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-base font-bold text-[#0B1B34] dark:text-white truncate">
+              <h1 className="text-base font-bold text-[#3B241B] dark:text-white truncate">
                 {retailer?.shopName || ownerName}
               </h1>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
@@ -407,7 +407,7 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="h-9 px-3.5 rounded-lg bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer shrink-0"
+            className="h-9 px-3.5 rounded-lg bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold cursor-pointer shrink-0"
           >
             {isHi ? 'सेटिंग्स' : 'Settings'}
           </button>
@@ -420,17 +420,17 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
               key={sc.title}
               type="button"
               onClick={sc.onClick}
-              className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#1D4ED8]/50 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+              className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#3B241B]/50 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] flex items-center justify-center shrink-0">
                   {sc.icon}
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-[#0B1B34] dark:text-white truncate">{sc.title}</p>
+                    <p className="text-sm font-bold text-[#3B241B] dark:text-white truncate">{sc.title}</p>
                     {sc.badge && (
-                      <span className="text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
+                      <span className="text-[11px] font-semibold text-[#5A3828] dark:text-[#2DD4BF]">
                         · {sc.badge}
                       </span>
                     )}
@@ -445,9 +445,9 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
 
         {/* Downloadable Official Catalogues (if any configured by Admin) */}
         {catalogues.length > 0 && (
-          <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
-            <h2 className="text-sm font-bold text-[#0B1B34] dark:text-white mb-3 flex items-center gap-2">
-              <Download className="w-4 h-4 text-[#0F9D8A]" />
+          <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
+            <h2 className="text-sm font-bold text-[#3B241B] dark:text-white mb-3 flex items-center gap-2">
+              <Download className="w-4 h-4 text-[#C9A06A]" />
               <span>{isHi ? 'कंपनी कैटलॉग डाउनलोड करें' : 'Download Product Catalogues'}</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -456,15 +456,15 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
                   key={cat.id}
                   type="button"
                   onClick={() => onOpenCataloguePdf(cat)}
-                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] hover:bg-[#EFF6FF] dark:hover:bg-[#1A3052] flex items-center justify-between gap-3 text-left cursor-pointer"
+                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] hover:bg-[#EEE5DA] dark:hover:bg-[#1A3052] flex items-center justify-between gap-3 text-left cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#0B1B34] dark:text-white truncate">{cat.title}</p>
+                    <p className="text-xs font-bold text-[#3B241B] dark:text-white truncate">{cat.title}</p>
                     <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
                       {cat.brand || cat.category || 'Monika Industries'}
                     </p>
                   </div>
-                  <Download className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+                  <Download className="w-4 h-4 text-[#3B241B] dark:text-[#60A5FA] shrink-0" />
                 </button>
               ))}
             </div>
@@ -492,7 +492,7 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+        <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
           {isHi ? 'शॉप प्रोफ़ाइल और सेटिंग्स' : 'Shop Profile & Settings'}
         </h1>
         <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -503,11 +503,11 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
       </div>
 
       {/* Group 1: Easy Mode / Standard Mode Switcher (Persisted in Backend DB) */}
-      <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#0F9D8A]" />
+            <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#C9A06A]" />
               <span>{isHi ? 'ऐप उपयोग मोड (सरल मोड / स्टैंडर्ड मोड)' : 'Shopkeeper Mode (Easy Mode / Standard Mode)'}</span>
             </h2>
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
@@ -519,7 +519,7 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         </div>
 
         {!easyModeAvailable ? (
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#E2E8F0] dark:border-[#243957] text-xs text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#E5D8C8] dark:border-[#243957] text-xs text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
             <Lock className="w-4 h-4 shrink-0" />
             <span>
               {isHi
@@ -535,15 +535,15 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
               onClick={() => handleSwitchMode('EASY')}
               className={`p-4 rounded-xl border text-left transition-colors cursor-pointer ${
                 isEasyMode
-                  ? 'border-[#0F9D8A] bg-[#ECFDF5]/70 dark:bg-[#0F2F2A]'
-                  : 'border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#CBD5E1]'
+                  ? 'border-[#C9A06A] bg-[#ECFDF5]/70 dark:bg-[#0F2F2A]'
+                  : 'border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#CBD5E1]'
               }`}
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                <p className="text-sm font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'सरल मोड (Easy Mode)' : 'Easy Mode'}
                 </p>
-                {isEasyMode && <CheckCircle2 className="w-4 h-4 text-[#0F9D8A]" />}
+                {isEasyMode && <CheckCircle2 className="w-4 h-4 text-[#C9A06A]" />}
               </div>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
                 {isHi
@@ -558,15 +558,15 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
               onClick={() => handleSwitchMode('STANDARD')}
               className={`p-4 rounded-xl border text-left transition-colors cursor-pointer ${
                 !isEasyMode
-                  ? 'border-[#1D4ED8] bg-[#EFF6FF]/70 dark:bg-[#172C4D]'
-                  : 'border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#CBD5E1]'
+                  ? 'border-[#3B241B] bg-[#EEE5DA]/70 dark:bg-[#172C4D]'
+                  : 'border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#CBD5E1]'
               }`}
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                <p className="text-sm font-bold text-[#3B241B] dark:text-white">
                   {isHi ? 'स्टैंडर्ड मोड (Standard Mode)' : 'Standard Mode'}
                 </p>
-                {!isEasyMode && <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />}
+                {!isEasyMode && <CheckCircle2 className="w-4 h-4 text-[#3B241B] dark:text-[#60A5FA]" />}
               </div>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
                 {isHi
@@ -578,15 +578,15 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         )}
 
         {modeFeedback && (
-          <p className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">{modeFeedback}</p>
+          <p className="text-xs font-semibold text-[#5A3828] dark:text-[#2DD4BF]">{modeFeedback}</p>
         )}
       </section>
 
       {/* Group 2: Language & Theme */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-3">
-          <h2 className="text-sm font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+        <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-3">
+          <h2 className="text-sm font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+            <Globe className="w-4 h-4 text-[#3B241B] dark:text-[#60A5FA]" />
             <span>{isHi ? 'भाषा चुनें' : 'Display Language'}</span>
           </h2>
           <div className="grid grid-cols-2 gap-2.5">
@@ -600,7 +600,7 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
                 onClick={() => onSetLanguage(l.id)}
                 className={`h-11 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                   language === l.id
-                    ? 'bg-[#0B1B34] text-white border-[#0B1B34] dark:bg-[#1D4ED8] dark:border-[#1D4ED8]'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B] dark:bg-[#3B241B] dark:border-[#3B241B]'
                     : 'border-[#CBD5E1] dark:border-[#243957] text-[#334155] dark:text-[#CBD5E1]'
                 }`}
               >
@@ -611,8 +611,8 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-3">
-          <h2 className="text-sm font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
+        <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-3">
+          <h2 className="text-sm font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
             <Sun className="w-4 h-4 text-[#D97706]" />
             <span>{isHi ? 'थीम (लाइट / डार्क)' : 'Appearance Theme'}</span>
           </h2>
@@ -628,7 +628,7 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
                 onClick={() => onSetTheme(th.id)}
                 className={`h-11 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                   themePreference === th.id
-                    ? 'bg-[#0B1B34] text-white border-[#0B1B34] dark:bg-[#1D4ED8] dark:border-[#1D4ED8]'
+                    ? 'bg-[#3B241B] text-white border-[#3B241B] dark:bg-[#3B241B] dark:border-[#3B241B]'
                     : 'border-[#CBD5E1] dark:border-[#243957] text-[#334155] dark:text-[#CBD5E1]'
                 }`}
               >
@@ -641,16 +641,16 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
       </section>
 
       {/* Group 3: My Shop Profile, Address, Village/Area & KYC (Protected Fields Read-Only) */}
-      <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-4">
+      <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-            <Store className="w-4 h-4 text-[#0F9D8A]" />
+          <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+            <Store className="w-4 h-4 text-[#C9A06A]" />
             <span>{isHi ? 'मेरी दुकान प्रोफ़ाइल और KYC विवरण' : 'My Shop Profile & KYC Details'}</span>
           </h2>
           <button
             type="button"
             onClick={onOpenProfileEdit}
-            className="h-9 px-3.5 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+            className="h-9 px-3.5 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
           >
             <Edit3 className="w-3.5 h-3.5" />
             <span>{isHi ? 'प्रोफ़ाइल बदलाव अनुरोध' : 'Request Profile Edit'}</span>
@@ -658,38 +658,38 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B]">
             <p className="text-[#64748B] dark:text-[#94A3B8]">{isHi ? 'दुकान का नाम' : 'Shop Name'}</p>
-            <p className="font-bold text-[#0B1B34] dark:text-white mt-0.5">{retailer?.shopName || '—'}</p>
+            <p className="font-bold text-[#3B241B] dark:text-white mt-0.5">{retailer?.shopName || '—'}</p>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B]">
             <p className="text-[#64748B] dark:text-[#94A3B8]">{isHi ? 'मालिक का नाम' : 'Owner Name'}</p>
-            <p className="font-bold text-[#0B1B34] dark:text-white mt-0.5">{retailer?.ownerName || ownerName}</p>
+            <p className="font-bold text-[#3B241B] dark:text-white mt-0.5">{retailer?.ownerName || ownerName}</p>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B]">
             <p className="text-[#64748B] dark:text-[#94A3B8] flex items-center gap-1">
               <Phone className="w-3 h-3" />
               <span>{isHi ? 'मोबाइल नंबर' : 'Mobile Number'}</span>
             </p>
-            <p className="font-bold text-[#0B1B34] dark:text-white mt-0.5">{retailer?.phone || '—'}</p>
+            <p className="font-bold text-[#3B241B] dark:text-white mt-0.5">{retailer?.phone || '—'}</p>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B]">
             <p className="text-[#64748B] dark:text-[#94A3B8] flex items-center gap-1">
               <MapPin className="w-3 h-3" />
               <span>{isHi ? 'गाँव / क्षेत्र (एडमिन नियंत्रित)' : 'Village / Area (Admin Locked)'}</span>
             </p>
-            <p className="font-bold text-[#0B1B34] dark:text-white mt-0.5">
+            <p className="font-bold text-[#3B241B] dark:text-white mt-0.5">
               {retailer?.village || '—'}
               {retailer?.areaName ? ` · ${retailer.areaName}` : ''}
             </p>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B]">
             <p className="text-[#64748B] dark:text-[#94A3B8]">{isHi ? 'पता' : 'Shop Address'}</p>
-            <p className="font-bold text-[#0B1B34] dark:text-white mt-0.5">{retailer?.address || '—'}</p>
+            <p className="font-bold text-[#3B241B] dark:text-white mt-0.5">{retailer?.address || '—'}</p>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B]">
             <p className="text-[#64748B] dark:text-[#94A3B8]">{isHi ? 'KYC / अनुमोदन स्थिति' : 'KYC & Approval Status'}</p>
-            <p className="font-bold text-[#0F766E] dark:text-[#2DD4BF] mt-0.5">
+            <p className="font-bold text-[#5A3828] dark:text-[#2DD4BF] mt-0.5">
               {retailer?.status || 'APPROVED'}
               {retailer?.gstNumber ? ` · GST: ${retailer.gstNumber}` : ''}
             </p>
@@ -703,9 +703,9 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
       </section>
 
       {/* Group 4: Notification Preferences (Persisted in Backend DB) */}
-      <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-3">
-        <h2 className="text-sm sm:text-base font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-          <Bell className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+      <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h2 className="text-sm sm:text-base font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+          <Bell className="w-4 h-4 text-[#3B241B] dark:text-[#60A5FA]" />
           <span>{isHi ? 'नोटिफिकेशन प्राथमिकताएँ' : 'Notification Preferences'}</span>
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -729,16 +729,16 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
                 onClick={() => void onUpdateNotifPrefs({ [item.key]: !on })}
                 className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   on
-                    ? 'border-[#0F9D8A]/40 bg-[#ECFDF5]/50 dark:bg-[#0F2F2A]/60'
-                    : 'border-[#E2E8F0] dark:border-[#1E2F49]'
+                    ? 'border-[#C9A06A]/40 bg-[#ECFDF5]/50 dark:bg-[#0F2F2A]/60'
+                    : 'border-[#E5D8C8] dark:border-[#4A3124]'
                 }`}
               >
-                <span className="text-xs font-semibold text-[#0B1B34] dark:text-white">
+                <span className="text-xs font-semibold text-[#3B241B] dark:text-white">
                   {isHi ? item.hi : item.en}
                 </span>
                 <span
                   className={`w-5 h-5 rounded-md flex items-center justify-center ${
-                    on ? 'bg-[#0F9D8A] text-white' : 'bg-[#E2E8F0] dark:bg-[#1E2F49] text-transparent'
+                    on ? 'bg-[#C9A06A] text-white' : 'bg-[#E5D8C8] dark:bg-[#4A3124] text-transparent'
                   }`}
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -754,12 +754,12 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         <button
           type="button"
           onClick={() => onNavigate('permissions')}
-          className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#0F9D8A] text-left flex items-center justify-between gap-2 cursor-pointer"
+          className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#C9A06A] text-left flex items-center justify-between gap-2 cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <Shield className="w-5 h-5 text-[#0F9D8A]" />
+            <Shield className="w-5 h-5 text-[#C9A06A]" />
             <div>
-              <p className="text-xs font-bold text-[#0B1B34] dark:text-white">
+              <p className="text-xs font-bold text-[#3B241B] dark:text-white">
                 {isHi ? 'ऐप अनुमतियाँ व गोपनीयता' : 'Permissions & Privacy'}
               </p>
               <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -773,12 +773,12 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         <button
           type="button"
           onClick={() => onNavigate('complaints')}
-          className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#1D4ED8] text-left flex items-center justify-between gap-2 cursor-pointer"
+          className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#3B241B] text-left flex items-center justify-between gap-2 cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <MessageSquare className="w-5 h-5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+            <MessageSquare className="w-5 h-5 text-[#3B241B] dark:text-[#60A5FA]" />
             <div>
-              <p className="text-xs font-bold text-[#0B1B34] dark:text-white">
+              <p className="text-xs font-bold text-[#3B241B] dark:text-white">
                 {isHi ? 'सहायता और संपर्क' : 'Help & Support'}
               </p>
               <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -792,12 +792,12 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
         <button
           type="button"
           onClick={() => setShowTermsModal(true)}
-          className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] hover:border-[#1D4ED8] text-left flex items-center justify-between gap-2 cursor-pointer"
+          className="p-4 rounded-2xl bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] hover:border-[#3B241B] text-left flex items-center justify-between gap-2 cursor-pointer"
         >
           <div className="flex items-center gap-3">
             <BookOpen className="w-5 h-5 text-[#475569] dark:text-[#CBD5E1]" />
             <div>
-              <p className="text-xs font-bold text-[#0B1B34] dark:text-white">
+              <p className="text-xs font-bold text-[#3B241B] dark:text-white">
                 {isHi ? 'नियम और शर्तें' : 'Terms & Conditions'}
               </p>
               <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -830,16 +830,16 @@ export const ShopkeeperMoreAndSettingsView: React.FC<ShopkeeperMoreAndSettingsVi
 
       {/* Terms Modal */}
       {showTermsModal && (
-        <div className="fixed inset-0 z-50 bg-[#07111F]/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg max-h-[82vh] bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E2F49] flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#0B1B34] dark:text-white">
+        <div className="fixed inset-0 z-50 bg-[#1A120E]/65 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg max-h-[82vh] bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-[#E5D8C8] dark:border-[#4A3124] flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#3B241B] dark:text-white">
                 {activeTerms?.title || (isHi ? 'नियम और शर्तें — मोनिका इंडस्ट्रीज' : 'Terms & Conditions — Monika Industries')}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowTermsModal(false)}
-                className="text-xs font-semibold text-[#1D4ED8] cursor-pointer"
+                className="text-xs font-semibold text-[#3B241B] cursor-pointer"
               >
                 {isHi ? 'बंद करें' : 'Close'}
               </button>

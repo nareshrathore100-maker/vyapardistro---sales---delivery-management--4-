@@ -19,6 +19,11 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Order, Product, Retailer } from '../../types';
 import { SafeImage } from '../common/SafeImage';
+import {
+  evaluateCompanyVillageVisibility,
+  evaluateProductVillageVisibility,
+  resolveVillageContext,
+} from '../../utils/villageVisibility';
 
 interface BillerCreateOrderModalProps {
   open: boolean;
@@ -53,6 +58,8 @@ export const BillerCreateOrderModal: React.FC<BillerCreateOrderModalProps> = ({
     products,
     orders,
     payments,
+    villages: villageMaster,
+    villageVisibilityRules,
     createOrder,
   } = useApp();
 
@@ -134,16 +141,35 @@ export const BillerCreateOrderModal: React.FC<BillerCreateOrderModalProps> = ({
     };
   }, [selectedRetailer, orders, payments]);
 
-  // Active available products (strictly synchronized with existing catalogue)
-  const availableProducts = useMemo(
+  const selectedShopVillageCtx = useMemo(
     () =>
-      products.filter(
-        (p) => p.isActive !== false && (!p.availability || p.availability === 'AVAILABLE')
-      ),
-    [products]
+      selectedRetailer
+        ? resolveVillageContext(
+            { villageId: selectedRetailer.villageId, village: selectedRetailer.village },
+            villageMaster
+          )
+        : null,
+    [selectedRetailer, villageMaster]
   );
 
-  // Company cards with product count & logo
+  // Active available products strictly filtered by selected shop's registered village visibility
+  const availableProducts = useMemo(
+    () =>
+      products.filter((p) => {
+        if (p.isActive === false) return false;
+        if (p.availability && p.availability !== 'AVAILABLE') return false;
+        if (!selectedShopVillageCtx) return true;
+        return evaluateProductVillageVisibility({
+          product: p,
+          village: selectedShopVillageCtx,
+          companies,
+          rules: villageVisibilityRules,
+        }).visible;
+      }),
+    [products, selectedShopVillageCtx, companies, villageVisibilityRules]
+  );
+
+  // Company cards with product count & logo (respecting village visibility)
   const companyCards = useMemo(() => {
     const counts = new Map<string, number>();
     availableProducts.forEach((p) => {
@@ -155,6 +181,16 @@ export const BillerCreateOrderModal: React.FC<BillerCreateOrderModalProps> = ({
 
     companies
       .filter((c) => c.status !== 'INACTIVE')
+      .filter((c) =>
+        selectedShopVillageCtx
+          ? evaluateCompanyVillageVisibility({
+              companyName: c.name,
+              village: selectedShopVillageCtx,
+              companies,
+              companyRules: villageVisibilityRules.companyRules,
+            }).visible
+          : true
+      )
       .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999) || a.name.localeCompare(b.name))
       .forEach((c) => {
         const cnt = counts.get(c.name) || 0;
@@ -172,7 +208,7 @@ export const BillerCreateOrderModal: React.FC<BillerCreateOrderModalProps> = ({
 
     const q = companySearch.trim().toLowerCase();
     return q ? list.filter((c) => c.name.toLowerCase().includes(q)) : list;
-  }, [companies, availableProducts, companySearch]);
+  }, [companies, availableProducts, companySearch, selectedShopVillageCtx, villageVisibilityRules.companyRules]);
 
   const visibleProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
@@ -444,6 +480,31 @@ export const BillerCreateOrderModal: React.FC<BillerCreateOrderModalProps> = ({
                           key={r.id}
                           type="button"
                           onClick={() => {
+                            if (r.id !== selectedRetailerId) {
+                              const nextVillageCtx = resolveVillageContext(
+                                { villageId: r.villageId, village: r.village },
+                                villageMaster
+                              );
+                              setCart((prev) => {
+                                const filtered: Record<string, CartEntry> = {};
+                                Object.entries(prev).forEach(([pid, entry]) => {
+                                  const prod = products.find((p) => p.id === pid);
+                                  if (
+                                    prod &&
+                                    evaluateProductVillageVisibility({
+                                      product: prod,
+                                      village: nextVillageCtx,
+                                      companies,
+                                      rules: villageVisibilityRules,
+                                    }).visible
+                                  ) {
+                                    filtered[pid] = entry;
+                                  }
+                                });
+                                return filtered;
+                              });
+                              setSelectedCompany('ALL');
+                            }
                             setSelectedRetailerId(r.id);
                             setError(null);
                           }}
@@ -598,7 +659,7 @@ export const BillerCreateOrderModal: React.FC<BillerCreateOrderModalProps> = ({
                       <span className="font-normal text-[#718096]">({selectedRetailer.village})</span>
                     </div>
                     <div className="text-[10px] text-[#0F9D91] font-semibold">
-                      आप एक ही ऑर्डर में कई कंपनियों (Multi-Company) के प्रोडक्ट्स जोड़ सकते हैं।
+                      Village Visibility Applied: {selectedRetailer.village} · आप एक ही ऑर्डर में कई कंपनियों के उपलब्ध प्रोडक्ट्स जोड़ सकते हैं।
                     </div>
                   </div>
                 </div>

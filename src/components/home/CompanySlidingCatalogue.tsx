@@ -138,13 +138,13 @@ const PublicProductCard: React.FC<ProductCardProps> = ({
             onOpenProductModal(prod);
           }}
           aria-label={`Quick view ${prod.name}`}
-          className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-[#0B1528]/80 text-white backdrop-blur-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100 flex items-center justify-center transition hover:bg-[#0D7A6F] cursor-pointer"
+          className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-[#3B241B]/85 text-white backdrop-blur-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100 flex items-center justify-center transition hover:bg-[#5A3828] cursor-pointer"
         >
           <Eye className="w-3.5 h-3.5" />
         </button>
 
         {pattern.showAvailabilityBadge !== false && isUnavailable && (
-          <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded bg-[#0B1528]/85 text-[#FAF8F4] text-[10px] font-semibold tracking-wide">
+          <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded bg-[#3B241B]/90 text-[#F6F1E8] text-[10px] font-semibold tracking-wide">
             {isHindi ? 'अस्थायी अनुपलब्ध' : 'Currently Unavailable'}
           </span>
         )}
@@ -198,7 +198,7 @@ const PublicProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               onClick={onOpenLogin}
-              className="flex-1 py-2 px-2.5 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] hover:bg-[#16366B] dark:hover:bg-[#129486] text-[#FAF8F4] text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-2 px-2.5 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>{isHindi ? 'ऑर्डर करें' : 'Order'}</span>
@@ -252,7 +252,7 @@ const SlidingSectionRow: React.FC<SectionRowProps> = ({
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-4 pb-3 border-b border-[var(--erp-border)]">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-[#0B1528] dark:bg-[#172644] text-[#C8A258] border border-[#C8A258]/25 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#3B241B] text-[#C9A06A] border border-[#C9A06A]/25 flex items-center justify-center shrink-0">
             {icon === 'CATEGORY' ? <Layers className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
           </div>
           <div className="min-w-0">
@@ -507,10 +507,10 @@ export const CompanySlidingCatalogue: React.FC<CompanySlidingCatalogueProps> = (
         <button
           type="button"
           onClick={onOpenLogin}
-          className="self-start md:self-auto px-5 py-2.5 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] hover:bg-[#16366B] dark:hover:bg-[#129486] text-[#FAF8F4] text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer shrink-0"
+          className="self-start md:self-auto px-5 py-2.5 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer shrink-0"
         >
           <span>{isHindi ? 'दुकानदार लॉगिन कर ऑर्डर करें' : 'Login to Place Orders'}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-[#C8A258] dark:text-white" />
+          <ArrowRight className="w-3.5 h-3.5 text-[#C9A06A]" />
         </button>
       </div>
 
@@ -579,8 +579,8 @@ export const CompanySlidingCatalogue: React.FC<CompanySlidingCatalogueProps> = (
                   onClick={() => setSelectedCategory(catId)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
                     active
-                      ? 'bg-[#0B1528] dark:bg-[#0D7A6F] text-[#FAF8F4] border-[#0B1528] dark:border-[#0D7A6F]'
-                      : 'bg-transparent text-[var(--erp-muted)] border-[var(--erp-border)] hover:text-[var(--erp-text)] hover:border-[var(--erp-gold)]'
+                      ? 'bg-[#3B241B] text-white border-[#3B241B]'
+                      : 'bg-transparent text-[var(--erp-muted)] border-[var(--erp-border)] hover:text-[var(--erp-text)] hover:border-[#3B241B]'
                   }`}
                 >
                   {label}
@@ -787,7 +787,7 @@ export const CompanySlidingCatalogue: React.FC<CompanySlidingCatalogueProps> = (
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="px-3.5 py-2 rounded-lg bg-[#0B1528] dark:bg-[#0D7A6F] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white text-xs font-semibold cursor-pointer"
                 >
                   {isHindi ? 'ऑर्डर करें' : 'Order'}
                 </button>

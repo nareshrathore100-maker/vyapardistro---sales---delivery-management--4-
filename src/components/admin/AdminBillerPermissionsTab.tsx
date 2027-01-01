@@ -61,6 +61,7 @@ const BILLER_PERMISSION_ITEMS: Array<{ key: BillerPermissionKey; label: string; 
   { key: 'stockIncrease', label: 'Stock Increase (+)', desc: 'प्रोडक्ट स्टॉक बढ़ाने (Increase) का अधिकार' },
   { key: 'stockDecrease', label: 'Stock Decrease (-)', desc: 'प्रोडक्ट स्टॉक घटाने (Decrease) का अधिकार' },
   { key: 'toggleProductVisibility', label: 'Hide / Show Product (Visibility)', desc: 'प्रोडक्ट को दुकानदार/सेल्समैन के लिए Hide/Show करने का अधिकार' },
+  { key: 'manageVillageVisibility', label: 'Manage Product & Area Village Visibility', desc: 'गाँव-वार कंपनी और प्रोडक्ट दृश्यता (Show/Hide, Bulk Control व History) प्रबंधित करने का अधिकार' },
   { key: 'markOutOfStock', label: 'Mark Product Out of Stock / Available', desc: 'प्रोडक्ट को उपलब्ध या स्टॉक समाप्त (Out of Stock) करने का अधिकार' },
   { key: 'deactivateProduct', label: 'Deactivate / Archive Product', desc: 'लेनदेन वाले प्रोडक्ट को सुरक्षित रूप से निष्क्रिय (Archive) करने का अधिकार' },
   { key: 'deleteEligibleProduct', label: 'Delete Eligible Product (Zero Transactions)', desc: 'बिना किसी पुराने लेनदेन वाले प्रोडक्ट को स्थायी रूप से हटाने का उच्च अधिकार' },
@@ -69,6 +70,14 @@ const BILLER_PERMISSION_ITEMS: Array<{ key: BillerPermissionKey; label: string; 
   { key: 'overrideSortLock', label: 'Override Sort Sequence Lock', desc: 'लॉक होने के बावजूद कंपनी/प्रोडक्ट क्रम बदलने का अधिकार' },
   { key: 'createAccountAdjustment', label: 'Shopkeeper Account Adjustment', desc: 'दुकानदार खाते में छूट/क्रेडिट/डेबिट/कम-अधिक समायोजन का अधिकार' },
   { key: 'reassignStuckPacking', label: 'Reassign Held / Stuck Packing', desc: 'केवल होल्ड या अटकी पैकिंग को दूसरे पैकर को सौंपने का अधिकार' },
+  { key: 'editBasicShopDetails', label: 'Shop Profile: Edit Basic Shop Details', desc: 'दुकान का नाम, मालिक का नाम, मोबाइल, व्हाट्सएप, ईमेल व श्रेणी संपादित करने का अधिकार' },
+  { key: 'editShopAddress', label: 'Shop Profile: Edit Address, Village & PIN', desc: 'दुकान का पता, गाँव, तहसील, जिला व पिन कोड संपादित करने का अधिकार' },
+  { key: 'editShopGstDetails', label: 'Shop Profile: Edit GST, PAN & Aadhaar', desc: 'दुकान का GSTIN, PAN, आधार व पंजीकृत व्यवसाय नाम बदलने का विशेष अधिकार' },
+  { key: 'editShopCreditLimit', label: 'Shop Profile: Edit Credit Limit & Terms', desc: 'दुकानदार की क्रेडिट लिमिट, क्रेडिट दिन और भुगतान शर्तें बदलने का उच्च अधिकार' },
+  { key: 'uploadReplaceKycDocs', label: 'Shop Profile: Upload / Replace KYC Docs', desc: 'दुकान के KYC दस्तावेज व फ़ोटो अपलोड या बदलने का अधिकार' },
+  { key: 'verifyKycDocs', label: 'Shop Profile: Verify / Reject KYC Docs', desc: 'दुकान के KYC दस्तावेजों को सत्यापित, अस्वीकृत या Re-KYC अनुरोध करने का अधिकार' },
+  { key: 'changeDefaultSalesman', label: 'Shop Profile: Change Optional Default Salesman', desc: 'दुकान का वैकल्पिक डिफ़ॉल्ट सेल्समैन बदलने का अधिकार (पुराने विज़िट रिकॉर्ड नहीं बदलते)' },
+  { key: 'changeDefaultBeat', label: 'Shop Profile: Change Optional Default Beat & Route', desc: 'दुकान का वैकल्पिक डिफ़ॉल्ट बीट/रूट बदलने का अधिकार (पुराने विज़िट रिकॉर्ड नहीं बदलते)' },
 ];
 
 const buildDefaultProfile = (userId: string): BillerWorkPermissionProfile => {
@@ -133,12 +142,21 @@ const buildDefaultProfile = (userId: string): BillerWorkPermissionProfile => {
     deactivateProduct: isPrimary,
     deleteEligibleProduct: false,
     toggleProductVisibility: isPrimary,
+    manageVillageVisibility: false,
     markOutOfStock: isPrimary,
     manageCompanies: isPrimary,
     adjustStock: isPrimary,
     overrideSortLock: false,
     createAccountAdjustment: isPrimary,
     reassignStuckPacking: isPrimary,
+    editBasicShopDetails: isPrimary,
+    editShopAddress: isPrimary,
+    editShopGstDetails: false,
+    editShopCreditLimit: false,
+    uploadReplaceKycDocs: isPrimary,
+    verifyKycDocs: isPrimary,
+    changeDefaultSalesman: false,
+    changeDefaultBeat: false,
     disabledReasons: {},
   };
 };
@@ -226,19 +244,19 @@ export const AdminBillerPermissionsTab: React.FC = () => {
       <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-indigo-700" />
+            <h2 className="text-base font-black text-[#29221E] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#3B241B]" />
               <span>Biller Work Permissions (प्रति-बिलर स्वतंत्र अधिकार नियंत्रण)</span>
             </h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              प्रत्येक Biller ID के लिए Direct Billing, Self-Packing, Product Master, Account Adjustments व Sort Override अधिकार अलग-अलग Enable/Disable करें।
+            <p className="text-[11px] text-[#66594F] mt-0.5">
+              प्रत्येक Biller ID के लिए Direct Billing, Self-Packing, Shop Profile Field-Level Edit, Product Master व Sort Override अधिकार अलग-अलग Enable/Disable करें।
             </p>
           </div>
           <div className="flex items-center gap-2">
             <select
               value={selectedBiller?.id || ''}
               onChange={e => setSelectedBillerId(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-900"
+              className="px-3 py-2 rounded-xl border border-[#BFAE9B] bg-[#F7F3ED] font-bold text-[#29221E]"
             >
               {billers.map(b => (
                 <option key={b.id} value={b.id}>
@@ -250,25 +268,25 @@ export const AdminBillerPermissionsTab: React.FC = () => {
         </div>
 
         {/* Global Threshold & Sort Lock */}
-        <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/50 flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div className="p-3.5 rounded-xl border border-[#D9CCBC] bg-[#F3EEE6] flex flex-col md:flex-row md:items-end justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Account Adjustment Admin Approval Threshold (₹)</label>
+              <label className="block font-bold text-[#29221E] mb-1">Account Adjustment Admin Approval Threshold (₹)</label>
               <input
                 type="number"
                 min={0}
                 value={adjLimit}
                 onChange={e => setAdjLimit(Number(e.target.value || 0))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono"
+                className="w-full px-3 py-2 rounded-xl border border-[#BFAE9B] bg-white font-mono"
               />
             </div>
             <div className="flex items-center gap-3 pt-4">
-              <label className="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+              <label className="inline-flex items-center gap-2 font-bold text-[#29221E] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={sortLocked}
                   onChange={e => setSortLocked(e.target.checked)}
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded accent-[#3B241B]"
                 />
                 <span>Lock Company & Product Custom Sort Sequence</span>
               </label>
@@ -278,7 +296,7 @@ export const AdminBillerPermissionsTab: React.FC = () => {
             type="button"
             disabled={savingGlobal}
             onClick={handleSaveGlobalControls}
-            className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold cursor-pointer shrink-0"
+            className="px-4 py-2 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] text-white font-bold cursor-pointer shrink-0"
           >
             {savingGlobal ? 'Saving...' : 'Save Global Controls'}
           </button>
@@ -374,7 +392,7 @@ export const AdminBillerPermissionsTab: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-900 disabled:opacity-50 text-white font-bold inline-flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#3B241B] hover:bg-[#5A3828] disabled:opacity-50 text-white font-bold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>{saving ? 'Saving...' : `Save Permissions for ${selectedBiller.name}`}</span>
@@ -385,20 +403,20 @@ export const AdminBillerPermissionsTab: React.FC = () => {
       </div>
 
       {/* Audit History */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-        <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-          <History className="w-4 h-4 text-slate-600" />
+      <div className="bg-white rounded-2xl border border-[#D9CCBC] p-5 space-y-3">
+        <h3 className="font-bold text-sm text-[#29221E] flex items-center gap-2">
+          <History className="w-4 h-4 text-[#5A3828]" />
           <span>Biller Permission Audit Log ({billerAudits.length})</span>
         </h3>
         {billerAudits.length === 0 ? (
-          <p className="text-slate-400 py-4">अभी कोई Biller Permission बदलाव रिकॉर्ड नहीं है।</p>
+          <p className="text-[#66594F] py-4">अभी कोई Biller Permission बदलाव रिकॉर्ड नहीं है।</p>
         ) : (
-          <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+          <div className="divide-y divide-[#E5D8C8] max-h-64 overflow-y-auto">
             {billerAudits.slice(0, 20).map(a => (
               <div key={a.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-slate-900">{a.billerName}</span>
-                  <span className="font-mono text-[11px] text-indigo-700 ml-2">{a.permissionKey}</span>
+                  <span className="font-bold text-[#29221E]">{a.billerName}</span>
+                  <span className="font-mono text-[11px] text-[#5A3828] ml-2">{a.permissionKey}</span>
                   <span className="ml-2 text-slate-600">
                     ({String(a.previousValue)} → <strong>{String(a.newValue)}</strong>)
                   </span>

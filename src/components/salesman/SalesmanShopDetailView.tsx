@@ -2289,18 +2289,31 @@ export const SalesmanShopDetailView: React.FC<SalesmanShopDetailViewProps> = ({
             </div>
           </form>
 
-          {/* Past Visits List */}
+          {/* Past Visits List (Immutable Dynamic Visit History) */}
           <div className="mi-card p-5 space-y-2.5">
-            <h4 className="font-extrabold text-[var(--erp-text)] text-sm">पिछली विज़िट्स ({shopVisitsList.length})</h4>
+            <h4 className="font-extrabold text-[var(--erp-text)] text-sm">
+              Dynamic Shop Visit History — पिछली विज़िट्स ({shopVisitsList.length})
+            </h4>
+            <p className="text-[11px] text-[var(--erp-muted)]">
+              Every visit permanently preserves the actual visiting Salesman, Beat/Route, purpose, and remarks.
+            </p>
             {shopVisitsList.map((v) => (
               <div key={v.id} className="p-3 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)] space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[#0F8C84] dark:text-[#7EE6DE]">{(v.result || 'OTHER').replace(/_/g, ' ')}</span>
+                  <span className="font-bold text-[#3B241B] dark:text-[#E8D0A8]">
+                    {v.salesmanName} · {(v.result || 'OTHER').replace(/_/g, ' ')}
+                  </span>
                   <span className="text-[11px] font-mono tabular-nums text-[var(--erp-muted)]">
                     {new Date(v.startTime).toLocaleString()} ({v.durationMinutes || 0} min)
                   </span>
                 </div>
-                {v.notes && <p className="text-[var(--erp-text)]">{v.notes}</p>}
+                <div className="flex flex-wrap gap-2 text-[11px] text-[var(--erp-muted)]">
+                  {v.actualBeatName && <span>Beat: <strong className="text-[var(--erp-text)]">{v.actualBeatName}</strong></span>}
+                  {v.actualRouteName && <span>Route: <strong className="text-[var(--erp-text)]">{v.actualRouteName}</strong></span>}
+                  {v.visitPurpose && <span>Purpose: <strong className="text-[var(--erp-text)]">{v.visitPurpose}</strong></span>}
+                  {v.orderReference && <span>Order: <strong className="font-mono text-[var(--erp-text)]">{v.orderReference}</strong></span>}
+                </div>
+                {(v.remarks || v.notes) && <p className="text-[var(--erp-text)]">{v.remarks || v.notes}</p>}
                 {v.isProductive && (
                   <span className="inline-block text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                     ✓ Productive Visit

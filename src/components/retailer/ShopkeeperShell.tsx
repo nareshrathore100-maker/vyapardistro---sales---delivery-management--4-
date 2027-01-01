@@ -84,7 +84,7 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
       ]
     : [
         { id: 'home', label: isHi ? 'होम' : 'Home', icon: <Home className="w-4 h-4" /> },
-        { id: 'catalogue', label: isHi ? 'कैटलॉग' : 'Catalogue', icon: <LayoutGrid className="w-4 h-4" /> },
+        { id: 'catalogue', label: isHi ? 'कैटलॉग' : 'Products', icon: <LayoutGrid className="w-4 h-4" /> },
         {
           id: 'orders',
           label: isHi ? 'मेरे ऑर्डर' : 'My Orders',
@@ -94,10 +94,10 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
         { id: 'payments', label: isHi ? 'पेमेंट' : 'Payments', icon: <CreditCard className="w-4 h-4" /> },
         { id: 'repeat_order', label: isHi ? 'रिपीट ऑर्डर' : 'Repeat Order', icon: <RotateCcw className="w-4 h-4" /> },
         { id: 'complaints', label: isHi ? 'सहायता' : 'Support', icon: <Headphones className="w-4 h-4" /> },
-        { id: 'more', label: isHi ? 'अन्य' : 'More', icon: <Menu className="w-4 h-4" /> },
+        { id: 'more', label: isHi ? 'अन्य' : 'Account', icon: <Menu className="w-4 h-4" /> },
       ];
 
-  // Strictly 5 primary bottom destinations on mobile
+  // Strictly 5 primary bottom destinations on mobile (Dark Chocolate + Champagne Gold active state)
   const mobileBottomNav: Array<{
     id: ShopkeeperTab;
     label: string;
@@ -113,13 +113,13 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
     },
     {
       id: 'catalogue',
-      label: isHi ? (isEasyMode ? 'ऑर्डर करें' : 'कैटलॉग') : isEasyMode ? 'Order' : 'Catalogue',
+      label: isHi ? (isEasyMode ? 'ऑर्डर करें' : 'उत्पाद') : isEasyMode ? 'Order' : 'Products',
       icon: <LayoutGrid className="w-5 h-5" />,
       isActive: activeTab === 'catalogue',
     },
     {
       id: 'orders',
-      label: isHi ? 'ऑर्डर' : 'My Orders',
+      label: isHi ? 'ऑर्डर' : 'Orders',
       icon: <Package className="w-5 h-5" />,
       badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
       isActive: activeTab === 'orders' || activeTab === 'image_orders' || activeTab === 'repeat_order',
@@ -132,7 +132,7 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
     },
     {
       id: 'more',
-      label: isHi ? 'अन्य' : 'More',
+      label: isHi ? 'खाता' : 'Account',
       icon: <Menu className="w-5 h-5" />,
       badge: unreadNotifications > 0 ? unreadNotifications : undefined,
       isActive:
@@ -167,11 +167,11 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FA] dark:bg-[#07111F] text-[#0B1B34] dark:text-[#F1F5F9] transition-colors">
-      {/* Compact Sticky Top Navigation Header (56px mobile / 64px desktop) */}
-      <header className="sticky top-0 z-40 h-14 lg:h-16 bg-white/95 dark:bg-[#0B172A]/95 backdrop-blur-md border-b border-[#E2E8F0] dark:border-[#1E2F49]">
+    <div className="min-h-screen flex flex-col bg-[#F6F1E8] dark:bg-[#1A120E] text-[#29221E] dark:text-[#F6F1E8] transition-colors">
+      {/* Compact Sticky Dark Chocolate Luxury Header */}
+      <header className="sticky top-0 z-40 h-14 lg:h-16 bg-[#3B241B] dark:bg-[#291810] text-[#F6F1E8] border-b border-[#C9A06A]/30 shadow-sm">
         <div className="max-w-[1440px] h-full mx-auto px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-3">
-          {/* Brand Identity (Original Monika Industries Logo Preserved) */}
+          {/* Brand Identity */}
           <button
             type="button"
             onClick={() => onSelectTab('home')}
@@ -180,21 +180,21 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
             <img
               src="/icon.svg"
               alt="Monika Industries"
-              className="w-8 h-8 lg:w-9 lg:h-9 rounded-lg shrink-0 object-contain border border-[#E2E8F0] dark:border-[#1E2F49] bg-white p-0.5"
+              className="w-8 h-8 lg:w-9 lg:h-9 rounded-lg shrink-0 object-contain border border-[#C9A06A]/45 bg-[#291810] p-0.5"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-sm lg:text-[15px] font-bold tracking-tight text-[#0B1B34] dark:text-white truncate">
+                <span className="font-editorial text-sm lg:text-[15px] font-semibold tracking-tight text-[#F6F1E8] truncate">
                   MONIKA INDUSTRIES
                 </span>
                 {easyModeAvailable && isEasyMode && (
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
-                    <Sparkles className="w-3 h-3" />
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-[#E5C493]">
+                    <Sparkles className="w-3 h-3 text-[#C9A06A]" />
                     {isHi ? 'सरल मोड' : 'Easy Mode'}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
+              <p className="text-[11px] text-[#E8D5BD] truncate">
                 {shopName || ownerName}
                 {village ? ` · ${village}` : ''}
               </p>
@@ -212,8 +212,8 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
                   onClick={() => onSelectTab(item.id)}
                   className={`relative px-3.5 py-2 rounded-lg text-[13px] font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#0B1B34] text-white dark:bg-[#1D4ED8] dark:text-white'
-                      : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] hover:text-[#0B1B34] dark:hover:text-white'
+                      ? 'bg-[#C9A06A] text-[#291810] shadow-xs'
+                      : 'text-[#F6F1E8]/85 hover:bg-white/10 hover:text-[#E5C493]'
                   }`}
                 >
                   {item.icon}
@@ -222,8 +222,8 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
                     <span
                       className={`text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center ${
                         active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:bg-[#3B82F6]/20 dark:text-[#93C5FD]'
+                          ? 'bg-[#291810] text-[#E5C493]'
+                          : 'bg-[#C9A06A]/25 text-[#E5C493]'
                       }`}
                     >
                       {item.badge > 99 ? '99+' : item.badge}
@@ -240,10 +240,10 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
             <button
               type="button"
               onClick={onOpenPhotoOrder}
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#243957] text-xs font-semibold text-[#0B1B34] dark:text-[#E2E8F0] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] transition-colors cursor-pointer"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#C9A06A]/45 text-xs font-semibold text-[#F6F1E8] hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
               title={isHi ? 'पर्ची फोटो से ऑर्डर' : 'Upload Order Image'}
             >
-              <Camera className="w-3.5 h-3.5 text-[#0F9D8A]" />
+              <Camera className="w-3.5 h-3.5 text-[#C9A06A]" />
               <span>{isHi ? 'फोटो ऑर्डर' : 'Photo Order'}</span>
             </button>
 
@@ -252,10 +252,10 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
               type="button"
               onClick={onOpenCart}
               aria-label={isHi ? 'ऑर्डर कार्ट खोलें' : 'Open Order Cart'}
-              className={`relative min-w-[40px] h-10 px-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`relative min-w-[40px] h-10 px-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer ${
                 cartItemCount > 0
-                  ? 'bg-[#0F9D8A] text-white hover:bg-[#0D8A79]'
-                  : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C]'
+                  ? 'bg-[#C9A06A] text-[#291810] hover:bg-[#E5C493]'
+                  : 'text-[#E8D5BD] hover:bg-white/10 hover:text-white'
               }`}
             >
               <ShoppingCart className="w-4 h-4" />
@@ -271,13 +271,13 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
               aria-label={isHi ? 'सूचनाएँ' : 'Notifications'}
               className={`relative w-10 h-10 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                 activeTab === 'notifications'
-                  ? 'bg-[#EFF6FF] text-[#1D4ED8] dark:bg-[#1D4ED8]/20 dark:text-[#93C5FD]'
-                  : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C]'
+                  ? 'bg-[#C9A06A]/25 text-[#E5C493]'
+                  : 'text-[#E8D5BD] hover:bg-white/10 hover:text-white'
               }`}
             >
               <Bell className="w-4 h-4" />
               {unreadNotifications > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C9A06A] text-[#291810] text-[10px] font-bold flex items-center justify-center">
                   {unreadNotifications > 9 ? '9+' : unreadNotifications}
                 </span>
               )}
@@ -287,7 +287,7 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
             <button
               type="button"
               onClick={onToggleLanguage}
-              className="h-10 px-2.5 rounded-lg text-xs font-bold text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] transition-colors cursor-pointer"
+              className="h-10 px-2.5 rounded-lg text-xs font-bold text-[#E8D5BD] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
               title={isHi ? 'Switch to English' : 'हिन्दी में बदलें'}
             >
               {isHi ? 'EN' : 'हिं'}
@@ -298,30 +298,30 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
               type="button"
               onClick={onToggleTheme}
               aria-label={resolvedThemeMode === 'DARK' ? 'Light Mode' : 'Dark Mode'}
-              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg inline-flex items-center justify-center text-[#E8D5BD] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             >
-              {resolvedThemeMode === 'DARK' ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4" />}
+              {resolvedThemeMode === 'DARK' ? <Sun className="w-4 h-4 text-[#E5C493]" /> : <Moon className="w-4 h-4" />}
             </button>
 
             {/* Desktop Settings & Profile Avatar */}
             <button
               type="button"
               onClick={() => onSelectTab('settings')}
-              className="hidden sm:inline-flex items-center gap-2 pl-1 pr-2.5 h-10 rounded-lg hover:bg-[#F1F5F9] dark:hover:bg-[#13233C] transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 pl-1 pr-2.5 h-10 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
               title={isHi ? 'प्रोफ़ाइल और सेटिंग्स' : 'Shop Profile & Settings'}
             >
               {shopPhotoUrl ? (
                 <img
                   src={shopPhotoUrl}
                   alt={shopName}
-                  className="w-7 h-7 rounded-full object-cover border border-[#CBD5E1] dark:border-[#334155]"
+                  className="w-7 h-7 rounded-full object-cover border border-[#C9A06A]/50"
                 />
               ) : (
-                <span className="w-7 h-7 rounded-full bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-[11px] font-bold flex items-center justify-center">
+                <span className="w-7 h-7 rounded-full bg-[#C9A06A] text-[#291810] text-[11px] font-bold flex items-center justify-center">
                   {getShopInitials(shopName, ownerName)}
                 </span>
               )}
-              <Settings className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8] hidden md:block" />
+              <Settings className="w-3.5 h-3.5 text-[#E8D5BD] hidden md:block" />
             </button>
 
             {/* Desktop Logout */}
@@ -330,7 +330,7 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
               onClick={onLogout}
               aria-label={isHi ? 'लॉगआउट' : 'Logout'}
               title={isHi ? 'लॉगआउट' : 'Logout'}
-              className="hidden lg:inline-flex w-10 h-10 rounded-lg items-center justify-center text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#DC2626]/15 transition-colors cursor-pointer"
+              className="hidden lg:inline-flex w-10 h-10 rounded-lg items-center justify-center text-[#E8D5BD] hover:text-white hover:bg-rose-500/20 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -343,23 +343,27 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
         {children}
       </main>
 
-      {/* Subtle Desktop Footer */}
-      <footer className="hidden lg:block border-t border-[#E2E8F0] dark:border-[#1E2F49] bg-white dark:bg-[#0B172A] py-4 px-8 text-xs text-[#64748B] dark:text-[#94A3B8]">
+      {/* Subtle Dark Chocolate Desktop Footer */}
+      <footer className="hidden lg:block border-t border-[#C9A06A]/25 bg-[#291810] py-4 px-8 text-xs text-[#E8D5BD]">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
           <span>
-            <strong className="text-[#0B1B34] dark:text-white font-semibold">MONIKA INDUSTRIES</strong> ·{' '}
-            {isHi ? 'सोजत सिटी, राजस्थान · अधिकृत FMCG रिटेलर पोर्टल' : 'Sojat City, Rajasthan · Official FMCG Retailer Portal'}
+            <strong className="font-editorial text-[#F6F1E8] font-semibold">MONIKA INDUSTRIES</strong> ·{' '}
+            {isHi
+              ? 'सोजत सिटी, राजस्थान · अधिकृत FMCG रिटेलर पोर्टल'
+              : 'Sojat City, Rajasthan · Official FMCG Retailer Portal'}
           </span>
-          <span>
-            {isHi ? 'सुरक्षित ऑर्डर, लाइव ट्रैकिंग और सत्यापित खाते' : 'Verified Ordering, Live Tracking & Official Ledger'}
+          <span className="text-[#E5C493]">
+            {isHi
+              ? 'सुरक्षित ऑर्डर, लाइव ट्रैकिंग और सत्यापित खाते'
+              : 'Verified Ordering, Live Tracking & Official Ledger'}
           </span>
         </div>
       </footer>
 
-      {/* Mobile Fixed 5-Tab Bottom Navigation (60px height, ≥44px touch targets) */}
+      {/* Mobile Fixed 5-Tab Dark Chocolate Bottom Navigation (≥44px touch targets, Champagne Gold active state) */}
       <nav
         aria-label="Mobile Shopkeeper Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-[60px] bg-white/98 dark:bg-[#0B172A]/98 backdrop-blur-md border-t border-[#E2E8F0] dark:border-[#1E2F49] px-1 pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-[62px] bg-[#291810]/98 backdrop-blur-md border-t border-[#C9A06A]/35 px-1 pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-full max-w-lg mx-auto">
           {mobileBottomNav.map((item) => (
@@ -369,17 +373,17 @@ export const ShopkeeperShell: React.FC<ShopkeeperShellProps> = ({
               onClick={() => onSelectTab(item.id)}
               className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-semibold transition-colors cursor-pointer ${
                 item.isActive
-                  ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
-                  : 'text-[#64748B] dark:text-[#94A3B8]'
+                  ? 'text-[#E5C493]'
+                  : 'text-[#F6F1E8]/70 hover:text-[#F6F1E8]'
               }`}
             >
               {item.isActive && (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2.5px] rounded-b-full bg-[#1D4ED8] dark:bg-[#60A5FA]" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-9 h-[2.5px] rounded-b-full bg-[#C9A06A]" />
               )}
-              <span className="relative">
+              <span className="relative" style={{ color: item.isActive ? '#C9A06A' : undefined }}>
                 {item.icon}
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#DC2626] text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C9A06A] text-[#291810] text-[9px] font-bold flex items-center justify-center">
                     {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 )}

@@ -15,6 +15,11 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Product, Retailer } from '../../types';
 import { getProductFlags } from '../../utils/productVisibility';
+import {
+  evaluateCompanyVillageVisibility,
+  evaluateProductVillageVisibility,
+  resolveVillageContext,
+} from '../../utils/villageVisibility';
 import { SafeImage } from './SafeImage';
 
 interface SmartCatalogExplorerProps {
@@ -62,6 +67,9 @@ export const SmartCatalogExplorer: React.FC<SmartCatalogExplorerProps> = ({
 }) => {
   const {
     products,
+    companies,
+    villages,
+    villageVisibilityRules,
     schemes,
     orders,
     companyDisplaySettings,
@@ -136,13 +144,48 @@ export const SmartCatalogExplorer: React.FC<SmartCatalogExplorerProps> = ({
     return null;
   };
 
-  // Ordered visible companies from Admin Company Display Settings + fallback from products
+  const retailerVillageCtx = useMemo(
+    () =>
+      retailer
+        ? resolveVillageContext(
+            { villageId: retailer.villageId, village: retailer.village },
+            villages
+          )
+        : null,
+    [retailer, villages]
+  );
+
+  const villageAllowedProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (mode === 'RETAILER' && p.availability === 'HIDDEN_FROM_SHOPKEEPER') return false;
+      if (!retailerVillageCtx) return true;
+      return evaluateProductVillageVisibility({
+        product: p,
+        village: retailerVillageCtx,
+        companies,
+        rules: villageVisibilityRules,
+        forCustomerOrdering: mode === 'RETAILER',
+      }).visible;
+    });
+  }, [products, mode, retailerVillageCtx, companies, villageVisibilityRules]);
+
+  // Ordered visible companies from Admin Company Display Settings + fallback from village-allowed products
   const companyEntries = useMemo(() => {
     const productCompanies = Array.from(
-      new Set(products.filter((p) => p.company && p.availability !== 'HIDDEN_FROM_SHOPKEEPER').map((p) => p.company!))
+      new Set(villageAllowedProducts.filter((p) => p.company).map((p) => p.company!))
     );
     const configured = [...companyDisplaySettings]
       .filter((c) => c.isVisible)
+      .filter((c) =>
+        retailerVillageCtx
+          ? evaluateCompanyVillageVisibility({
+              companyName: c.companyName,
+              village: retailerVillageCtx,
+              companies,
+              companyRules: villageVisibilityRules.companyRules,
+            }).visible
+          : true
+      )
       .sort((a, b) => a.displayOrder - b.displayOrder);
 
     const seen = new Set(configured.map((c) => c.companyName.toLowerCase()));
@@ -168,7 +211,7 @@ export const SmartCatalogExplorer: React.FC<SmartCatalogExplorerProps> = ({
       }
     });
     return merged;
-  }, [companyDisplaySettings, products]);
+  }, [companyDisplaySettings, villageAllowedProducts, retailerVillageCtx, companies, villageVisibilityRules.companyRules]);
 
   const activeCompanyMeta = useMemo(
     () =>
@@ -224,8 +267,7 @@ export const SmartCatalogExplorer: React.FC<SmartCatalogExplorerProps> = ({
   };
 
   const visibleCatalog = useMemo(() => {
-    return products.filter((p) => {
-      if (mode === 'RETAILER' && p.availability === 'HIDDEN_FROM_SHOPKEEPER') return false;
+    return villageAllowedProducts.filter((p) => {
       const matchesCompany =
         selectedCompany === 'ALL' ||
         (p.company || '').toLowerCase() === selectedCompany.toLowerCase();
@@ -242,15 +284,14 @@ export const SmartCatalogExplorer: React.FC<SmartCatalogExplorerProps> = ({
         (p.variant || '').toLowerCase().includes(q);
       return matchesCompany && matchesCategory && hit;
     });
-  }, [products, mode, selectedCompany, categoryFilter, searchQuery]);
+  }, [villageAllowedProducts, selectedCompany, categoryFilter, searchQuery]);
 
   // Typo-tolerant fuzzy suggestion if exact search returns 0
   const fuzzySuggestions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q || q.length < 3 || visibleCatalog.length > 0) return [];
     const scored: { label: string; score: number }[] = [];
-    products.forEach((p) => {
-      if (mode === 'RETAILER' && p.availability === 'HIDDEN_FROM_SHOPKEEPER') return;
+    villageAllowedProducts.forEach((p) => {
       const tokens = [...p.name.split(/\s+/), p.company || ''].filter((t) => t.length >= 3);
       for (const tok of tokens) {
         const dist = editDistance(q, tok);
@@ -261,18 +302,17 @@ export const SmartCatalogExplorer: React.FC<SmartCatalogExplorerProps> = ({
     });
     const dedup = Array.from(new Set(scored.sort((a, b) => a.score - b.score).map((s) => s.label)));
     return dedup.slice(0, 4);
-  }, [searchQuery, visibleCatalog.length, products, mode]);
+  }, [searchQuery, visibleCatalog.length, villageAllowedProducts]);
 
   const handleQuickCodeAdd = (e: React.FormEvent) => {
     e.preventDefault();
     const code = quickCodeInput.trim().toLowerCase();
     if (!code) return;
-    const match = products.find(
+    const match = villageAllowedProducts.find(
       (p) =>
-        (p.availability !== 'HIDDEN_FROM_SHOPKEEPER' || mode === 'SALESMAN') &&
-        ((p.productCode || '').toLowerCase() === code ||
-          (p.barcode || '').toLowerCase() === code ||
-          p.id.toLowerCase() === code)
+        (p.productCode || '').toLowerCase() === code ||
+        (p.barcode || '').toLowerCase() === code ||
+        p.id.toLowerCase() === code
     );
     if (!match) {
       setQuickCodeFeedback({ ok: false, msg: `Code/Barcode "${quickCodeInput}" not found.` });

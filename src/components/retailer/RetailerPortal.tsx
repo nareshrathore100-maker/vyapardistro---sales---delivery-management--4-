@@ -499,26 +499,26 @@ export const RetailerPortal: React.FC = () => {
   // Blocking Terms Acceptance Gate (preserves legal compliance workflow)
   if (!termsAccepted && activeTerms) {
     return (
-      <div className="min-h-screen bg-[#F5F7FA] dark:bg-[#07111F] flex items-center justify-center p-4">
-        <div className="w-full max-w-lg bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-6 space-y-4 shadow-xl">
+      <div className="min-h-screen bg-[#F6F1E8] dark:bg-[#1A120E] flex items-center justify-center p-4">
+        <div className="w-full max-w-lg bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-6 space-y-4 shadow-xl">
           <div className="flex items-center gap-3">
-            <img src="/icon.svg" alt="Monika Industries" className="w-10 h-10 rounded-lg border border-[#E2E8F0] bg-white p-0.5" />
+            <img src="/icon.svg" alt="Monika Industries" className="w-10 h-10 rounded-lg border border-[#E5D8C8] bg-white p-0.5" />
             <div>
-              <h1 className="text-base font-bold text-[#0B1B34] dark:text-white">{activeTerms.title}</h1>
+              <h1 className="text-base font-bold text-[#3B241B] dark:text-white">{activeTerms.title}</h1>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                 {isHi ? 'जारी रखने के लिए कृपया नियम व शर्तें स्वीकार करें' : 'Please review and accept terms to continue'}
               </p>
             </div>
           </div>
-          <div className="max-h-64 overflow-y-auto p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] text-xs text-[#334155] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">
+          <div className="max-h-64 overflow-y-auto p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] text-xs text-[#334155] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">
             {activeTerms.content}
           </div>
-          <label className="flex items-start gap-2.5 text-xs text-[#0B1B34] dark:text-white cursor-pointer">
+          <label className="flex items-start gap-2.5 text-xs text-[#3B241B] dark:text-white cursor-pointer">
             <input
               type="checkbox"
               checked={termsChecked}
               onChange={(e) => setTermsChecked(e.target.checked)}
-              className="mt-0.5 w-4 h-4 accent-[#0F9D8A]"
+              className="mt-0.5 w-4 h-4 accent-[#C9A06A]"
             />
             <span>
               {isHi
@@ -534,7 +534,7 @@ export const RetailerPortal: React.FC = () => {
               await acceptTermsVersion(activeTerms.id);
               setTermsSaving(false);
             }}
-            className="w-full h-11 rounded-xl bg-[#0F9D8A] hover:bg-[#0D8A79] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
+            className="w-full h-11 rounded-xl bg-[#C9A06A] hover:bg-[#B38A54] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
           >
             {termsSaving ? '...' : isHi ? 'स्वीकार करें और आगे बढ़ें' : 'Accept & Continue'}
           </button>
@@ -572,7 +572,7 @@ export const RetailerPortal: React.FC = () => {
 
       {/* Inline Non-Intrusive Toast Banner */}
       {toastMsg && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-between gap-3">
+        <div className="mb-4 px-4 py-3 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#5EEAD4] shrink-0" />
             <span>{toastMsg}</span>
@@ -704,8 +704,8 @@ export const RetailerPortal: React.FC = () => {
       {/* 5. PAYMENTS & ACCOUNT (Preserves PhonePe Gateway, Zero Manual UTR, Zero Self-Cash, Shows Advance Balance) */}
       {activeTab === 'payments' && currentRetailer && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
-            <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+          <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
+            <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
               {isHi ? 'पेमेंट और खाता विवरण' : 'Payments & Account Summary'}
             </h1>
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -727,8 +727,8 @@ export const RetailerPortal: React.FC = () => {
       {/* 6. BILLS & INVOICES */}
       {activeTab === 'invoices' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5">
-            <h1 className="text-lg sm:text-xl font-bold text-[#0B1B34] dark:text-white">
+          <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5">
+            <h1 className="text-lg sm:text-xl font-bold text-[#3B241B] dark:text-white">
               {isHi ? 'मेरे बिल और इनवॉइस' : 'My Bills & Invoices'}
             </h1>
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -739,20 +739,20 @@ export const RetailerPortal: React.FC = () => {
             const billedOrders = myOrders.filter((o) => !o.isMergedChild && (o.busyInvoiceNumber || o.invoicePdfUrl));
             if (billedOrders.length === 0) {
               return (
-                <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-10 text-center">
+                <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-10 text-center">
                   <FileText className="w-9 h-9 text-[#94A3B8] mx-auto mb-2" />
-                  <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                  <p className="text-sm font-bold text-[#3B241B] dark:text-white">
                     {isHi ? 'अभी कोई बिल जारी नहीं हुआ है' : 'No bills generated yet'}
                   </p>
                 </div>
               );
             }
             return (
-              <div className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl divide-y divide-[#F1F5F9] dark:divide-[#1A2C47]">
+              <div className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl divide-y divide-[#EEE5DA] dark:divide-[#1A2C47]">
                 {billedOrders.map((ord) => (
                   <div key={ord.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-bold text-[#0B1B34] dark:text-white">
+                      <p className="text-sm font-bold text-[#3B241B] dark:text-white">
                         {ord.busyInvoiceNumber || ord.orderNumber}
                       </p>
                       <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -764,7 +764,7 @@ export const RetailerPortal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setInvoiceOrder(ord)}
-                      className="h-9 px-4 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                      className="h-9 px-4 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>{isHi ? 'बिल देखें / PDF' : 'View Bill / PDF'}</span>
@@ -796,10 +796,10 @@ export const RetailerPortal: React.FC = () => {
       {activeTab === 'complaints' && currentRetailer && (
         <div className="space-y-5">
           {/* 48-Hour Delivery Queries Status & Follow-up */}
-          <section className="bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl p-4 sm:p-5 space-y-3">
+          <section className="bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-[#0B1B34] dark:text-white">
+                <h2 className="text-base font-bold text-[#3B241B] dark:text-white">
                   {isHi ? `48-घंटे डिलीवरी क्वेरी (${shopkeeperDeliveryQueries.length})` : `48-Hour Delivery Queries (${shopkeeperDeliveryQueries.length})`}
                 </h2>
                 <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -811,7 +811,7 @@ export const RetailerPortal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleNavigate('orders', 'DELIVERED')}
-                className="h-9 px-3.5 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer shrink-0 self-start sm:self-auto"
+                className="h-9 px-3.5 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white text-xs font-semibold cursor-pointer shrink-0 self-start sm:self-auto"
               >
                 {isHi ? 'डिलीवर्ड ऑर्डर पर क्वेरी दर्ज करें' : 'Raise Query on Delivered Order'}
               </button>
@@ -826,13 +826,13 @@ export const RetailerPortal: React.FC = () => {
                 {shopkeeperDeliveryQueries.map((q) => (
                   <div
                     key={q.id}
-                    className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#E2E8F0] dark:border-[#1E2F49] space-y-2 text-xs"
+                    className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#E5D8C8] dark:border-[#4A3124] space-y-2 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-bold text-[#0B1B34] dark:text-white">
+                      <span className="font-bold text-[#3B241B] dark:text-white">
                         {q.queryNumber} · {q.orderNumber}
                       </span>
-                      <span className="font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                      <span className="font-bold text-[#3B241B] dark:text-[#60A5FA]">
                         {q.status.replace(/_/g, ' ')}
                       </span>
                     </div>
@@ -850,7 +850,7 @@ export const RetailerPortal: React.FC = () => {
                         value={queryReplyMap[q.id] || ''}
                         onChange={(e) => setQueryReplyMap((m) => ({ ...m, [q.id]: e.target.value }))}
                         placeholder={isHi ? 'जवाब लिखें...' : 'Send follow-up reply...'}
-                        className="flex-1 h-9 px-3 rounded-lg bg-white dark:bg-[#0B172A] border border-[#CBD5E1] dark:border-[#243957] text-xs"
+                        className="flex-1 h-9 px-3 rounded-lg bg-white dark:bg-[#291810] border border-[#CBD5E1] dark:border-[#243957] text-xs"
                       />
                       <button
                         type="button"
@@ -863,7 +863,7 @@ export const RetailerPortal: React.FC = () => {
                           setQueryReplyBusyId(null);
                           if (r.success) setQueryReplyMap((m) => ({ ...m, [q.id]: '' }));
                         }}
-                        className="h-9 px-3.5 rounded-lg bg-[#0F9D8A] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        className="h-9 px-3.5 rounded-lg bg-[#C9A06A] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         {isHi ? 'भेजें' : 'Send'}
                       </button>
@@ -999,11 +999,11 @@ export const RetailerPortal: React.FC = () => {
 
       {/* 48-Hour Post-Delivery Query Submission Modal */}
       {deliveryQueryTarget && (
-        <div className="fixed inset-0 z-50 bg-[#07111F]/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#0F1D32] border border-[#E2E8F0] dark:border-[#1E2F49] rounded-2xl overflow-hidden shadow-2xl">
-            <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#1E2F49] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0B1B34] dark:text-white flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#1D4ED8]" />
+        <div className="fixed inset-0 z-50 bg-[#1A120E]/65 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white dark:bg-[#0F1D32] border border-[#E5D8C8] dark:border-[#4A3124] rounded-2xl overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-[#E5D8C8] dark:border-[#4A3124] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#3B241B] dark:text-white flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#3B241B]" />
                 <span>
                   {deliveryQueryTarget.expired
                     ? isHi
@@ -1023,7 +1023,7 @@ export const RetailerPortal: React.FC = () => {
               </button>
             </div>
             <div className="p-5 space-y-3 text-xs">
-              <p className="font-semibold text-[#0B1B34] dark:text-white">
+              <p className="font-semibold text-[#3B241B] dark:text-white">
                 {isHi ? 'ऑर्डर:' : 'Order:'} {deliveryQueryTarget.order.orderNumber}
               </p>
               {deliveryQueryTarget.expired && (
@@ -1046,7 +1046,7 @@ export const RetailerPortal: React.FC = () => {
                     <select
                       value={dqCategory}
                       onChange={(e) => setDqCategory(e.target.value as ShopkeeperDeliveryQueryCategory)}
-                      className="w-full h-10 px-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#CBD5E1] dark:border-[#243957]"
+                      className="w-full h-10 px-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#CBD5E1] dark:border-[#243957]"
                     >
                       <option value="ITEM_QUANTITY_SHORT">{isHi ? 'सामान कम मिला (Shortage)' : 'Item Quantity Short'}</option>
                       <option value="ITEM_NOT_RECEIVED">{isHi ? 'आइटम नहीं मिला (Not Received)' : 'Item Not Received'}</option>
@@ -1065,7 +1065,7 @@ export const RetailerPortal: React.FC = () => {
                       value={dqDescription}
                       onChange={(e) => setDqDescription(e.target.value)}
                       placeholder={isHi ? 'कृपया आइटम का नाम और कमी/समस्या स्पष्ट लिखें...' : 'Mention item name and shortage or damage details...'}
-                      className="w-full p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#13233C] border border-[#CBD5E1] dark:border-[#243957]"
+                      className="w-full p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#3B241B] border border-[#CBD5E1] dark:border-[#243957]"
                     />
                   </div>
                   {dqFeedback && <p className="text-[#BE123C] dark:text-[#FB7185] font-semibold">{dqFeedback}</p>}
@@ -1087,7 +1087,7 @@ export const RetailerPortal: React.FC = () => {
                       setDeliveryQueryTarget(null);
                       setActiveTab('complaints');
                     }}
-                    className="h-10 px-4 rounded-xl bg-[#0B1B34] dark:bg-[#1D4ED8] text-white font-semibold cursor-pointer"
+                    className="h-10 px-4 rounded-xl bg-[#3B241B] dark:bg-[#3B241B] text-white font-semibold cursor-pointer"
                   >
                     {isHi ? 'सपोर्ट सेक्शन खोलें' : 'Open Support Section'}
                   </button>
@@ -1116,7 +1116,7 @@ export const RetailerPortal: React.FC = () => {
                         setDqFeedback(res.error || 'Could not submit query.');
                       }
                     }}
-                    className="h-10 px-4 rounded-xl bg-[#0F9D8A] text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="h-10 px-4 rounded-xl bg-[#C9A06A] text-white font-bold cursor-pointer disabled:opacity-50"
                   >
                     {dqBusy ? '...' : isHi ? 'क्वेरी भेजें' : 'Submit Query'}
                   </button>
@@ -1129,9 +1129,9 @@ export const RetailerPortal: React.FC = () => {
 
       {/* Real-Time Daily Delivery OTP Popup */}
       {liveOtpPopup && (
-        <div className="fixed inset-0 z-50 bg-[#07111F]/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#0F1D32] border border-[#0F9D8A] rounded-2xl overflow-hidden shadow-2xl">
-            <div className="p-4 bg-[#0B1B34] text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#1A120E]/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white dark:bg-[#0F1D32] border border-[#C9A06A] rounded-2xl overflow-hidden shadow-2xl">
+            <div className="p-4 bg-[#3B241B] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#5EEAD4]" />
                 <span className="text-sm font-bold">{isHi ? 'डिलीवरी OTP कोड' : 'Delivery Verification OTP'}</span>
@@ -1146,16 +1146,16 @@ export const RetailerPortal: React.FC = () => {
                   ? 'कृपया सामान प्राप्त होने पर ही यह OTP डिलीवरी बॉय को बताएं:'
                   : 'Share this OTP with the delivery partner only after receiving your goods:'}
               </p>
-              <p className="text-3xl font-extrabold tracking-[0.25em] text-[#0B1B34] dark:text-white font-mono">
+              <p className="text-3xl font-extrabold tracking-[0.25em] text-[#3B241B] dark:text-white font-mono">
                 {liveOtpPopup.otp}
               </p>
-              <p className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
+              <p className="text-xs font-semibold text-[#5A3828] dark:text-[#2DD4BF]">
                 {liveOtpPopup.orderNumber}
               </p>
               <button
                 type="button"
                 onClick={dismissLiveOtpPopup}
-                className="w-full h-10 rounded-xl bg-[#0F9D8A] text-white text-xs font-bold cursor-pointer"
+                className="w-full h-10 rounded-xl bg-[#C9A06A] text-white text-xs font-bold cursor-pointer"
               >
                 {isHi ? 'ठीक है' : 'Got It'}
               </button>

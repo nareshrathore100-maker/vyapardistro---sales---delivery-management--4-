@@ -1274,20 +1274,27 @@ export const SalesmanBeatAndShopsView: React.FC<SalesmanBeatAndShopsViewProps> =
                   key={v.id}
                   className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-2"
                 >
-                  <div className="min-w-0 space-y-0.5">
+                  <div className="min-w-0 space-y-1">
                     <p className="text-xs font-bold text-slate-900 dark:text-white">
                       {v.retailerName} · <span className="font-normal text-slate-500">{v.village}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      Visited By: <strong>{v.salesmanName}</strong>
+                      {v.actualBeatName ? ` · Beat: ${v.actualBeatName}` : ''}
+                      {v.actualRouteName ? ` · Route: ${v.actualRouteName}` : ''}
+                      {v.visitPurpose ? ` · ${v.visitPurpose}` : ''}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {v.visitDate} · {formatTimeShort(v.startTime)} → {formatTimeShort(v.endTime)} ({v.durationMinutes || 1}m)
                       {' · '}
                       <strong className="text-slate-700 dark:text-slate-200">{v.result.replace(/_/g, ' ')}</strong>
-                      {v.visitType === 'OUTSIDE_BEAT' && ' · Outside Assigned Beat'}
+                      {v.orderReference ? ` · Order ${v.orderReference}` : ''}
+                      {v.visitType === 'OUTSIDE_BEAT' && ' · Dynamic / Outside Beat'}
                     </p>
-                    {v.notes && <p className="text-[11px] text-slate-500 italic">{v.notes}</p>}
+                    {(v.remarks || v.notes) && <p className="text-[11px] text-slate-500 italic">{v.remarks || v.notes}</p>}
                   </div>
                   {v.gpsLocation && (
-                    <span className="text-[11px] font-mono text-[#0D9488]">
+                    <span className="text-[11px] font-mono text-[#5A3828] dark:text-[#E8D0A8]">
                       GPS {v.gpsLocation.lat.toFixed(4)}, {v.gpsLocation.lng.toFixed(4)}
                     </span>
                   )}

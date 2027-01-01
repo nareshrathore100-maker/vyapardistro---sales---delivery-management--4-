@@ -1,3 +1,5 @@
+import type { HomePageBuilderConfig } from './homePageBuilder';
+
 export interface DesignerColorTheme {
   primary: string;
   secondary: string;
@@ -413,6 +415,7 @@ export interface DesignerStudioConfig {
   banners: DesignerBannerConfig[];
   navigationItems: DesignerNavItem[];
   appAppearance: AppAppearanceConfig;
+  homePageBuilder?: HomePageBuilderConfig;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -472,31 +475,31 @@ export function formatDisplayPhoneNumber(
 
 export const BUILTIN_THEME_PRESETS: DesignerCustomPreset[] = [
   {
-    id: 'royal-navy-gold',
-    name: 'Royal Navy & Heritage Gold',
-    description: 'Official Monika Industries B2B signature palette',
+    id: 'monika-dark-chocolate-luxury',
+    name: 'Monika Industries – Dark Chocolate Luxury',
+    description: 'Official Monika Industries Dark Chocolate (#3B241B), Warm Beige (#E8D5BD), Soft Ivory (#F6F1E8) & Champagne Gold (#C9A06A) identity',
     isBuiltIn: true,
     colors: {
-      primary: '#0F2544',
-      secondary: '#1D3E6E',
-      accent: '#C8A258',
-      background: '#FAF8F4',
-      headerBg: '#0B1528',
-      headerText: '#FAF8F4',
-      footerBg: '#0B1528',
-      footerText: '#CBD5E1',
-      sidebarBg: '#0F1B33',
-      sidebarText: '#F8FAFC',
-      buttonBg: '#0F2544',
-      buttonText: '#FFFFFF',
-      textColor: '#1E293B',
-      headingColor: '#0B1528',
+      primary: '#3B241B',
+      secondary: '#5A3828',
+      accent: '#C9A06A',
+      background: '#F6F1E8',
+      headerBg: '#3B241B',
+      headerText: '#F6F1E8',
+      footerBg: '#291810',
+      footerText: '#F6F1E8',
+      sidebarBg: '#3B241B',
+      sidebarText: '#F6F1E8',
+      buttonBg: '#C9A06A',
+      buttonText: '#291810',
+      textColor: '#29221E',
+      headingColor: '#3B241B',
       cardBg: '#FFFFFF',
-      borderColor: '#E2E8F0',
-      statusSuccess: '#16A34A',
-      statusWarning: '#D97706',
-      statusDanger: '#DC2626',
-      statusInfo: '#2563EB',
+      borderColor: '#E5D8C8',
+      statusSuccess: '#2F6F4E',
+      statusWarning: '#C9A06A',
+      statusDanger: '#9E3229',
+      statusInfo: '#5A3828',
     },
   },
   {
@@ -833,13 +836,13 @@ export const DEFAULT_MANAGED_TERMS: ManagedTermsDocument[] = [
 ];
 
 export const DEFAULT_DESIGNER_STUDIO_CONFIG: DesignerStudioConfig = {
-  activePresetId: 'royal-navy-gold',
+  activePresetId: 'monika-dark-chocolate-luxury',
   colors: { ...BUILTIN_THEME_PRESETS[0].colors },
   customPresets: [],
   typography: {
     fontFamily: 'Plus Jakarta Sans',
-    headingFont: 'Plus Jakarta Sans',
-    bodyFont: 'DM Sans',
+    headingFont: 'Playfair Display',
+    bodyFont: 'Plus Jakarta Sans',
     baseFontSizePx: 15,
     headingSizeScale: 'BALANCED',
     textWeight: '400',
@@ -970,7 +973,7 @@ export const DEFAULT_DESIGNER_STUDIO_CONFIG: DesignerStudioConfig = {
     imagePosition: 'TOP',
     productNameSizePx: 14,
     cardBgColor: '#FFFFFF',
-    cardBorderColor: '#E2E8F0',
+    cardBorderColor: '#E5D8C8',
     desktopGridCols: 4,
     mobileLayout: 'TWO_COL',
     showCategoryBadge: true,
@@ -1004,13 +1007,13 @@ export const DEFAULT_DESIGNER_STUDIO_CONFIG: DesignerStudioConfig = {
     customSupportNoteHi: 'थोक व्यापार सहायता: सोमवार–शनिवार, सुबह 9:00 से शाम 7:00 बजे तक।',
   },
   shopkeeperPortalDesign: {
-    loginThemeBg: '#0B1528',
-    dashboardBg: '#F8FAFC',
-    headerBgColor: '#0B1528',
-    headerTextColor: '#FAF8F4',
-    sidebarBgColor: '#0F1B33',
-    accentColor: '#C8A258',
-    buttonBgColor: '#0F2544',
+    loginThemeBg: '#3B241B',
+    dashboardBg: '#F6F1E8',
+    headerBgColor: '#3B241B',
+    headerTextColor: '#F6F1E8',
+    sidebarBgColor: '#291810',
+    accentColor: '#C9A06A',
+    buttonBgColor: '#3B241B',
     buttonTextColor: '#FFFFFF',
     fontFamily: 'Plus Jakarta Sans',
     cardStyle: 'FLAT_BORDER',
@@ -1054,8 +1057,8 @@ export const DEFAULT_DESIGNER_STUDIO_CONFIG: DesignerStudioConfig = {
     numberDisplayPattern: 'INDIA_PREFIX',
     fontSizePx: 14,
     fontWeight: '700',
-    numberColor: '#0F2544',
-    backgroundColor: '#F1F5F9',
+    numberColor: '#3B241B',
+    backgroundColor: '#EEE5DA',
     position: 'HOME_CARD',
     alignment: 'LEFT',
     showIcon: true,
@@ -1097,13 +1100,13 @@ export const DEFAULT_DESIGNER_STUDIO_CONFIG: DesignerStudioConfig = {
   appAppearance: {
     appName: 'Monika Industries ERP',
     appShortName: 'Monika B2B',
-    appLogoUrl: '',
-    splashBgColor: '#0B1528',
-    statusBarThemeColor: '#0F2544',
-    loginThemeBg: '#0B1528',
-    homeThemeBg: '#FAF8F4',
-    primaryColor: '#0F2544',
-    secondaryColor: '#C8A258',
+    appLogoUrl: '/icon.svg',
+    splashBgColor: '#3B241B',
+    statusBarThemeColor: '#291810',
+    loginThemeBg: '#F6F1E8',
+    homeThemeBg: '#F6F1E8',
+    primaryColor: '#3B241B',
+    secondaryColor: '#C9A06A',
     navIconStyle: 'OUTLINE',
     bottomNavStyle: 'SOLID',
     touchDensity: 'COMFORTABLE',

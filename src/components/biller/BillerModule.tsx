@@ -69,6 +69,7 @@ import { InvoiceViewModal } from '../common/InvoiceViewModal';
 import { PhotoOrderViewerModal } from '../common/PhotoOrderViewerModal';
 import { PhotoOrderSplitEntryModal } from '../common/PhotoOrderSplitEntryModal';
 import { DeliveryProofViewerModal } from '../common/DeliveryProofViewerModal';
+import { CompleteShopProfileEditorModal } from '../common/CompleteShopProfileEditorModal';
 import { AdminNotificationsControlTab } from '../admin/AdminNotificationsControlTab';
 import { ROLE_MENU_REGISTRY } from '../../utils/menuRegistry';
 import { RoleSidebarLayout, SidebarMenuNode } from '../layout/RoleSidebarLayout';
@@ -103,6 +104,7 @@ import { Order17StageTimelineModal } from './Order17StageTimelineModal';
 import { BillerActivityControlPanel } from './BillerActivityControlPanel';
 import { ShopkeeperRestrictionCentre } from './ShopkeeperRestrictionCentre';
 import { BillerExceptionAlertsPanel } from './BillerExceptionAlertsPanel';
+import { ProductAreaVisibilityPanel } from '../common/ProductAreaVisibilityPanel';
 import {
   BillerRecoveryAndCreditPanel,
   BillerStockAuditAndRateHistoryPanel,
@@ -240,7 +242,7 @@ export const BillerModule: React.FC = () => {
   const [activeBillerTab, setActiveBillerTab] = useState<BillerTab>('READY_FOR_BILLING');
   const [shopkeeperSubTab, setShopkeeperSubTab] = useState<'WORKSPACE' | 'DIRECTORY' | 'RESTRICTIONS' | 'RECOVERY_CREDIT' | 'LOGINS'>('WORKSPACE');
   const [liveActivitySubTab, setLiveActivitySubTab] = useState<'LIVE_MAP' | 'ACTIVITY_CONTROL' | 'PERF_DOCS_BACKUP'>('ACTIVITY_CONTROL');
-  const [productSubTab, setProductSubTab] = useState<'MASTER' | 'VISIBILITY' | 'AUDIT_RATES'>('MASTER');
+  const [productSubTab, setProductSubTab] = useState<'MASTER' | 'VISIBILITY' | 'AREA_VISIBILITY' | 'AUDIT_RATES'>('MASTER');
   const [supportSubTab, setSupportSubTab] = useState<'COMPLAINTS' | 'RETURNS' | 'NOTICES'>('COMPLAINTS');
   const [paymentInOpen, setPaymentInOpen] = useState<boolean>(false);
   const [workflowPackerFilter, setWorkflowPackerFilter] = useState<'ALL' | 'ACTIVE' | 'HOLD' | 'FORWARDED' | 'CORRECTION' | 'COMPLETED' | 'OVERDUE_48H'>('ALL');
@@ -644,6 +646,8 @@ export const BillerModule: React.FC = () => {
   const canManageBankingUpi = hasWorkPerm('manageBankingUpi', false);
   const canViewLiveTrackingPerm = hasWorkPerm('viewLiveTracking', true) && perms?.billerCanViewLiveTracking !== false;
   const canVerifyKycPerm = (perms?.billerCanVerifyKyc !== false || perms?.billerCanApproveRetailers !== false) && canManageRetailerApprovalsPerm;
+  const canManageVillageVisibilityPerm =
+    hasWorkPerm('manageVillageVisibility', false) && perms?.billerCanManageVillageVisibility !== false;
   const canResetShopkeeperPasswordsPerm =
     hasWorkPerm('resetShopkeeperPasswords', true) &&
     perms?.billerCanResetShopkeeperPasswords !== false &&
@@ -1091,6 +1095,10 @@ export const BillerModule: React.FC = () => {
       (m) => m.key !== 'BL_PROFIT_LOSS' || canViewProfitLossPerm
     ).map((m) => ({
       ...m,
+      submenus:
+        m.key === 'BL_PRODUCTS' && !canManageVillageVisibilityPerm
+          ? m.submenus.filter((s) => s.key !== 'BL_PROD_AREA_VISIBILITY')
+          : m.submenus,
       icon: iconMap[m.key],
       badgeCount:
         m.key === 'BL_BILLING'
@@ -1123,6 +1131,7 @@ export const BillerModule: React.FC = () => {
     pendingPackingRequests.length,
     pendingDesignApprovalsCount,
     canViewProfitLossPerm,
+    canManageVillageVisibilityPerm,
     chatUnreadCount,
   ]);
 
@@ -1201,7 +1210,9 @@ export const BillerModule: React.FC = () => {
       else setShopkeeperSubTab('WORKSPACE');
     } else if (menuKey === 'BL_PRODUCTS') {
       setActiveBillerTab('PRODUCTS');
-      setProductSubTab(subKey === 'BL_PROD_VISIBILITY' ? 'VISIBILITY' : 'MASTER');
+      if (subKey === 'BL_PROD_VISIBILITY') setProductSubTab('VISIBILITY');
+      else if (subKey === 'BL_PROD_AREA_VISIBILITY') setProductSubTab('AREA_VISIBILITY');
+      else setProductSubTab('MASTER');
     } else if (menuKey === 'BL_SUPPORT') {
       setSupportSubTab(subKey === 'BL_SUP_NOTICES' ? 'NOTICES' : 'COMPLAINTS');
     }
@@ -4628,6 +4639,17 @@ export const BillerModule: React.FC = () => {
               >
                 Price &amp; Stock Visibility Control
               </button>
+              {canManageVillageVisibilityPerm && (
+                <button
+                  type="button"
+                  onClick={() => setProductSubTab('AREA_VISIBILITY')}
+                  className={`px-3.5 py-1.5 rounded-lg cursor-pointer ${
+                    productSubTab === 'AREA_VISIBILITY' ? 'bg-[#315FEA] text-white' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  Product &amp; Area Visibility
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setProductSubTab('AUDIT_RATES')}
@@ -4652,6 +4674,8 @@ export const BillerModule: React.FC = () => {
 
           {productSubTab === 'VISIBILITY' ? (
             <AdminProductVisibilityTab />
+          ) : productSubTab === 'AREA_VISIBILITY' ? (
+            <ProductAreaVisibilityPanel portalMode="BILLER" />
           ) : productSubTab === 'AUDIT_RATES' ? (
             <BillerStockAuditAndRateHistoryPanel onNotify={notify} />
           ) : (
@@ -5578,78 +5602,22 @@ export const BillerModule: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL 2: EDIT SHOPKEEPER MODAL */}
-      {editingRetailer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg mi-card overflow-hidden text-xs">
-            <div className="px-6 py-4 bg-[#111C35] text-white flex items-center justify-between">
-              <h3 className="font-bold text-sm">दुकानदार विवरण एडिट करें</h3>
-              <button type="button" onClick={() => setEditingRetailer(null)} className="text-white/70 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
-            </div>
-            <form onSubmit={handleSaveRetailerEdit} className="p-6 space-y-3">
-              <div>
-                <label className="block font-bold text-[var(--erp-text)] mb-1">दुकान का नाम</label>
-                <input type="text" required value={editForm.shopName} onChange={e => setEditForm(p => ({ ...p, shopName: e.target.value }))} className="mi-input font-bold" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-[var(--erp-text)] mb-1">मालिक का नाम</label>
-                  <input type="text" required value={editForm.ownerName} onChange={e => setEditForm(p => ({ ...p, ownerName: e.target.value }))} className="mi-input" />
-                </div>
-                <div>
-                  <label className="block font-bold text-[var(--erp-text)] mb-1">मोबाइल</label>
-                  <input type="tel" required value={editForm.phone} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} className="mi-input font-mono" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-[var(--erp-text)] mb-1">गाँव (Village Master) *</label>
-                  <select
-                    required
-                    value={editForm.villageId}
-                    onChange={(e) => {
-                      const v = villageMaster.find((x) => x.id === e.target.value);
-                      setEditForm((p) => ({
-                        ...p,
-                        villageId: e.target.value,
-                        village: v ? v.name : p.village,
-                      }));
-                    }}
-                    className="mi-input font-semibold"
-                  >
-                    <option value="">-- Select Village --</option>
-                    {villageMaster.filter((v) => v.isActive !== false).map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name} {v.pincode ? `(${v.pincode})` : ''} {v.district ? `- ${v.district}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {canHandleCreditOrders && (
-                  <div>
-                    <label className="block font-bold text-[var(--erp-text)] mb-1">क्रेडिट लिमिट (₹)</label>
-                    <input type="number" value={editForm.creditLimit} onChange={e => setEditForm(p => ({ ...p, creditLimit: Number(e.target.value) || 0 }))} className="mi-input font-mono" />
-                  </div>
-                )}
-              </div>
-              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--erp-border)]">
-                <button type="button" onClick={() => setEditingRetailer(null)} className="mi-btn-outline">रद्द करें</button>
-                <button type="submit" className="mi-btn-primary">
-                  <Save className="w-4 h-4" /> सुरक्षित करें
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* MODAL 2: COMPLETE 6-TAB SHOP PROFILE EDITOR MODAL (RESPECTS GRANULAR BILLER PERMISSIONS) */}
+      <CompleteShopProfileEditorModal
+        retailer={editingRetailer}
+        isOpen={Boolean(editingRetailer)}
+        onClose={() => setEditingRetailer(null)}
+        onSaved={(msg) => notify(msg, 'ok')}
+        onNotify={(msg, t) => notify(msg, t === 'err' ? 'err' : 'ok')}
+      />
 
       {/* MODAL 3: RESET LOGIN/PASSWORD */}
       {resetTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
           <div className="w-full max-w-sm mi-card overflow-hidden text-xs">
-            <div className="px-5 py-3.5 bg-[#111C35] text-white flex items-center justify-between">
-              <h3 className="font-bold text-sm truncate">लॉगिन रीसेट: {resetTarget.shopName}</h3>
-              <button type="button" onClick={() => setResetTarget(null)} className="text-white/70 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
+            <div className="px-5 py-3.5 bg-[#3B241B] text-[#FFFFFF] flex items-center justify-between">
+              <h3 className="font-bold text-sm !text-[#FFFFFF] truncate">लॉगिन रीसेट: {resetTarget.shopName}</h3>
+              <button type="button" onClick={() => setResetTarget(null)} className="text-white/80 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleResetPassSubmit} className="p-5 space-y-3">
               <div>
@@ -5673,11 +5641,11 @@ export const BillerModule: React.FC = () => {
       {lockTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4">
           <div className="w-full max-w-md mi-card overflow-hidden text-xs">
-            <div className="px-5 py-3.5 bg-[#111C35] text-white flex items-center justify-between">
-              <h3 className="font-bold text-sm truncate">
+            <div className="px-5 py-3.5 bg-[#3B241B] text-[#FFFFFF] flex items-center justify-between">
+              <h3 className="font-bold text-sm !text-[#FFFFFF] truncate">
                 {lockTarget.lockType.replace(/_/g, ' ')}: {lockTarget.retailer.shopName}
               </h3>
-              <button type="button" onClick={() => setLockTarget(null)} className="text-white/70 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setLockTarget(null)} className="text-white/80 hover:text-white cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <form
               onSubmit={async e => {
