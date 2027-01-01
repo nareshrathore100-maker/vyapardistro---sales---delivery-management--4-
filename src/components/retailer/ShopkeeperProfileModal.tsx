@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileText,
   Upload,
+  Camera,
   MapPin,
   Eye,
   Clock,
@@ -47,16 +48,18 @@ interface MyProfileResponse {
   visits: ShopVisitEntry[];
 }
 
-const SELF_UPLOAD_DOC_TYPES: Array<{ value: KycDocType; label: string }> = [
-  { value: 'SHOP_PHOTO', label: 'Shop Front Photo' },
-  { value: 'OWNER_PHOTO', label: 'Owner Photo' },
-  { value: 'AADHAAR_FRONT', label: 'Aadhaar Card (Front)' },
-  { value: 'AADHAAR_BACK', label: 'Aadhaar Card (Back)' },
-  { value: 'PAN_CARD', label: 'PAN Card' },
+const SELF_UPLOAD_DOC_TYPES: Array<{ value: KycDocType; label: string; isPhotoOnly?: boolean }> = [
+  { value: 'SHOP_PHOTO', label: 'Shop Front Photo', isPhotoOnly: true },
+  { value: 'SHOP_INTERIOR_PHOTO', label: 'Shop Interior Photo', isPhotoOnly: true },
+  { value: 'OWNER_PHOTO', label: 'Owner Photo', isPhotoOnly: true },
   { value: 'GST_CERTIFICATE', label: 'GST Certificate' },
-  { value: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Certificate' },
+  { value: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Document' },
   { value: 'ADDRESS_PROOF', label: 'Address Proof' },
-  { value: 'ADDITIONAL_DOC', label: 'Other Supporting Document' },
+  { value: 'AADHAAR_FRONT', label: 'Aadhaar Front' },
+  { value: 'AADHAAR_BACK', label: 'Aadhaar Back' },
+  { value: 'PAN_CARD', label: 'PAN Card' },
+  { value: 'IDENTITY_PROOF', label: 'Other Identity Proof' },
+  { value: 'ADDITIONAL_DOC', label: 'Additional Document' },
 ];
 
 export const ShopkeeperProfileModal: React.FC<ShopkeeperProfileModalProps> = ({
@@ -172,6 +175,48 @@ export const ShopkeeperProfileModal: React.FC<ShopkeeperProfileModalProps> = ({
   const handleSelfUploadKyc = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const handleUploadSlotFile = (docType: KycDocType, file: File | null, resetEl?: HTMLInputElement) => {
+      if (!file) return;
+      setUploadDocType(docType);
+      setUploadingDoc(true);
+      setUploadMsg(null);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          if (typeof reader.result === 'string') {
+            await erpApiFetch<{ success: boolean }>(
+              `/api/retailers/${liveRet.id}/kyc-documents`,
+              {
+                method: 'POST',
+                body: JSON.stringify({
+                  docType,
+                  dataUrl: reader.result,
+                  originalName: file.name,
+                }),
+              }
+            );
+            setUploadMsg(
+              isHindi
+                ? `${docType.replace(/_/g, ' ')} सुरक्षित रूप से अपलोड हो गया।`
+                : `${docType.replace(/_/g, ' ')} (${file.name}) uploaded & AES-256 encrypted securely.`
+            );
+            await loadMyProfile();
+          }
+        } catch (err) {
+          setUploadMsg((err as Error).message || 'Upload failed.');
+        } finally {
+          setUploadingDoc(false);
+          if (resetEl) resetEl.value = '';
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+    handleUploadSlotFile(uploadDocType, file, e.target);
+  };
+
+  const handleSelfUploadForSlot = (docType: KycDocType, file: File | null, resetEl?: HTMLInputElement) => {
+    if (!file) return;
+    setUploadDocType(docType);
     setUploadingDoc(true);
     setUploadMsg(null);
     const reader = new FileReader();
@@ -183,20 +228,24 @@ export const ShopkeeperProfileModal: React.FC<ShopkeeperProfileModalProps> = ({
             {
               method: 'POST',
               body: JSON.stringify({
-                docType: uploadDocType,
+                docType,
                 dataUrl: reader.result,
                 originalName: file.name,
               }),
             }
           );
-          setUploadMsg(isHindi ? 'दस्तावेज सुरक्षित रूप से अपलोड हो गया।' : 'Document uploaded & encrypted securely.');
+          setUploadMsg(
+            isHindi
+              ? `${docType.replace(/_/g, ' ')} सुरक्षित रूप से अपलोड हो गया।`
+              : `${docType.replace(/_/g, ' ')} (${file.name}) uploaded & AES-256 encrypted securely.`
+          );
           await loadMyProfile();
         }
       } catch (err) {
         setUploadMsg((err as Error).message || 'Upload failed.');
       } finally {
         setUploadingDoc(false);
-        e.target.value = '';
+        if (resetEl) resetEl.value = '';
       }
     };
     reader.readAsDataURL(file);
@@ -398,72 +447,108 @@ export const ShopkeeperProfileModal: React.FC<ShopkeeperProfileModalProps> = ({
               </div>
             </div>
 
-            {/* Real Encrypted KYC Documents + Upload Optional / Re-KYC Document */}
+            {/* Real Encrypted KYC Documents — ALL 11 Document Slots */}
             <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#D9CCBC] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3EEE6] pb-2">
                 <h3 className="font-bold text-sm text-[#29221E] flex items-center gap-2">
                   <FileText className="w-4 h-4 text-[#3B241B]" />
-                  <span>My Uploaded KYC Documents ({kycDocs.length})</span>
+                  <span>My Profile → KYC &amp; Documents ({kycDocs.length} / {SELF_UPLOAD_DOC_TYPES.length} Uploaded)</span>
                 </h3>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={uploadDocType}
-                    onChange={(e) => setUploadDocType(e.target.value as KycDocType)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] text-xs"
-                  >
-                    {SELF_UPLOAD_DOC_TYPES.map((dt) => (
-                      <option key={dt.value} value={dt.value}>{dt.label}</option>
-                    ))}
-                  </select>
-                  <label className="px-3 py-1.5 rounded-lg bg-[#3B241B] hover:bg-[#5A3828] text-white font-semibold cursor-pointer inline-flex items-center gap-1.5">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingDoc ? 'Uploading...' : 'Upload KYC Doc'}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,application/pdf"
-                      className="hidden"
-                      disabled={uploadingDoc}
-                      onChange={handleSelfUploadKyc}
-                    />
-                  </label>
-                </div>
+                <span className="text-[10px] font-semibold text-[#66594F]">
+                  Upload File · Camera Capture · Preview · Replace (AES-256 Encrypted)
+                </span>
               </div>
               {uploadMsg && (
                 <div className="p-2.5 rounded-lg bg-[#F3EEE6] border border-[#C49A5A] text-[#3B241B] font-semibold">
                   {uploadMsg}
                 </div>
               )}
-              {kycDocs.length === 0 ? (
-                <p className="text-[#66594F] py-2">
-                  No KYC documents uploaded yet (optional at registration). You can upload any document above whenever needed.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {kycDocs.map((doc) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {SELF_UPLOAD_DOC_TYPES.map((slot) => {
+                  const doc = kycDocs.find((d) => d.docType === slot.value);
+                  const acceptAttr = slot.isPhotoOnly
+                    ? 'image/jpeg,image/png,image/webp'
+                    : 'image/jpeg,image/png,image/webp,application/pdf';
+                  const isBusySlot = uploadingDoc && uploadDocType === slot.value;
+                  return (
                     <div
-                      key={doc.id}
-                      className="p-3 rounded-xl border border-[#D9CCBC] bg-[#F7F3ED] flex items-center justify-between gap-2"
+                      key={slot.value}
+                      className="p-3 rounded-xl border border-[#D9CCBC] bg-[#F7F3ED] flex flex-col justify-between gap-2"
                     >
-                      <div className="min-w-0">
-                        <p className="font-bold text-[#29221E] truncate">{doc.docType.replace(/_/g, ' ')}</p>
-                        <p className="text-[11px] text-[#66594F] truncate">{doc.originalName}</p>
-                        <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#FFFFFF] border border-[#D9CCBC] text-[10px] font-bold text-[#3B241B]">
-                          {doc.status}
-                        </span>
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-bold text-[#29221E]">{slot.label}</p>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[9px] font-bold shrink-0 ${
+                              doc?.status === 'VERIFIED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : doc?.status === 'REJECTED' || doc?.status === 'RESUBMIT_REQUIRED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : doc
+                                ? 'bg-sky-100 text-sky-800'
+                                : 'bg-white text-[#66594F] border border-[#D9CCBC]'
+                            }`}
+                          >
+                            {doc ? doc.status : 'NOT UPLOADED'}
+                          </span>
+                        </div>
+                        {doc ? (
+                          <div className="text-[10px] text-[#66594F] space-y-0.5">
+                            <p className="truncate font-semibold text-[#29221E]">{doc.originalName}</p>
+                            <p className="font-mono">
+                              Uploaded: {new Date(doc.uploadedAt).toLocaleString('en-IN')}
+                            </p>
+                            {doc.remarks && (
+                              <p className="text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
+                                {doc.remarks}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-[10px] text-[#66594F]">Optional — upload anytime for KYC / Re-KYC.</p>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        disabled={previewBusyId === doc.id}
-                        onClick={() => void handleOpenPreview(doc)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#3B241B] text-white font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{previewBusyId === doc.id ? '...' : 'View'}</span>
-                      </button>
+
+                      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#E4DBD0]">
+                        <label className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-white hover:bg-[#F3EEE6] text-[#3B241B] font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer">
+                          <Upload className="w-3 h-3" />
+                          <span>{isBusySlot ? 'Uploading...' : doc ? 'Replace' : 'Upload File'}</span>
+                          <input
+                            type="file"
+                            accept={acceptAttr}
+                            className="hidden"
+                            disabled={uploadingDoc}
+                            onChange={(e) => handleSelfUploadForSlot(slot.value, e.target.files?.[0] || null, e.target)}
+                          />
+                        </label>
+                        <label className="px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-white hover:bg-[#F3EEE6] text-[#3B241B] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer">
+                          <Camera className="w-3 h-3" />
+                          <span>Camera</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture={slot.value === 'OWNER_PHOTO' ? 'user' : 'environment'}
+                            className="hidden"
+                            disabled={uploadingDoc}
+                            onChange={(e) => handleSelfUploadForSlot(slot.value, e.target.files?.[0] || null, e.target)}
+                          />
+                        </label>
+                        {doc && (
+                          <button
+                            type="button"
+                            disabled={previewBusyId === doc.id}
+                            onClick={() => void handleOpenPreview(doc)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#3B241B] text-white font-semibold text-[10px] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>{previewBusyId === doc.id ? '...' : 'Preview'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}

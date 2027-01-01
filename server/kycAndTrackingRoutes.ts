@@ -10,6 +10,8 @@ import {
   listKycDocSummariesForRetailer,
   getDecryptedKycDoc,
   updateKycDocReviewStatus,
+  updateKycDocByIdStatus,
+  logKycDocumentAccess,
   recordEmployeeActivity,
   createPasswordResetToken,
   revokeAllUserSessions,
@@ -265,8 +267,11 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
 
     const isOwner = viewer.role === 'RETAILER' && viewer.retailerId === doc.retailerId;
     const isPermittedBiller =
-      canBillerVerifyKyc(state, viewer, hasBillerWorkPerm) ||
-      canBillerResetPasswords(state, viewer, hasBillerWorkPerm);
+      viewer.role === 'BILLER' &&
+      (canBillerVerifyKyc(state, viewer, hasBillerWorkPerm) ||
+        canBillerResetPasswords(state, viewer, hasBillerWorkPerm) ||
+        hasBillerWorkPerm(viewer, 'verifyKycDocs').allowed ||
+        hasBillerWorkPerm(viewer, 'uploadReplaceKycDocs').allowed);
 
     if (!isAdminRole(viewer.role) && !isOwner && !isPermittedBiller) {
       res.status(403).json({ error: 'Access denied: Unauthorized to view encrypted KYC documents.' });
@@ -278,6 +283,18 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
       res.status(403).json({ error: 'Only authorized Admin users are permitted to download KYC documents.' });
       return;
     }
+    try {
+      logKycDocumentAccess({
+        docId: req.params.docId,
+        retailerId: doc.retailerId,
+        accessType: asDownload ? 'DOWNLOAD' : 'VIEW',
+        actorId: viewer.id,
+        actorName: viewer.name,
+        actorRole: viewer.role,
+      });
+    } catch {
+      // non-fatal access log write
+    }
     res.setHeader('Content-Type', doc.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
@@ -286,6 +303,137 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
       `${asDownload ? 'attachment' : 'inline'}; filename="${doc.originalName.replace(/"/g, '')}"`
     );
     res.send(doc.buffer);
+  });
+
+  // Per-document KYC verification / rejection / correction request (Admin or Authorized Biller)
+  app.post('/api/kyc/documents/:docId/review', requireAuth, (req: AuthedRequest, res: Response) => {
+    const actor = req.authUser!;
+    const state = loadState();
+    const canVerify =
+      isAdminRole(actor.role) ||
+      (actor.role === 'BILLER' &&
+        (hasBillerWorkPerm(actor, 'verifyKycDocs').allowed ||
+          canBillerVerifyKyc(state, actor, hasBillerWorkPerm)));
+    if (!canVerify) {
+      res.status(403).json({
+        error: 'Unauthorized to verify or reject KYC documents.',
+        deniedPermission: 'verifyKycDocs',
+      });
+      return;
+    }
+
+    const docRow = db
+      .prepare('SELECT id, retailer_id, doc_type, original_name, status FROM kyc_documents WHERE id = ?')
+      .get(req.params.docId) as
+      | { id: string; retailer_id: string; doc_type: KycDocType; original_name: string; status: string }
+      | undefined;
+    if (!docRow) {
+      res.status(404).json({ error: 'KYC document not found.' });
+      return;
+    }
+    const ret = state.retailers.find((r) => r.id === docRow.retailer_id);
+    if (!ret) {
+      res.status(404).json({ error: 'Shopkeeper not found for this KYC document.' });
+      return;
+    }
+
+    const decision = String(req.body?.decision || '').trim().toUpperCase();
+    const remarks = String(req.body?.remarks || '').trim().slice(0, 500);
+    if (decision !== 'VERIFIED' && decision !== 'REJECTED' && decision !== 'RESUBMIT_REQUIRED') {
+      res.status(400).json({ error: 'Invalid decision. Allowed: VERIFIED, REJECTED, RESUBMIT_REQUIRED.' });
+      return;
+    }
+    if ((decision === 'REJECTED' || decision === 'RESUBMIT_REQUIRED') && !remarks) {
+      res.status(400).json({ error: 'Remarks / reason is required when rejecting or requesting correction.' });
+      return;
+    }
+
+    updateKycDocByIdStatus(
+      docRow.id,
+      decision as KycDocumentSummary['status'],
+      actor.id,
+      actor.name,
+      remarks || (decision === 'VERIFIED' ? 'Document verified' : '')
+    );
+
+    ret.kycDocuments = listKycDocSummariesForRetailer(ret.id);
+    ret.kycVerificationStatus = computeShopKycVerificationStatus(ret, ret.kycDocuments);
+    const updatedDoc = ret.kycDocuments.find((d) => d.id === docRow.id) || null;
+    if (decision === 'RESUBMIT_REQUIRED') {
+      const existingMissing = new Set(ret.missingDocumentsRequested || []);
+      existingMissing.add(docRow.doc_type);
+      ret.missingDocumentsRequested = Array.from(existingMissing);
+    } else if (decision === 'VERIFIED' && Array.isArray(ret.missingDocumentsRequested)) {
+      ret.missingDocumentsRequested = ret.missingDocumentsRequested.filter((dt) => dt !== docRow.doc_type);
+    }
+
+    const nowIso = new Date().toISOString();
+    if (!Array.isArray(ret.kycHistory)) ret.kycHistory = [];
+    const kycAction: 'APPROVED' | 'REJECTED' | 'REQUEST_MISSING_DOCS' =
+      decision === 'VERIFIED'
+        ? 'APPROVED'
+        : decision === 'REJECTED'
+        ? 'REJECTED'
+        : 'REQUEST_MISSING_DOCS';
+    const histActionLabel =
+      decision === 'VERIFIED'
+        ? 'DOC_VERIFIED'
+        : decision === 'REJECTED'
+        ? 'DOC_REJECTED'
+        : 'DOC_CORRECTION_REQUESTED';
+    ret.kycHistory.unshift({
+      id: `kych-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      action: kycAction,
+      previousStatus: docRow.status,
+      newStatus: decision,
+      actorId: actor.id,
+      actorName: actor.name,
+      actorRole: actor.role,
+      remarks: `${docRow.doc_type} (${docRow.original_name}): ${remarks || decision}`,
+      timestamp: nowIso,
+    });
+
+    try {
+      db.prepare(
+        `INSERT INTO shop_approval_history (
+          id, retailer_id, shop_name, action, previous_status, new_status, remarks,
+          missing_docs_json, missing_fields_json, actor_id, actor_name, actor_role, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        `sah-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        ret.id,
+        ret.shopName,
+        histActionLabel,
+        docRow.status,
+        decision,
+        `${docRow.doc_type}: ${remarks || decision}`,
+        JSON.stringify(decision === 'RESUBMIT_REQUIRED' ? [docRow.doc_type] : []),
+        JSON.stringify([]),
+        actor.id,
+        actor.name,
+        actor.role,
+        nowIso
+      );
+    } catch {
+      // non-fatal
+    }
+
+    pushAudit(
+      state,
+      actor,
+      'KYC_VERIFICATION',
+      `KYC Document ${decision}: ${ret.shopName}`,
+      `${docRow.doc_type} (${docRow.original_name}) marked ${decision}. ${remarks}`.trim(),
+      { shopkeeperName: ret.shopName, docType: docRow.doc_type, decision }
+    );
+    saveState(state);
+    res.json({
+      success: true,
+      document: updatedDoc,
+      kycVerificationStatus: ret.kycVerificationStatus,
+      retailer: sanitizeRetailerForViewer(ret, actor.role, undefined, actor),
+      bootstrap: buildBootstrapForUser(state, actor),
+    });
   });
 
   // Upload/replace KYC document for authenticated Shopkeeper, Admin, or permitted Biller
@@ -301,6 +449,7 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
     const isPermittedBiller =
       actor.role === 'BILLER' &&
       (hasBillerWorkPerm(actor, 'uploadReplaceKycDocs').allowed ||
+        hasBillerWorkPerm(actor, 'verifyKycDocs').allowed ||
         canBillerVerifyKyc(state, actor, hasBillerWorkPerm));
     if (!isAdminRole(actor.role) && !isOwner && !isPermittedBiller) {
       res.status(403).json({
@@ -325,31 +474,65 @@ export function registerKycAndTrackingRoutes(app: Express, deps: KycAndTrackingR
       return;
     }
 
+    const uploadRemarks = req.body?.remarks ? String(req.body.remarks).trim().slice(0, 500) : undefined;
     const summary = saveEncryptedKycDoc({
       retailerId: ret.id,
       docType,
       originalName: parsed.originalName,
       mimeType: parsed.mimeType,
       buffer: parsed.buffer,
+      uploadedById: actor.id,
+      uploadedByName: actor.name,
+      uploadedByRole: actor.role,
+      remarks: uploadRemarks,
     });
     ret.kycDocuments = listKycDocSummariesForRetailer(ret.id);
     ret.kycVerificationStatus = computeShopKycVerificationStatus(ret, ret.kycDocuments);
+    if (Array.isArray(ret.missingDocumentsRequested)) {
+      ret.missingDocumentsRequested = ret.missingDocumentsRequested.filter((dt) => dt !== docType);
+    }
     if (ret.kycStatus === 'INCOMPLETE_DOCUMENTS' || ret.kycStatus === 'REJECTED') {
       ret.kycStatus = 'PENDING_KYC';
       ret.applicationStatus = 'PENDING';
     }
     if (!Array.isArray(ret.kycHistory)) ret.kycHistory = [];
+    const nowIso = new Date().toISOString();
     ret.kycHistory.unshift({
       id: `kych-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
       action: isOwner ? 'REUPLOADED' : 'DOC_UPLOADED',
       actorId: actor.id,
       actorName: actor.name,
       actorRole: actor.role,
-      remarks: `${docType} uploaded & AES-256 encrypted`,
-      timestamp: new Date().toISOString(),
+      remarks: `${docType} (${parsed.originalName}) uploaded by ${actor.name}${uploadRemarks ? ` — ${uploadRemarks}` : ''}`,
+      timestamp: nowIso,
     });
 
-    pushAudit(state, actor, 'KYC_VERIFICATION', `KYC Document Uploaded: ${ret.shopName}`, `${docType} encrypted and stored.`, {
+    try {
+      db.prepare(
+        `INSERT INTO shop_approval_history (
+          id, retailer_id, shop_name, action, previous_status, new_status, remarks,
+          missing_docs_json, missing_fields_json, actor_id, actor_name, actor_role, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        `sah-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        ret.id,
+        ret.shopName,
+        isOwner ? 'DOC_REUPLOADED' : 'DOC_UPLOADED',
+        ret.kycStatus || 'PENDING',
+        ret.kycStatus || 'PENDING',
+        `${docType} (${parsed.originalName}) uploaded`,
+        JSON.stringify([]),
+        JSON.stringify([]),
+        actor.id,
+        actor.name,
+        actor.role,
+        nowIso
+      );
+    } catch {
+      // non-fatal
+    }
+
+    pushAudit(state, actor, 'KYC_VERIFICATION', `KYC Document Uploaded: ${ret.shopName}`, `${docType} (${parsed.originalName}) encrypted and stored.`, {
       shopkeeperName: ret.shopName,
     });
     saveState(state);

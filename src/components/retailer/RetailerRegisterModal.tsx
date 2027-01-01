@@ -11,6 +11,7 @@ import {
   Upload,
   FileText,
   Trash2,
+  Eye,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { CustomerCategory, KycDocType } from '../../types';
@@ -37,12 +38,17 @@ const KYC_UPLOAD_SLOTS: Array<{
   allowPdf: boolean;
   allowCamera: boolean;
 }> = [
-  { docType: 'SHOP_PHOTO', label: 'Shop Photo (दुकान फोटो)', requiredHint: 'Recommended', allowPdf: false, allowCamera: true },
-  { docType: 'OWNER_PHOTO', label: 'Shopkeeper Photo (मालिक फोटो)', requiredHint: 'Recommended', allowPdf: false, allowCamera: true },
-  { docType: 'AADHAAR_FRONT', label: 'Aadhaar Front (आधार आगे)', requiredHint: 'Recommended', allowPdf: true, allowCamera: true },
-  { docType: 'AADHAAR_BACK', label: 'Aadhaar Back (आधार पीछे)', requiredHint: 'Recommended', allowPdf: true, allowCamera: true },
-  { docType: 'PAN_CARD', label: 'PAN Card (पैन कार्ड)', requiredHint: 'Recommended', allowPdf: true, allowCamera: true },
-  { docType: 'GST_CERTIFICATE', label: 'GST Certificate', requiredHint: 'Optional', allowPdf: true, allowCamera: false },
+  { docType: 'SHOP_PHOTO', label: 'Shop Front Photo', requiredHint: 'Optional', allowPdf: false, allowCamera: true },
+  { docType: 'SHOP_INTERIOR_PHOTO', label: 'Shop Interior Photo', requiredHint: 'Optional', allowPdf: false, allowCamera: true },
+  { docType: 'OWNER_PHOTO', label: 'Owner Photo', requiredHint: 'Optional', allowPdf: false, allowCamera: true },
+  { docType: 'GST_CERTIFICATE', label: 'GST Certificate', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Document', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'ADDRESS_PROOF', label: 'Address Proof', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'AADHAAR_FRONT', label: 'Aadhaar Front', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'AADHAAR_BACK', label: 'Aadhaar Back', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'PAN_CARD', label: 'PAN Card', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'IDENTITY_PROOF', label: 'Other Identity Proof', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
+  { docType: 'ADDITIONAL_DOC', label: 'Additional Document', requiredHint: 'Optional', allowPdf: true, allowCamera: true },
 ];
 
 export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
@@ -56,6 +62,8 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
   const [fetchedVillages, setFetchedVillages] = useState<
     Array<{ id: string; villageCode?: string; name: string; hindiName?: string; tehsil?: string; district?: string; pincode?: string }>
   >([]);
+  const [kycModeMap, setKycModeMap] = useState<Record<string, string>>({});
+  const [previewDoc, setPreviewDoc] = useState<{ label: string; dataUrl: string; originalName: string; mimeType: string } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -67,7 +75,34 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
         })
         .catch(() => {});
     }
+    fetch('/api/public/kyc-requirements')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.requirements)) {
+          const map: Record<string, string> = {};
+          data.requirements.forEach((row: { docType: string; mode?: string; requiredAtRegistration?: boolean }) => {
+            map[row.docType] = row.mode || (row.requiredAtRegistration ? 'REQUIRED_REGISTRATION' : 'OPTIONAL_REGISTRATION');
+          });
+          setKycModeMap(map);
+        }
+      })
+      .catch(() => {});
   }, [isOpen, publicVillages.length, villages.length]);
+
+  const effectiveUploadSlots = useMemo(
+    () =>
+      KYC_UPLOAD_SLOTS.filter((slot) => kycModeMap[slot.docType] !== 'DISABLED').map((slot) => ({
+        ...slot,
+        required: kycModeMap[slot.docType] === 'REQUIRED_REGISTRATION',
+        requiredHint:
+          kycModeMap[slot.docType] === 'REQUIRED_REGISTRATION'
+            ? 'Required *'
+            : kycModeMap[slot.docType] === 'REKYC_ONLY'
+            ? 'Re-KYC Only'
+            : 'Optional',
+      })),
+    [kycModeMap]
+  );
 
   const masterVillages = useMemo(() => {
     if (villages.length > 0) {
@@ -209,11 +244,11 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
       );
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError(
         isHindi
-          ? 'कृपया मान्य Email Address दर्ज करें (वेलकम ईमेल व पासवर्ड सेटअप के लिए अनिवार्य)।'
-          : 'Valid Email Address is mandatory for approval Welcome Email & password setup.'
+          ? 'कृपया मान्य Email Address दर्ज करें या खाली छोड़ें।'
+          : 'Please enter a valid Email Address or leave it blank.'
       );
       return;
     }
@@ -234,6 +269,12 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
       return;
     }
 
+    const missingRequired = effectiveUploadSlots.filter((s) => s.required && !kycFiles[s.docType]);
+    if (missingRequired.length > 0) {
+      setError(`Required KYC document(s) missing: ${missingRequired.map((m) => m.label).join(', ')}`);
+      return;
+    }
+
     const uploadedCount = Object.keys(kycFiles).length;
     if (uploadedCount > 0 && !kycConsentGiven) {
       setError(
@@ -251,7 +292,7 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
       phone: cleanPhone,
       whatsappNumber: cleanPhone,
       alternatePhone: cleanAlt.length >= 10 ? cleanAlt : undefined,
-      email: cleanEmail,
+      email: cleanEmail || undefined,
       address: address.trim(),
       district: district.trim() || selectedVillage.district || undefined,
       tehsil: tehsil.trim() || selectedVillage.tehsil || undefined,
@@ -727,7 +768,7 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {KYC_UPLOAD_SLOTS.map((slot) => {
+                  {effectiveUploadSlots.map((slot) => {
                     const picked = kycFiles[slot.docType];
                     return (
                       <div
@@ -736,26 +777,45 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
                       >
                         <div className="flex items-start justify-between gap-1">
                           <div className="font-bold text-[11px]">{slot.label}</div>
-                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                              slot.required
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                            }`}
+                          >
                             {slot.requiredHint}
                           </span>
                         </div>
 
                         {picked ? (
                           <div className="space-y-1.5">
-                            {picked.mimeType.includes('pdf') ? (
-                              <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center gap-2 text-[10px] font-mono">
-                                <FileText className="w-4 h-4 text-[#13A89E] shrink-0" />
-                                <span className="truncate">{picked.originalName}</span>
-                              </div>
-                            ) : (
-                              <img
-                                src={picked.dataUrl}
-                                alt={slot.label}
-                                className="w-full h-20 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
-                              />
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setPreviewDoc({ label: slot.label, ...picked })}
+                              className="w-full cursor-pointer text-left"
+                            >
+                              {picked.mimeType.includes('pdf') ? (
+                                <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center gap-2 text-[10px] font-mono">
+                                  <FileText className="w-4 h-4 text-[#13A89E] shrink-0" />
+                                  <span className="truncate">{picked.originalName}</span>
+                                </div>
+                              ) : (
+                                <img
+                                  src={picked.dataUrl}
+                                  alt={slot.label}
+                                  className="w-full h-20 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
+                                />
+                              )}
+                            </button>
                             <div className="flex items-center justify-between gap-2 text-[10px]">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewDoc({ label: slot.label, ...picked })}
+                                className="text-slate-700 dark:text-slate-200 font-bold inline-flex items-center gap-0.5 cursor-pointer hover:underline"
+                              >
+                                <Eye className="w-3 h-3" /> Preview
+                              </button>
                               <label className="text-[#13A89E] font-bold cursor-pointer hover:underline">
                                 Replace
                                 <input
@@ -783,7 +843,7 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
                                 <input
                                   type="file"
                                   accept="image/*"
-                                  capture="environment"
+                                  capture={slot.docType === 'OWNER_PHOTO' ? 'user' : 'environment'}
                                   onChange={(e) => handleKycFilePick(slot.docType, e, slot.allowPdf)}
                                   className="hidden"
                                 />
@@ -791,7 +851,7 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
                             )}
                             <label className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer">
                               <Upload className="w-3 h-3" />
-                              <span>Gallery / File</span>
+                              <span>Upload File</span>
                               <input
                                 type="file"
                                 accept={slot.allowPdf ? 'image/png,image/jpeg,image/webp,application/pdf' : 'image/png,image/jpeg,image/webp'}
@@ -850,6 +910,26 @@ export const RetailerRegisterModal: React.FC<RetailerRegisterModalProps> = ({
           )}
         </div>
       </div>
+
+      {previewDoc && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-2xl">
+            <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="font-bold text-xs">{previewDoc.label} — {previewDoc.originalName}</div>
+              <button type="button" onClick={() => setPreviewDoc(null)} className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">
+                Close
+              </button>
+            </div>
+            <div className="p-4 bg-slate-950/80 flex items-center justify-center max-h-[75vh] overflow-auto">
+              {previewDoc.mimeType.includes('pdf') ? (
+                <iframe src={previewDoc.dataUrl} title={previewDoc.originalName} className="w-full h-[65vh] bg-white rounded-lg" />
+              ) : (
+                <img src={previewDoc.dataUrl} alt={previewDoc.label} className="max-h-[65vh] max-w-full object-contain rounded-lg" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

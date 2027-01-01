@@ -267,7 +267,9 @@ export function registerAdminMasterControlRoutes(
       }
 
       const kycRequirements = getEffectiveKycDocRequirements();
-      const documentChecklist = kycRequirements.map((slot) => {
+      const disabledCount = kycRequirements.filter((slot) => slot.mode === 'DISABLED').length;
+      const enabledRequirements = kycRequirements.filter((slot) => slot.mode !== 'DISABLED');
+      const documentChecklist = enabledRequirements.map((slot) => {
         const enc = encryptedDocs.find((d) => d.docType === slot.docType);
         const leg = legacyDocs.find((d) => d.slotType === slot.docType);
         return {
@@ -283,20 +285,30 @@ export function registerAdminMasterControlRoutes(
         };
       });
 
-      const uploadedCount = documentChecklist.filter((d) => d.present).length;
+      const uploadedDocs = documentChecklist.filter((d) => d.present);
+      const uploadedCount = uploadedDocs.length;
       const requiredDocs = documentChecklist.filter((d) => d.required);
       const requiredUploadedCount = requiredDocs.filter((d) => d.present).length;
       const requiredMissingCount = requiredDocs.length - requiredUploadedCount;
-      const optionalDocs = documentChecklist.filter((d) => d.mode === 'OPTIONAL_REGISTRATION');
+      const optionalDocs = documentChecklist.filter((d) => !d.required);
       const optionalUploadedCount = optionalDocs.filter((d) => d.present).length;
+      const optionalMissingCount = optionalDocs.length - optionalUploadedCount;
+      const approvedCount = uploadedDocs.filter((d) => d.encryptedDoc?.status === 'VERIFIED').length;
+      const rejectedCount = uploadedDocs.filter(
+        (d) => d.encryptedDoc?.status === 'REJECTED' || d.encryptedDoc?.status === 'RESUBMIT_REQUIRED'
+      ).length;
+      const pendingVerificationCount = uploadedDocs.filter(
+        (d) => !d.encryptedDoc || d.encryptedDoc.status === 'UPLOADED'
+      ).length;
+
       const summaryText =
         requiredDocs.length === 0
           ? uploadedCount === 0
-            ? '0 Optional Documents Uploaded (No Mandatory Documents Pending)'
-            : `${uploadedCount} Optional Document${uploadedCount > 1 ? 's' : ''} Uploaded`
+            ? `0 Uploaded · 0 Required Missing · ${optionalMissingCount} Optional Missing`
+            : `${uploadedCount} Uploaded · 0 Required Missing · ${approvedCount} Approved · ${pendingVerificationCount} Pending`
           : requiredMissingCount === 0
-          ? `${uploadedCount} Uploaded · All ${requiredDocs.length} Required Present`
-          : `${uploadedCount} Uploaded · ${requiredMissingCount} Required Missing`;
+          ? `${uploadedCount} Uploaded · All ${requiredDocs.length} Required Present · ${approvedCount} Approved`
+          : `${uploadedCount} Uploaded · ${requiredMissingCount} Required Missing · ${optionalMissingCount} Optional Missing`;
 
       const dbHistory = db
         .prepare(`SELECT * FROM shop_approval_history WHERE retailer_id = ? ORDER BY created_at DESC`)
@@ -411,6 +423,12 @@ export function registerAdminMasterControlRoutes(
           requiredMissingCount,
           optionalCount: optionalDocs.length,
           optionalUploadedCount,
+          optionalMissingCount,
+          pendingVerificationCount,
+          approvedCount,
+          rejectedCount,
+          disabledCount,
+          readyForApproval: requiredMissingCount === 0,
           summaryText,
         },
         documentChecklist,
@@ -419,6 +437,15 @@ export function registerAdminMasterControlRoutes(
         internalRemarks,
         approvalHistory: combinedHistory,
         canDownloadDocs: isAdminRole(actor.role),
+        canUploadDocs:
+          isAdminRole(actor.role) ||
+          Boolean(actor.billerPermissions?.uploadReplaceKycDocs || actor.billerPermissions?.verifyKycDocs || actor.billerPermissions?.manageRetailerApprovals),
+        canVerifyDocs:
+          isAdminRole(actor.role) ||
+          Boolean(actor.billerPermissions?.verifyKycDocs || actor.billerPermissions?.manageRetailerApprovals),
+        canEditUsername:
+          isAdminRole(actor.role) ||
+          Boolean(actor.billerPermissions?.editBasicShopDetails || actor.billerPermissions?.manageRetailerApprovals),
       });
     }
   );
@@ -810,7 +837,39 @@ export function registerAdminMasterControlRoutes(
         return;
       }
 
-      // APPROVE FLOW (Beat & Salesman are NEVER mandatory; KYC verification status stays truthful & separate!)
+      // APPROVE FLOW (Village is mandatory; Beat & Salesman are NEVER mandatory; Admin KYC policy enforced!)
+      if (!ret.villageId && !ret.village) {
+        res.status(400).json({
+          error: 'Registered Village is mandatory before approving a shop account.',
+          missingVillage: true,
+        });
+        return;
+      }
+
+      const currentEncDocs = listKycDocSummariesForRetailer(ret.id);
+      const effectiveKycPolicy = getEffectiveKycDocRequirements();
+      const uploadedTypes = new Set(currentEncDocs.map((d) => d.docType));
+      const isValidLegacyUrl = (v?: string) =>
+        Boolean(v && /^(https?:\/\/|\/api\/media\/|\/assets\/|data:image\/)/i.test(v));
+      if (isValidLegacyUrl(ret.photoUrl)) uploadedTypes.add('SHOP_PHOTO');
+      if (isValidLegacyUrl(ret.kycDocs?.aadharUrl)) uploadedTypes.add('AADHAAR_FRONT');
+      if (isValidLegacyUrl(ret.kycDocs?.panUrl)) uploadedTypes.add('PAN_CARD');
+      if (isValidLegacyUrl(ret.kycDocs?.gstUrl)) uploadedTypes.add('GST_CERTIFICATE');
+      const missingRequiredPolicyDocs = effectiveKycPolicy.filter(
+        (p) => p.requiredAtRegistration && !uploadedTypes.has(p.docType)
+      );
+      const allowAdminOverride = isAdminRole(actor.role) && req.body?.overrideMissingRequired === true;
+      if (missingRequiredPolicyDocs.length > 0 && !allowAdminOverride) {
+        res.status(400).json({
+          error: `Mandatory KYC document(s) missing as per Admin KYC Policy: ${missingRequiredPolicyDocs
+            .map((m) => m.label)
+            .join(', ')}. Please upload them first${isAdminRole(actor.role) ? ' or confirm Admin Policy Override.' : '.'}`,
+          missingRequiredDocs: missingRequiredPolicyDocs.map((m) => m.docType),
+          missingRequiredLabels: missingRequiredPolicyDocs.map((m) => m.label),
+        });
+        return;
+      }
+
       const wasAlreadyApproved = ret.status === 'APPROVED' && ret.kycStatus === 'APPROVED';
       const existingRetUser = state.users.find((u) => u.retailerId === ret.id || u.phone === ret.phone);
       const rawLoginCandidate = String(loginId || ret.requestedUsername || ret.loginId || '').trim();
@@ -847,7 +906,6 @@ export function registerAdminMasterControlRoutes(
         }
       }
 
-      const currentEncDocs = listKycDocSummariesForRetailer(ret.id);
       if (currentEncDocs.length > 0 && req.body?.verifyUploadedDocs !== false) {
         updateKycDocReviewStatus(ret.id, 'ALL', 'VERIFIED', actor.id, actor.name, remarks || 'Verified during shop approval');
       }

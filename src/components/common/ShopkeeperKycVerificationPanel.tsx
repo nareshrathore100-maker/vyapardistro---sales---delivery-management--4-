@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Building2,
+  Camera,
   CheckCircle2,
   Clock,
   Download,
@@ -9,13 +10,13 @@ import {
   FileText,
   History,
   Image as ImageIcon,
-  Mail,
   MapPin,
   MessageSquarePlus,
   RefreshCw,
   Search,
   Send,
   ShieldCheck,
+  Upload,
   UserCheck,
   X,
   XCircle,
@@ -103,11 +104,6 @@ interface FullShopApprovalPayload {
     aadharCard: string;
     shopType: string;
     category: string;
-    assignedBeatId: string;
-    assignedBeatName: string;
-    assignedSalesmanId: string;
-    assignedSalesmanName: string;
-    defaultRoute?: string;
     registrationDateTime: string | null;
     registrationSource: string;
     status: string;
@@ -129,14 +125,23 @@ interface FullShopApprovalPayload {
   documentSummary?: {
     uploadedCount: number;
     requiredCount: number;
+    requiredUploadedCount?: number;
     requiredMissingCount: number;
-    optionalNotUploadedCount: number;
+    optionalCount?: number;
+    optionalUploadedCount?: number;
+    optionalMissingCount?: number;
+    pendingVerificationCount?: number;
+    approvedCount?: number;
+    rejectedCount?: number;
+    disabledCount?: number;
     readyForApproval: boolean;
+    summaryText?: string;
   };
   documentChecklist: Array<{
     docType: KycDocType;
     label: string;
     category: 'PHOTO' | 'DOCUMENT';
+    mode?: KycDocRequirementMode;
     requirementMode?: KycDocRequirementMode;
     required: boolean;
     present: boolean;
@@ -164,6 +169,8 @@ interface FullShopApprovalPayload {
     timestamp: string;
   }>;
   canDownloadDocs: boolean;
+  canUploadDocs?: boolean;
+  canVerifyDocs?: boolean;
   canEditUsername?: boolean;
 }
 
@@ -218,9 +225,6 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
     currentUser,
     retailers,
     villages,
-    beats,
-    users,
-    verifyShopkeeperKyc,
     resendWelcomeEmail,
     fetchProtectedKycBlobUrl,
     refreshBootstrap,
@@ -241,12 +245,9 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
   const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
   const thumbUrlsRef = useRef<Record<string, string>>({});
 
-  // Configuration inputs (Beat, Salesman & Default Route are strictly OPTIONAL)
+  // Permanent Registered Village & Account Setup inputs (NO Beat / Salesman / Route in Shop Approval)
   const [villageIdInput, setVillageIdInput] = useState('');
   const [creditLimitInput, setCreditLimitInput] = useState('50000');
-  const [beatIdInput, setBeatIdInput] = useState('');
-  const [salesmanIdInput, setSalesmanIdInput] = useState('');
-  const [defaultRouteInput, setDefaultRouteInput] = useState('');
   const [loginIdInput, setLoginIdInput] = useState('');
   const [usernameCheck, setUsernameCheck] = useState<{
     checking: boolean;
@@ -255,6 +256,18 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
   }>({ checking: false, available: null, message: '' });
   const [remarksInput, setRemarksInput] = useState('');
   const [internalRemarkText, setInternalRemarkText] = useState('');
+  const [overrideMissingRequired, setOverrideMissingRequired] = useState(false);
+
+  // Direct KYC Document Upload & Per-Document Verification state
+  const [uploadingDocType, setUploadingDocType] = useState<KycDocType | null>(null);
+  const [reviewingDocId, setReviewingDocId] = useState<string | null>(null);
+  const [docDecisionModal, setDocDecisionModal] = useState<{
+    docId: string;
+    docType: KycDocType;
+    label: string;
+    decision: 'REJECTED' | 'RESUBMIT_REQUIRED';
+  } | null>(null);
+  const [docDecisionReason, setDocDecisionReason] = useState('');
 
   // Admin KYC Document Policy Configurator
   const [showPolicyPanel, setShowPolicyPanel] = useState(false);
@@ -403,12 +416,10 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
         const bd = res.basicDetails;
         setVillageIdInput(bd.villageId || '');
         setCreditLimitInput(String(bd.requestedCreditLimit || bd.creditLimit || 50000));
-        setBeatIdInput(bd.assignedBeatId || '');
-        setSalesmanIdInput(bd.assignedSalesmanId || '');
-        setDefaultRouteInput(bd.defaultRoute || '');
         setLoginIdInput(bd.loginId || bd.requestedUsername || bd.suggestedUsername || '');
         setUsernameCheck({ checking: false, available: bd.usernameAvailable ?? null, message: '' });
         setMissingDocsSelected((bd.missingDocumentsRequested as KycDocType[]) || []);
+        setOverrideMissingRequired(false);
 
         // Auto-fetch real decrypted thumbnails for uploaded image documents
         const imageDocs = res.documentChecklist
@@ -513,6 +524,90 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
     window.setTimeout(() => URL.revokeObjectURL(res.url), 1500);
   };
 
+  const handleDirectDocUpload = async (docType: KycDocType, file: File | null) => {
+    if (!file || !selectedRetailer) return;
+    const isPhotoOnly =
+      docType === 'SHOP_PHOTO' || docType === 'SHOP_INTERIOR_PHOTO' || docType === 'OWNER_PHOTO';
+    if (isPhotoOnly && !file.type.startsWith('image/')) {
+      setFeedback({ ok: false, msg: `${KYC_DOC_LABELS[docType]} accepts JPG/PNG/WebP images only.` });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ ok: false, msg: 'File size must be 5 MB or less.' });
+      return;
+    }
+    setUploadingDocType(docType);
+    setFeedback(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read selected file.'));
+        reader.readAsDataURL(file);
+      });
+      const res = await erpApiFetch<{ success?: boolean; error?: string }>(
+        `/api/retailers/${encodeURIComponent(selectedRetailer.id)}/kyc-documents`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            docType,
+            dataUrl,
+            originalName: file.name,
+          }),
+        }
+      );
+      if (!res?.success) {
+        setFeedback({ ok: false, msg: res?.error || 'Failed to upload KYC document.' });
+        return;
+      }
+      setFeedback({
+        ok: true,
+        msg: `${KYC_DOC_LABELS[docType]} (${file.name}) uploaded & AES-256 encrypted successfully.`,
+      });
+      await refreshBootstrap();
+      await loadFullDetails(selectedRetailer.id);
+    } catch (err) {
+      setFeedback({ ok: false, msg: err instanceof Error ? err.message : 'KYC upload failed.' });
+    } finally {
+      setUploadingDocType(null);
+    }
+  };
+
+  const handleReviewSingleDoc = async (
+    docId: string,
+    decision: 'VERIFIED' | 'REJECTED' | 'RESUBMIT_REQUIRED',
+    remarks?: string
+  ) => {
+    if (!selectedRetailer) return false;
+    setReviewingDocId(docId);
+    setFeedback(null);
+    try {
+      const res = await erpApiFetch<{ success?: boolean; error?: string }>(
+        `/api/kyc/documents/${encodeURIComponent(docId)}/review`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ decision, remarks: remarks || undefined }),
+        }
+      );
+      if (!res?.success) {
+        setFeedback({ ok: false, msg: res?.error || 'Document review action failed.' });
+        return false;
+      }
+      setFeedback({
+        ok: true,
+        msg: `Document marked ${decision.replace(/_/g, ' ')} successfully.`,
+      });
+      await refreshBootstrap();
+      await loadFullDetails(selectedRetailer.id);
+      return true;
+    } catch (err) {
+      setFeedback({ ok: false, msg: err instanceof Error ? err.message : 'Document review failed.' });
+      return false;
+    } finally {
+      setReviewingDocId(null);
+    }
+  };
+
   const submitAdminAction = async (
     action:
       | 'APPROVE'
@@ -520,7 +615,6 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
       | 'REQUEST_CORRECTION'
       | 'REQUEST_REKYC'
       | 'HOLD_FOR_VERIFICATION'
-      | 'ASSIGN_BEAT_SALESMAN'
       | 'ADD_INTERNAL_REMARK',
     extraPayload?: Record<string, unknown>
   ) => {
@@ -540,9 +634,6 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
           action,
           remarks: remarksInput.trim() || undefined,
           villageId: villageIdInput || undefined,
-          assignedBeatId: beatIdInput || undefined,
-          assignedSalesmanId: salesmanIdInput || undefined,
-          defaultRoute: defaultRouteInput.trim() || undefined,
           approvedCreditLimit: isAdmin ? Number(creditLimitInput || 50000) : undefined,
           loginId: loginIdInput.trim() || undefined,
           ...extraPayload,
@@ -573,9 +664,16 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
   };
 
   const handleConfirmApprove = async () => {
-    const ok = await submitAdminAction('APPROVE');
+    if (!villageIdInput && !fullData?.basicDetails.village) {
+      setFeedback({ ok: false, msg: 'Registered Village is mandatory before approving this shop.' });
+      return;
+    }
+    const ok = await submitAdminAction('APPROVE', {
+      overrideMissingRequired: isAdmin ? overrideMissingRequired : false,
+    });
     if (ok) {
       setShowApproveConfirm(false);
+      setOverrideMissingRequired(false);
       setRemarksInput('');
     }
   };
@@ -640,25 +738,49 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
     setMissingFieldsSelected((prev) => (prev.includes(field) ? prev.filter((x) => x !== field) : [...prev, field]));
   };
 
-  const activeSalesmen = useMemo(() => users.filter((u) => u.role === 'SALESMAN' && !u.isDisabled), [users]);
   const uploadedDocsCount = useMemo(
-    () => (fullData?.documentChecklist || []).filter((d) => d.present).length,
+    () => fullData?.documentSummary?.uploadedCount ?? (fullData?.documentChecklist || []).filter((d) => d.present).length,
     [fullData]
   );
   const missingRequiredCount = useMemo(
-    () => (fullData?.documentChecklist || []).filter((d) => d.required && !d.present).length,
+    () =>
+      fullData?.documentSummary?.requiredMissingCount ??
+      (fullData?.documentChecklist || []).filter((d) => d.required && !d.present).length,
     [fullData]
   );
-
   const optionalMissingCount = useMemo(
-    () => (fullData?.documentChecklist || []).filter((d) => !d.required && !d.present).length,
+    () =>
+      fullData?.documentSummary?.optionalMissingCount ??
+      (fullData?.documentChecklist || []).filter((d) => !d.required && !d.present).length,
+    [fullData]
+  );
+  const pendingVerificationCount = useMemo(
+    () =>
+      fullData?.documentSummary?.pendingVerificationCount ??
+      (fullData?.documentChecklist || []).filter(
+        (d) => d.present && (!d.encryptedDoc || d.encryptedDoc.status === 'UPLOADED')
+      ).length,
+    [fullData]
+  );
+  const approvedDocsCount = useMemo(
+    () =>
+      fullData?.documentSummary?.approvedCount ??
+      (fullData?.documentChecklist || []).filter((d) => d.encryptedDoc?.status === 'VERIFIED').length,
+    [fullData]
+  );
+  const rejectedDocsCount = useMemo(
+    () =>
+      fullData?.documentSummary?.rejectedCount ??
+      (fullData?.documentChecklist || []).filter(
+        (d) => d.encryptedDoc?.status === 'REJECTED' || d.encryptedDoc?.status === 'RESUBMIT_REQUIRED'
+      ).length,
     [fullData]
   );
 
-  const selectedVillageName = villages.find((v) => v.id === villageIdInput)?.name || fullData?.basicDetails.village || 'Not Set';
-  const selectedBeatName = beats.find((b) => b.id === beatIdInput)?.name || 'Not Set (Optional)';
-  const selectedSalesmanName =
-    activeSalesmen.find((s) => s.id === salesmanIdInput)?.name || 'Not Set (Dynamic Visits)';
+  const selectedVillageRec = villages.find((v) => v.id === villageIdInput);
+  const selectedVillageName = selectedVillageRec?.name || fullData?.basicDetails.village || 'Not Set';
+  const canUploadDocs = fullData?.canUploadDocs ?? isAdmin;
+  const canVerifyDocs = fullData?.canVerifyDocs ?? isAdmin;
 
   return (
     <div className="space-y-4 text-xs">
@@ -732,9 +854,10 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                   }
                   className="px-2 py-1 rounded border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E] text-[11px] font-semibold"
                 >
-                  <option value="OPTIONAL_REGISTRATION">Optional (Registration)</option>
-                  <option value="REQUIRED_REGISTRATION">Required (Registration)</option>
-                  <option value="REKYC_ONLY">Re-KYC Only</option>
+                  <option value="OPTIONAL_REGISTRATION">Optional at Registration</option>
+                  <option value="REQUIRED_REGISTRATION">Required at Registration</option>
+                  <option value="REKYC_ONLY">Required only during Re-KYC</option>
+                  <option value="DISABLED">Disabled (Hidden)</option>
                 </select>
               </div>
             ))}
@@ -752,10 +875,10 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
               <div>
                 <h2 className="text-lg font-black text-[var(--erp-text)] flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#8B643D]" />
-                  <span>New Shop Approval — Username, Account &amp; Optional KYC Review</span>
+                  <span>New Shop Approval — KYC Documents, Username &amp; Village Verification</span>
                 </h2>
                 <p className="text-[11px] text-[var(--erp-muted)] mt-0.5">
-                  Beat &amp; Salesman are optional at approval (Salesman visits are logged dynamically). Account Approval Status and KYC Verification Status are tracked separately.
+                  Upload, preview, verify or reject KYC documents directly. Registered Village is permanent; Account Approval Status and KYC Verification Status are tracked separately.
                 </p>
               </div>
               <div className="relative w-full sm:w-72">
@@ -979,8 +1102,6 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                         { label: 'State', value: fullData?.basicDetails.state || 'Rajasthan' },
                         { label: 'GST Number', value: fullData?.basicDetails.gstNumber || 'Unregistered / Not Provided', mono: true },
                         { label: 'PAN / Aadhaar (Masked)', value: `${fullData?.basicDetails.panCard || '—'} / ${fullData?.basicDetails.aadharCard || '—'}`, mono: true },
-                        { label: 'Assigned Beat', value: fullData?.basicDetails.assignedBeatName || 'Unassigned' },
-                        { label: 'Assigned Salesman', value: fullData?.basicDetails.assignedSalesmanName || 'Unassigned' },
                         { label: 'Login ID', value: fullData?.basicDetails.loginId || 'Pending Assignment', mono: true },
                         {
                           label: 'Welcome Email',
@@ -1006,23 +1127,60 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* SECTION B: UPLOADED PHOTOS & DOCUMENTS GALLERY (TRUTHFUL OPTIONAL / REQUIRED STATUS) */}
-                  <div className="space-y-2.5">
+                  {/* SECTION B: KYC DOCUMENTS & SHOP PHOTOS (REAL UPLOAD, CAMERA, PREVIEW, VERIFY & REJECT) */}
+                  <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="font-bold text-xs uppercase text-[var(--erp-muted)] flex items-center gap-1.5">
                         <ImageIcon className="w-3.5 h-3.5 text-[#8B643D]" />
-                        <span>
-                          B. Uploaded Shop Photos &amp; KYC Documents ({uploadedDocsCount} Uploaded ·{' '}
-                          {missingRequiredCount > 0
-                            ? `${missingRequiredCount} Required Missing`
-                            : '0 Required Missing (Ready for Approval)'}
-                          {optionalMissingCount > 0 ? ` · ${optionalMissingCount} Optional Not Uploaded` : ''})
-                        </span>
+                        <span>B. KYC Documents &amp; Shop Photos</span>
                       </h4>
                       <span className="text-[10px] font-bold text-[#8B643D]">
-                        AES-256 Encrypted · {isAdmin ? 'Admin Zoom & Download Enabled' : 'View-Only (Admin Download Only)'}
+                        AES-256 Encrypted Storage · {isAdmin ? 'Upload, Verify, Zoom & Download Enabled' : canUploadDocs ? 'Upload & View Enabled' : 'View-Only'}
                       </span>
                     </div>
+
+                    {/* All 6 Accurate Document Count Indicators */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                      <div className="p-2 rounded-xl border border-[#D9CCBC] bg-[#F7F3ED] text-center">
+                        <div className="text-sm font-black text-[#3B241B] font-mono">{uploadedDocsCount}</div>
+                        <div className="text-[10px] font-bold text-[#66594F] uppercase">Uploaded</div>
+                      </div>
+                      <div
+                        className={`p-2 rounded-xl border text-center ${
+                          missingRequiredCount > 0
+                            ? 'border-amber-400 bg-amber-50 text-amber-900'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
+                        <div className="text-sm font-black font-mono">{missingRequiredCount}</div>
+                        <div className="text-[10px] font-bold uppercase">Required Missing</div>
+                      </div>
+                      <div className="p-2 rounded-xl border border-[#D9CCBC] bg-[#FFFFFF] text-center">
+                        <div className="text-sm font-black text-[#5A3828] font-mono">{optionalMissingCount}</div>
+                        <div className="text-[10px] font-bold text-[#66594F] uppercase">Optional Missing</div>
+                      </div>
+                      <div className="p-2 rounded-xl border border-sky-200 bg-sky-50 text-center">
+                        <div className="text-sm font-black text-sky-900 font-mono">{pendingVerificationCount}</div>
+                        <div className="text-[10px] font-bold text-sky-700 uppercase">Pending Verification</div>
+                      </div>
+                      <div className="p-2 rounded-xl border border-emerald-200 bg-emerald-50 text-center">
+                        <div className="text-sm font-black text-emerald-900 font-mono">{approvedDocsCount}</div>
+                        <div className="text-[10px] font-bold text-emerald-700 uppercase">Approved</div>
+                      </div>
+                      <div className="p-2 rounded-xl border border-rose-200 bg-rose-50 text-center">
+                        <div className="text-sm font-black text-rose-900 font-mono">{rejectedDocsCount}</div>
+                        <div className="text-[10px] font-bold text-rose-700 uppercase">Rejected</div>
+                      </div>
+                    </div>
+
+                    {missingRequiredCount > 0 && (
+                      <div className="p-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-[11px] font-semibold flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>
+                          {missingRequiredCount} required KYC document(s) configured by Admin are missing. Upload them directly below before approving this shop.
+                        </span>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {(fullData?.documentChecklist || []).map((slot) => {
@@ -1032,16 +1190,25 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                           (doc && doc.mimeType?.includes('pdf')) ||
                             (slot.legacyUrl && slot.legacyUrl.toLowerCase().includes('.pdf'))
                         );
+                        const isPhotoOnly =
+                          slot.docType === 'SHOP_PHOTO' ||
+                          slot.docType === 'SHOP_INTERIOR_PHOTO' ||
+                          slot.docType === 'OWNER_PHOTO';
+                        const acceptAttr = isPhotoOnly ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,application/pdf';
+                        const cameraCapture = slot.docType === 'OWNER_PHOTO' ? 'user' : 'environment';
+                        const slotMode = slot.mode || slot.requirementMode || (slot.required ? 'REQUIRED_REGISTRATION' : 'OPTIONAL_REGISTRATION');
+                        const isUploadingThis = uploadingDocType === slot.docType;
+                        const isReviewingThis = Boolean(doc && reviewingDocId === doc.id);
 
                         return (
                           <div
                             key={slot.docType}
-                            className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
+                            className={`p-3 rounded-xl border flex flex-col justify-between gap-2.5 ${
                               slot.present
                                 ? 'border-[var(--erp-border)] bg-[var(--erp-surface-2)]'
                                 : slot.required
-                                ? 'border-dashed border-amber-400/70 bg-amber-50/30 dark:bg-amber-950/10'
-                                : 'border-dashed border-[var(--erp-border)] bg-[var(--erp-surface)] opacity-85'
+                                ? 'border-dashed border-amber-400 bg-amber-50/40 dark:bg-amber-950/15'
+                                : 'border-dashed border-[var(--erp-border)] bg-[var(--erp-surface)]'
                             }`}
                           >
                             <div className="space-y-2">
@@ -1049,33 +1216,42 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                                 <div>
                                   <div className="font-bold text-[11px] text-[var(--erp-text)]">{slot.label}</div>
                                   <div className="text-[9px] uppercase text-[var(--erp-muted)]">
-                                    {slot.required ? 'Required' : 'Optional'} · {slot.category}
+                                    {slotMode === 'REQUIRED_REGISTRATION'
+                                      ? 'Required'
+                                      : slotMode === 'REKYC_ONLY'
+                                      ? 'Re-KYC Only'
+                                      : 'Optional'}{' '}
+                                    · {slot.category}
                                   </div>
                                 </div>
                                 {slot.present ? (
                                   <span
-                                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
                                       doc?.status === 'VERIFIED'
-                                        ? 'bg-emerald-100 text-emerald-800'
+                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                                         : doc?.status === 'REJECTED' || doc?.status === 'RESUBMIT_REQUIRED'
-                                        ? 'bg-rose-100 text-rose-800'
-                                        : 'bg-sky-100 text-sky-800'
+                                        ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                        : 'bg-sky-100 text-sky-800 border border-sky-300'
                                     }`}
                                   >
-                                    {doc?.status || 'UPLOADED'}
+                                    {doc?.status === 'VERIFIED'
+                                      ? 'APPROVED'
+                                      : doc?.status === 'RESUBMIT_REQUIRED'
+                                      ? 'CORRECTION'
+                                      : doc?.status || 'UPLOADED'}
                                   </span>
                                 ) : slot.required ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold">
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold shrink-0">
                                     Required Missing
                                   </span>
                                 ) : (
-                                  <span className="px-1.5 py-0.5 rounded bg-[#F3EEE6] text-[#66594F] border border-[#D9CCBC] text-[9px] font-semibold">
+                                  <span className="px-1.5 py-0.5 rounded bg-[#F3EEE6] text-[#66594F] border border-[#D9CCBC] text-[9px] font-semibold shrink-0">
                                     Optional · Not Uploaded
                                   </span>
                                 )}
                               </div>
 
-                              {/* Real Thumbnail OR Clean Missing Indicator */}
+                              {/* Real Preview Thumbnail OR Upload Empty State */}
                               {slot.present ? (
                                 <button
                                   type="button"
@@ -1090,57 +1266,175 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                                     />
                                   ) : isPdf ? (
                                     <div className="flex flex-col items-center gap-1 text-[var(--erp-muted)]">
-                                      <FileText className="w-7 h-7 text-[#13A89E]" />
-                                      <span className="text-[10px] font-bold">PDF Document — Click to Inspect</span>
+                                      <FileText className="w-7 h-7 text-[#8B643D]" />
+                                      <span className="text-[10px] font-bold">PDF Document — Click to Preview</span>
                                     </div>
                                   ) : (
                                     <div className="flex flex-col items-center gap-1 text-[var(--erp-muted)]">
-                                      <Eye className="w-5 h-5 text-[#13A89E]" />
+                                      <Eye className="w-5 h-5 text-[#8B643D]" />
                                       <span className="text-[10px] font-bold">Click to Decrypt &amp; View</span>
                                     </div>
                                   )}
                                 </button>
                               ) : (
                                 <div className="w-full h-20 rounded-lg border border-dashed border-[var(--erp-border)] flex flex-col items-center justify-center text-[var(--erp-muted)] text-[10px] px-2 text-center">
-                                  <span>Not uploaded by shopkeeper</span>
+                                  <span>{isUploadingThis ? 'Uploading & encrypting...' : 'Not uploaded yet'}</span>
                                   {slot.requestedForCorrection && (
-                                    <span className="text-amber-600 font-bold mt-0.5">Correction Requested</span>
+                                    <span className="text-amber-700 font-bold mt-0.5">Correction / Re-KYC Requested</span>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Upload Metadata + Remarks */}
+                              {doc && (
+                                <div className="space-y-0.5 text-[10px] text-[var(--erp-muted)]">
+                                  <div className="truncate font-semibold text-[var(--erp-text)]" title={doc.originalName}>
+                                    {doc.originalName} ({Math.max(1, Math.round(doc.sizeBytes / 1024))} KB)
+                                  </div>
+                                  <div>
+                                    Uploaded: {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleString('en-IN') : '—'}
+                                    {doc.uploadedByName ? ` · By ${doc.uploadedByName}` : ''}
+                                  </div>
+                                  {doc.reviewedByName && (
+                                    <div>
+                                      Reviewed by {doc.reviewedByName}
+                                      {doc.reviewedAt ? ` · ${new Date(doc.reviewedAt).toLocaleDateString('en-IN')}` : ''}
+                                    </div>
+                                  )}
+                                  {doc.remarks && (
+                                    <div className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
+                                      Remarks: {doc.remarks}
+                                    </div>
                                   )}
                                 </div>
                               )}
                             </div>
 
-                            {slot.present && (
-                              <div className="space-y-1.5">
-                                {doc && (
-                                  <div className="text-[10px] text-[var(--erp-muted)] truncate">
-                                    {doc.originalName} · {Math.max(1, Math.round(doc.sizeBytes / 1024))} KB
-                                    {doc.uploadedAt ? ` · ${new Date(doc.uploadedAt).toLocaleDateString('en-IN')}` : ''}
-                                  </div>
-                                )}
+                            {/* Real File Upload / Camera Capture / Replace + Per-Document Actions */}
+                            <div className="space-y-1.5 pt-1 border-t border-[var(--erp-border)]">
+                              {canUploadDocs && (
                                 <div className="flex gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={Boolean(doc && loadingPreviewId === doc.id)}
-                                    onClick={() => void handleOpenPreview(slot.label, doc, slot.legacyUrl)}
-                                    className="flex-1 px-2 py-1.5 rounded-lg bg-[#142B3B] hover:bg-[#13A89E] text-white font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                                  <label className="flex-1 px-2 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] hover:bg-[#F3EEE6] text-[#3B241B] font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer">
+                                    <Upload className="w-3 h-3" />
+                                    <span>{isUploadingThis ? 'Uploading...' : slot.present ? 'Replace File' : 'Upload File'}</span>
+                                    <input
+                                      type="file"
+                                      accept={acceptAttr}
+                                      disabled={isUploadingThis}
+                                      className="sr-only"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0] || null;
+                                        e.target.value = '';
+                                        void handleDirectDocUpload(slot.docType, f);
+                                      }}
+                                    />
+                                  </label>
+                                  <label
+                                    className="px-2 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#F7F3ED] hover:bg-[#E8D0A8]/60 text-[#3B241B] font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                                    title="Capture with Camera"
                                   >
-                                    <Eye className="w-3 h-3" />
-                                    <span>{doc && loadingPreviewId === doc.id ? 'Decrypting...' : 'Full View'}</span>
-                                  </button>
-                                  {isAdmin && fullData?.canDownloadDocs && doc && (
+                                    <Camera className="w-3 h-3" />
+                                    <span>Camera</span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      capture={cameraCapture}
+                                      disabled={isUploadingThis}
+                                      className="sr-only"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0] || null;
+                                        e.target.value = '';
+                                        void handleDirectDocUpload(slot.docType, f);
+                                      }}
+                                    />
+                                  </label>
+                                </div>
+                              )}
+
+                              {slot.present && (
+                                <div className="space-y-1">
+                                  <div className="flex gap-1">
                                     <button
                                       type="button"
-                                      onClick={() => void handleDownloadDoc(doc.id, doc.originalName)}
-                                      className="px-2 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] hover:bg-[var(--erp-surface-2)] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer"
-                                      title="Download Original Document (Admin Only)"
+                                      disabled={Boolean(doc && loadingPreviewId === doc.id)}
+                                      onClick={() => void handleOpenPreview(slot.label, doc, slot.legacyUrl)}
+                                      className="flex-1 px-2 py-1.5 rounded-lg bg-[#3B241B] hover:bg-[#291810] text-white font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
                                     >
-                                      <Download className="w-3 h-3" />
+                                      <Eye className="w-3 h-3" />
+                                      <span>{doc && loadingPreviewId === doc.id ? 'Loading...' : 'View / Zoom'}</span>
                                     </button>
+                                    {isAdmin && fullData?.canDownloadDocs && doc && (
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleDownloadDoc(doc.id, doc.originalName)}
+                                        className="px-2 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] hover:bg-[var(--erp-surface-2)] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                                        title="Download Original Document (Admin Only)"
+                                      >
+                                        <Download className="w-3 h-3" />
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {canVerifyDocs && doc && (
+                                    <div className="grid grid-cols-2 gap-1">
+                                      <button
+                                        type="button"
+                                        disabled={isReviewingThis || doc.status === 'VERIFIED'}
+                                        onClick={() => void handleReviewSingleDoc(doc.id, 'VERIFIED', 'Document verified')}
+                                        className="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[10px] cursor-pointer disabled:opacity-45"
+                                      >
+                                        {doc.status === 'VERIFIED' ? 'Verified ✓' : 'Verify'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isReviewingThis}
+                                        onClick={() => {
+                                          setDocDecisionReason('');
+                                          setDocDecisionModal({
+                                            docId: doc.id,
+                                            docType: slot.docType,
+                                            label: slot.label,
+                                            decision: 'REJECTED',
+                                          });
+                                        }}
+                                        className="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[10px] cursor-pointer disabled:opacity-45"
+                                      >
+                                        Reject
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isReviewingThis}
+                                        onClick={() => {
+                                          setDocDecisionReason('');
+                                          setDocDecisionModal({
+                                            docId: doc.id,
+                                            docType: slot.docType,
+                                            label: slot.label,
+                                            decision: 'RESUBMIT_REQUIRED',
+                                          });
+                                        }}
+                                        className="px-2 py-1 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[10px] cursor-pointer disabled:opacity-45"
+                                      >
+                                        Correction
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={actionBusy}
+                                        onClick={() =>
+                                          void submitAdminAction('REQUEST_REKYC', {
+                                            missingDocs: [slot.docType],
+                                            remarks: `Re-KYC requested for ${slot.label}`,
+                                          })
+                                        }
+                                        className="px-2 py-1 rounded-lg border border-[#BFAE9B] bg-[#F7F3ED] hover:bg-[#E8D0A8]/50 text-[#3B241B] font-bold text-[10px] cursor-pointer disabled:opacity-45"
+                                      >
+                                        Re-KYC
+                                      </button>
+                                    </div>
                                   )}
                                 </div>
-                              </div>
-                            )}
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -1233,28 +1527,28 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* SECTION D: OPTIONAL DEFAULT AREA SETTINGS (NOT REQUIRED FOR APPROVAL) */}
+                  {/* SECTION D: REGISTERED VILLAGE (PERMANENT LOCATION ONLY) */}
                   <div className="p-4 rounded-xl border border-[#D9CCBC] bg-[#F7F3ED] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="font-bold text-xs text-[#3B241B] flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-[#8B643D]" />
-                        <span>D. Village &amp; Optional Default Area Settings</span>
+                        <span>D. Registered Village (Permanent)</span>
                       </h4>
                       <span className="text-[10px] font-semibold text-[#66594F]">
-                        Beat &amp; Salesman are strictly OPTIONAL — shops approve without them
+                        Mandatory permanent shop location (Salesman visits are logged dynamically on each visit)
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
                         <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
-                          Registered Village (Permanent) *
+                          Registered Village *
                         </label>
                         <select
                           value={villageIdInput}
                           onChange={(e) => setVillageIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E] font-semibold"
                         >
-                          <option value="">-- Select Village --</option>
+                          <option value="">-- Select Village (Mandatory) --</option>
                           {villages
                             .filter((v) => v.isActive !== false)
                             .map((v) => (
@@ -1264,51 +1558,18 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                             ))}
                         </select>
                       </div>
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
-                          Default Beat (Optional)
-                        </label>
-                        <select
-                          value={beatIdInput}
-                          onChange={(e) => setBeatIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
-                        >
-                          <option value="">-- Leave Blank (Optional) --</option>
-                          {beats.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              {b.name}
-                            </option>
-                          ))}
-                        </select>
+                      <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E4DBD0]">
+                        <div className="text-[10px] font-bold uppercase text-[#66594F]">PIN Code &amp; District</div>
+                        <div className="font-semibold text-[#29221E] mt-0.5">
+                          {selectedVillageRec?.pincode || fullData?.basicDetails.pincode || '—'} ·{' '}
+                          {selectedVillageRec?.district || fullData?.basicDetails.district || '—'}
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
-                          Default Salesman (Optional)
-                        </label>
-                        <select
-                          value={salesmanIdInput}
-                          onChange={(e) => setSalesmanIdInput(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
-                        >
-                          <option value="">-- Leave Blank (Dynamic Visits) --</option>
-                          {activeSalesmen.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-[#66594F] block mb-1">
-                          Default Route (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={defaultRouteInput}
-                          onChange={(e) => setDefaultRouteInput(e.target.value)}
-                          placeholder="Optional route note"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-[#BFAE9B] bg-[#FFFFFF] text-[#29221E]"
-                        />
+                      <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#E4DBD0]">
+                        <div className="text-[10px] font-bold uppercase text-[#66594F]">State</div>
+                        <div className="font-semibold text-[#29221E] mt-0.5">
+                          {fullData?.basicDetails.state || 'Rajasthan'}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1530,10 +1791,11 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                     <div className="text-[var(--erp-muted)] font-mono">{fullData?.basicDetails.gstNumber || 'Unregistered'}</div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--erp-surface-2)]">
-                    <div className="text-[10px] text-[var(--erp-muted)] uppercase font-bold">Village / Beat / Salesman</div>
+                    <div className="text-[10px] text-[var(--erp-muted)] uppercase font-bold">Registered Village (Permanent)</div>
                     <div className="font-bold">{selectedVillageName}</div>
                     <div className="text-[var(--erp-muted)]">
-                      {selectedBeatName} · {selectedSalesmanName}
+                      {selectedVillageRec?.pincode || fullData?.basicDetails.pincode || '—'} ·{' '}
+                      {selectedVillageRec?.district || fullData?.basicDetails.district || 'Rajasthan'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--erp-surface-2)]">
@@ -1547,9 +1809,9 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
 
                 <div className="p-3 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-[11px] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span>Documents Uploaded:</span>
+                    <span>KYC Documents Summary:</span>
                     <strong className="font-mono">
-                      {uploadedDocsCount} uploaded · {missingRequiredCount} required missing
+                      {uploadedDocsCount} uploaded · {missingRequiredCount} required missing · {optionalMissingCount} optional missing
                     </strong>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1561,8 +1823,22 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                 </div>
 
                 {missingRequiredCount > 0 && (
-                  <div className="p-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 text-[11px] font-semibold">
-                    Note: {missingRequiredCount} required KYC document(s) are missing. Confirm only if physical verification is complete.
+                  <div className="p-3 rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-[11px] space-y-2">
+                    <div className="font-bold">
+                      Warning: {missingRequiredCount} mandatory KYC document(s) configured by Admin are missing.
+                    </div>
+                    {isAdmin ? (
+                      <label className="flex items-center gap-2 cursor-pointer font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={overrideMissingRequired}
+                          onChange={(e) => setOverrideMissingRequired(e.target.checked)}
+                        />
+                        <span>Admin Policy Override: Approve this shop despite missing mandatory document(s)</span>
+                      </label>
+                    ) : (
+                      <div>Please upload all mandatory KYC document(s) before approving this shop.</div>
+                    )}
                   </div>
                 )}
 
@@ -1576,11 +1852,68 @@ export const ShopkeeperKycVerificationPanel: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    disabled={actionBusy}
+                    disabled={
+                      actionBusy ||
+                      (!villageIdInput && !fullData?.basicDetails.village) ||
+                      (missingRequiredCount > 0 && (!isAdmin || !overrideMissingRequired))
+                    }
                     onClick={() => void handleConfirmApprove()}
                     className="px-4 py-2 rounded-xl bg-[#3B241B] hover:bg-[#291810] text-[#FFFFFF] font-black cursor-pointer disabled:opacity-50"
                   >
                     {actionBusy ? 'Approving...' : 'Confirm & Activate Shop Account'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PER-DOCUMENT REJECT / CORRECTION REASON MODAL */}
+          {docDecisionModal && (
+            <div className="fixed inset-0 z-[98] flex items-center justify-center bg-black/70 p-4">
+              <div className="w-full max-w-md rounded-2xl border border-[var(--erp-border)] bg-[var(--erp-surface)] p-5 space-y-3 shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-black text-[var(--erp-text)]">
+                    {docDecisionModal.decision === 'REJECTED' ? 'Reject Document' : 'Request Document Correction'} —{' '}
+                    {docDecisionModal.label}
+                  </h3>
+                  <button type="button" onClick={() => setDocDecisionModal(null)} className="cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <textarea
+                  rows={3}
+                  value={docDecisionReason}
+                  onChange={(e) => setDocDecisionReason(e.target.value)}
+                  placeholder="Enter mandatory reason / correction instructions..."
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)]"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDocDecisionModal(null)}
+                    className="px-3.5 py-2 rounded-xl border border-[var(--erp-border)] font-bold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!docDecisionReason.trim() || Boolean(reviewingDocId)}
+                    onClick={async () => {
+                      const ok = await handleReviewSingleDoc(
+                        docDecisionModal.docId,
+                        docDecisionModal.decision,
+                        docDecisionReason.trim()
+                      );
+                      if (ok) {
+                        setDocDecisionModal(null);
+                        setDocDecisionReason('');
+                      }
+                    }}
+                    className={`px-4 py-2 rounded-xl text-white font-black cursor-pointer disabled:opacity-50 ${
+                      docDecisionModal.decision === 'REJECTED' ? 'bg-rose-700 hover:bg-rose-800' : 'bg-amber-600 hover:bg-amber-700'
+                    }`}
+                  >
+                    {reviewingDocId ? 'Saving...' : 'Save Decision'}
                   </button>
                 </div>
               </div>

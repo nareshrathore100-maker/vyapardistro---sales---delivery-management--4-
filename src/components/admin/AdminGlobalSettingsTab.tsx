@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   CreditCard,
   Database,
+  FileCheck2,
   Palette,
   RotateCcw,
   Save,
@@ -16,7 +17,22 @@ import {
   Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { CompanySettings, ThemeId } from '../../types';
+import { CompanySettings, KycDocRequirementMode, KycDocType, ThemeId } from '../../types';
+import { erpApiFetch } from '../../utils/erpApi';
+
+const KYC_DOC_CONFIG_ITEMS: Array<{ docType: KycDocType; label: string; category: 'PHOTO' | 'DOCUMENT' }> = [
+  { docType: 'SHOP_PHOTO', label: 'Shop Front Photo', category: 'PHOTO' },
+  { docType: 'SHOP_INTERIOR_PHOTO', label: 'Shop Interior Photo', category: 'PHOTO' },
+  { docType: 'OWNER_PHOTO', label: 'Owner Photo', category: 'PHOTO' },
+  { docType: 'GST_CERTIFICATE', label: 'GST Certificate', category: 'DOCUMENT' },
+  { docType: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Document', category: 'DOCUMENT' },
+  { docType: 'ADDRESS_PROOF', label: 'Address Proof', category: 'DOCUMENT' },
+  { docType: 'AADHAAR_FRONT', label: 'Aadhaar Front', category: 'DOCUMENT' },
+  { docType: 'AADHAAR_BACK', label: 'Aadhaar Back', category: 'DOCUMENT' },
+  { docType: 'PAN_CARD', label: 'PAN Card', category: 'DOCUMENT' },
+  { docType: 'IDENTITY_PROOF', label: 'Other Identity Proof', category: 'DOCUMENT' },
+  { docType: 'ADDITIONAL_DOC', label: 'Additional Document', category: 'DOCUMENT' },
+];
 
 interface AdminGlobalSettingsTabProps {
   onNavigateTab?: (tabKey: string) => void;
@@ -98,10 +114,24 @@ export const AdminGlobalSettingsTab: React.FC<AdminGlobalSettingsTabProps> = ({ 
   } = useApp();
 
   const [subTab, setSubTab] = useState<
-    'COMPANY' | 'BUSINESS' | 'HR_RULES' | 'RBAC' | 'BANKING' | 'THEME' | 'NOTICES' | 'BACKUP' | 'SHOPKEEPER_PORTAL'
+    'COMPANY' | 'BUSINESS' | 'HR_RULES' | 'RBAC' | 'BANKING' | 'THEME' | 'NOTICES' | 'BACKUP' | 'SHOPKEEPER_PORTAL' | 'KYC_DOCS'
   >('COMPANY');
 
   const [companyForm, setCompanyForm] = useState<CompanySettings>(companySettings);
+  const [kycConfig, setKycConfig] = useState<Record<KycDocType, KycDocRequirementMode>>({
+    SHOP_PHOTO: 'OPTIONAL_REGISTRATION',
+    SHOP_INTERIOR_PHOTO: 'OPTIONAL_REGISTRATION',
+    OWNER_PHOTO: 'OPTIONAL_REGISTRATION',
+    GST_CERTIFICATE: 'OPTIONAL_REGISTRATION',
+    SHOP_REGISTRATION_DOC: 'OPTIONAL_REGISTRATION',
+    ADDRESS_PROOF: 'OPTIONAL_REGISTRATION',
+    AADHAAR_FRONT: 'OPTIONAL_REGISTRATION',
+    AADHAAR_BACK: 'OPTIONAL_REGISTRATION',
+    PAN_CARD: 'OPTIONAL_REGISTRATION',
+    IDENTITY_PROOF: 'OPTIONAL_REGISTRATION',
+    ADDITIONAL_DOC: 'OPTIONAL_REGISTRATION',
+  });
+  const [loadingKycConfig, setLoadingKycConfig] = useState(false);
   const [customPrimary, setCustomPrimary] = useState(themeSettings.customPrimaryColor || '#1d4ed8');
   const [customAccent, setCustomAccent] = useState(themeSettings.customAccentColor || '#0ea5e9');
   const [sidebarStyle, setSidebarStyle] = useState<'LIGHT' | 'DARK' | 'GRADIENT'>(
@@ -120,6 +150,40 @@ export const AdminGlobalSettingsTab: React.FC<AdminGlobalSettingsTabProps> = ({ 
   useEffect(() => {
     setCompanyForm(companySettings);
   }, [companySettings]);
+
+  useEffect(() => {
+    if (subTab !== 'KYC_DOCS') return;
+    setLoadingKycConfig(true);
+    erpApiFetch<{ requirements?: Partial<Record<KycDocType, KycDocRequirementMode>> }>('/api/admin/kyc-requirements')
+      .then((res) => {
+        if (res?.requirements) {
+          setKycConfig((prev) => ({ ...prev, ...res.requirements }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingKycConfig(false));
+  }, [subTab]);
+
+  const handleSaveKycConfig = async () => {
+    setBusy(true);
+    try {
+      const res = await erpApiFetch<{ success?: boolean; requirements?: Partial<Record<KycDocType, KycDocRequirementMode>> }>(
+        '/api/admin/kyc-requirements',
+        {
+          method: 'PUT',
+          body: JSON.stringify({ requirements: kycConfig }),
+        }
+      );
+      if (res?.requirements) {
+        setKycConfig((prev) => ({ ...prev, ...res.requirements }));
+      }
+      notify('KYC Document Configuration saved across Registration & Shop Approval screens.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save KYC Document Configuration.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const notify = (msg: string) => {
     setErrorMsg(null);
@@ -199,6 +263,7 @@ export const AdminGlobalSettingsTab: React.FC<AdminGlobalSettingsTabProps> = ({ 
     { key: 'NOTICES', label: '7. अलर्ट व नोटिस', icon: Bell },
     { key: 'BACKUP', label: '8. डेटाबेस बैकअप', icon: Database },
     { key: 'SHOPKEEPER_PORTAL', label: '9. शॉपकीपर पोर्टल व सरल मोड', icon: Sparkles },
+    { key: 'KYC_DOCS', label: '10. KYC Document Configuration', icon: FileCheck2 },
   ] as const;
 
   return (
@@ -938,6 +1003,106 @@ export const AdminGlobalSettingsTab: React.FC<AdminGlobalSettingsTabProps> = ({ 
           </form>
         );
       })()}
+
+      {subTab === 'KYC_DOCS' && (
+        <div className="bg-[var(--erp-surface)] border border-[var(--erp-border)] rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--erp-border)] pb-3">
+            <div>
+              <h3 className="text-base font-bold text-[var(--erp-text)] flex items-center gap-2">
+                <FileCheck2 className="w-5 h-5 text-[var(--erp-primary)]" />
+                <span>Admin → Settings → KYC Document Configuration</span>
+              </h3>
+              <p className="text-xs text-[var(--erp-muted)] mt-0.5">
+                Configure each of the 11 shop KYC documents independently. By default all documents are Optional at Registration so shops are not blocked. Disabled documents are hidden everywhere.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const allOpt = {} as Record<KycDocType, KycDocRequirementMode>;
+                  KYC_DOC_CONFIG_ITEMS.forEach((i) => {
+                    allOpt[i.docType] = 'OPTIONAL_REGISTRATION';
+                  });
+                  setKycConfig(allOpt);
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-xs font-semibold cursor-pointer"
+              >
+                Reset All to Optional
+              </button>
+              <button
+                type="button"
+                disabled={busy || loadingKycConfig}
+                onClick={() => void handleSaveKycConfig()}
+                className="px-4 py-2 rounded-lg bg-[#3B241B] hover:bg-[#291810] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{busy ? 'Saving...' : 'Save KYC Configuration'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="p-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900">
+              <div className="font-black text-base font-mono">
+                {Object.values(kycConfig).filter((m) => m === 'REQUIRED_REGISTRATION').length}
+              </div>
+              <div className="font-bold text-[11px]">Required at Registration</div>
+            </div>
+            <div className="p-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900">
+              <div className="font-black text-base font-mono">
+                {Object.values(kycConfig).filter((m) => m === 'OPTIONAL_REGISTRATION').length}
+              </div>
+              <div className="font-bold text-[11px]">Optional at Registration</div>
+            </div>
+            <div className="p-2.5 rounded-lg border border-sky-300 bg-sky-50 text-sky-900">
+              <div className="font-black text-base font-mono">
+                {Object.values(kycConfig).filter((m) => m === 'REKYC_ONLY').length}
+              </div>
+              <div className="font-bold text-[11px]">Required only during Re-KYC</div>
+            </div>
+            <div className="p-2.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface-2)] text-[var(--erp-muted)]">
+              <div className="font-black text-base font-mono">
+                {Object.values(kycConfig).filter((m) => m === 'DISABLED').length}
+              </div>
+              <div className="font-bold text-[11px]">Disabled (Hidden)</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {KYC_DOC_CONFIG_ITEMS.map((item, idx) => (
+              <div
+                key={item.docType}
+                className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-[var(--erp-border)] bg-[var(--erp-surface-2)]"
+              >
+                <div>
+                  <div className="text-xs font-bold text-[var(--erp-text)]">
+                    {idx + 1}. {item.label}
+                  </div>
+                  <div className="text-[10px] uppercase text-[var(--erp-muted)]">
+                    {item.category === 'PHOTO' ? 'Image (JPG/PNG/WebP)' : 'Image or PDF'} · {item.docType}
+                  </div>
+                </div>
+                <select
+                  value={kycConfig[item.docType] || 'OPTIONAL_REGISTRATION'}
+                  onChange={(e) =>
+                    setKycConfig((prev) => ({
+                      ...prev,
+                      [item.docType]: e.target.value as KycDocRequirementMode,
+                    }))
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--erp-border)] bg-[var(--erp-surface)] text-xs font-semibold text-[var(--erp-text)]"
+                >
+                  <option value="OPTIONAL_REGISTRATION">Optional at Registration</option>
+                  <option value="REQUIRED_REGISTRATION">Required at Registration</option>
+                  <option value="REKYC_ONLY">Required only during Re-KYC</option>
+                  <option value="DISABLED">Disabled (Hide)</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

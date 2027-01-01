@@ -3794,6 +3794,7 @@ export function saveEncryptedKycDoc(params: {
   uploadedById?: string;
   uploadedByName?: string;
   uploadedByRole?: string;
+  remarks?: string;
 }): KycDocumentSummary {
   const key = getKycEncryptionKey();
   const iv = crypto.randomBytes(12);
@@ -3821,10 +3822,10 @@ export function saveEncryptedKycDoc(params: {
   db.prepare(
     `INSERT INTO kyc_documents (
       id, retailer_id, doc_type, original_name, mime_type, size_bytes,
-      iv, auth_tag, encrypted_blob, status, uploaded_at,
+      iv, auth_tag, encrypted_blob, status, remarks, uploaded_at,
       version_number, is_current, re_kyc_request_id, submission_ref,
       uploaded_by_id, uploaded_by_name, uploaded_by_role, retention_until
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UPLOADED', ?, ?, 1, ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'UPLOADED', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`
   ).run(
     docId,
     params.retailerId,
@@ -3835,6 +3836,7 @@ export function saveEncryptedKycDoc(params: {
     iv.toString('hex'),
     authTag.toString('hex'),
     encrypted,
+    params.remarks ? String(params.remarks).trim().slice(0, 500) : null,
     nowIso,
     nextVersion,
     params.reKycRequestId || null,
@@ -3853,6 +3855,7 @@ export function saveEncryptedKycDoc(params: {
     mimeType: params.mimeType,
     sizeBytes: params.buffer.length,
     status: 'UPLOADED',
+    remarks: params.remarks ? String(params.remarks).trim().slice(0, 500) : undefined,
     uploadedAt: nowIso,
     versionNumber: nextVersion,
     isCurrent: true,
@@ -11265,18 +11268,24 @@ export const ALL_KYC_DOC_META: KycDocMetaItem[] = [
   { docType: 'SHOP_PHOTO', label: 'Shop Front Photo', labelHi: 'दुकान की फ्रंट फोटो', category: 'PHOTO', defaultMode: 'OPTIONAL_REGISTRATION' },
   { docType: 'SHOP_INTERIOR_PHOTO', label: 'Shop Interior Photo', labelHi: 'दुकान के अंदर की फोटो', category: 'PHOTO', defaultMode: 'OPTIONAL_REGISTRATION' },
   { docType: 'OWNER_PHOTO', label: 'Owner Photo', labelHi: 'दुकानदार की फोटो', category: 'PHOTO', defaultMode: 'OPTIONAL_REGISTRATION' },
-  { docType: 'AADHAAR_FRONT', label: 'Aadhaar Card (Front)', labelHi: 'आधार कार्ड (सामने)', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
-  { docType: 'AADHAAR_BACK', label: 'Aadhaar Card (Back)', labelHi: 'आधार कार्ड (पीछे)', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
-  { docType: 'PAN_CARD', label: 'PAN Card', labelHi: 'पैन कार्ड', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
   { docType: 'GST_CERTIFICATE', label: 'GST Certificate', labelHi: 'GST प्रमाण पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
-  { docType: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Certificate', labelHi: 'दुकान पंजीकरण प्रमाण पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'SHOP_REGISTRATION_DOC', label: 'Shop Registration Document', labelHi: 'दुकान पंजीकरण दस्तावेज', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
   { docType: 'ADDRESS_PROOF', label: 'Address Proof', labelHi: 'पता प्रमाण पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'AADHAAR_FRONT', label: 'Aadhaar Front', labelHi: 'आधार कार्ड (सामने)', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'AADHAAR_BACK', label: 'Aadhaar Back', labelHi: 'आधार कार्ड (पीछे)', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'PAN_CARD', label: 'PAN Card', labelHi: 'पैन कार्ड', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
   { docType: 'IDENTITY_PROOF', label: 'Other Identity Proof', labelHi: 'अन्य पहचान पत्र', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
-  { docType: 'ADDITIONAL_DOC', label: 'Other Supporting Document', labelHi: 'अन्य सहायक दस्तावेज', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
+  { docType: 'ADDITIONAL_DOC', label: 'Additional Document', labelHi: 'अतिरिक्त दस्तावेज', category: 'DOCUMENT', defaultMode: 'OPTIONAL_REGISTRATION' },
 ];
 
 export function getEffectiveKycDocRequirements(): Array<
-  KycDocMetaItem & { mode: KycDocRequirementMode; requiredAtRegistration: boolean; updatedBy?: string; updatedAt?: string }
+  KycDocMetaItem & {
+    mode: KycDocRequirementMode;
+    requiredAtRegistration: boolean;
+    disabled: boolean;
+    updatedBy?: string;
+    updatedAt?: string;
+  }
 > {
   const rows = db
     .prepare('SELECT doc_type, mode, updated_by, updated_at FROM kyc_doc_requirements')
@@ -11287,13 +11296,15 @@ export function getEffectiveKycDocRequirements(): Array<
     const mode =
       saved?.mode === 'REQUIRED_REGISTRATION' ||
       saved?.mode === 'OPTIONAL_REGISTRATION' ||
-      saved?.mode === 'REKYC_ONLY'
+      saved?.mode === 'REKYC_ONLY' ||
+      saved?.mode === 'DISABLED'
         ? (saved.mode as KycDocRequirementMode)
         : item.defaultMode;
     return {
       ...item,
       mode,
       requiredAtRegistration: mode === 'REQUIRED_REGISTRATION',
+      disabled: mode === 'DISABLED',
       updatedBy: saved?.updated_by,
       updatedAt: saved?.updated_at,
     };
@@ -11316,7 +11327,14 @@ export function saveKycDocRequirements(
   const validDocTypes = new Set(ALL_KYC_DOC_META.map((m) => m.docType));
   for (const [docType, mode] of Object.entries(updates)) {
     if (!validDocTypes.has(docType as KycDocType)) continue;
-    if (mode !== 'REQUIRED_REGISTRATION' && mode !== 'OPTIONAL_REGISTRATION' && mode !== 'REKYC_ONLY') continue;
+    if (
+      mode !== 'REQUIRED_REGISTRATION' &&
+      mode !== 'OPTIONAL_REGISTRATION' &&
+      mode !== 'REKYC_ONLY' &&
+      mode !== 'DISABLED'
+    ) {
+      continue;
+    }
     stmt.run(docType, mode, actorName, now);
   }
   return getEffectiveKycDocRequirements();

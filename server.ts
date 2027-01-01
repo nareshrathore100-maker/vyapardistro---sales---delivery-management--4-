@@ -1854,6 +1854,9 @@ async function startServer() {
         originalName: pd.originalName,
         mimeType: pd.mimeType,
         buffer: pd.buffer,
+        uploadedById: 'public-self',
+        uploadedByName: String(body.ownerName).trim(),
+        uploadedByRole: 'RETAILER',
       })
     );
 

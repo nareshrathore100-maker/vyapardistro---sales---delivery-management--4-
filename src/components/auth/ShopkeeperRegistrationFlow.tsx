@@ -63,44 +63,26 @@ const KYC_DOC_SLOTS: Array<{
     labelHi: 'दुकान की फ्रंट फोटो',
     required: false,
     accept: 'image/jpeg,image/png,image/webp',
-    hintEn: 'Clear front photo showing shop signboard (Optional unless enabled by Admin)',
-    hintHi: 'दुकान के नाम/बोर्ड सहित स्पष्ट फोटो (वैकल्पिक)',
+    hintEn: 'Clear front photo showing shop signboard (JPG/PNG/WebP)',
+    hintHi: 'दुकान के नाम/बोर्ड सहित स्पष्ट फोटो (JPG/PNG/WebP)',
+  },
+  {
+    docType: 'SHOP_INTERIOR_PHOTO',
+    labelEn: 'Shop Interior Photo',
+    labelHi: 'दुकान के अंदर की फोटो',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp',
+    hintEn: 'Inside view of shop shelves & counter (JPG/PNG/WebP)',
+    hintHi: 'दुकान के अंदर के काउंटर व शेल्फ की फोटो (JPG/PNG/WebP)',
   },
   {
     docType: 'OWNER_PHOTO',
-    labelEn: 'Shopkeeper Photo',
+    labelEn: 'Owner Photo',
     labelHi: 'दुकानदार की फोटो',
     required: false,
     accept: 'image/jpeg,image/png,image/webp',
-    hintEn: 'Recent clear portrait of shop owner (Optional unless enabled by Admin)',
-    hintHi: 'दुकान मालिक की हालिया स्पष्ट फोटो (वैकल्पिक)',
-  },
-  {
-    docType: 'AADHAAR_FRONT',
-    labelEn: 'Aadhaar Card (Front)',
-    labelHi: 'आधार कार्ड (सामने)',
-    required: false,
-    accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'JPG, PNG, WebP or PDF up to 5 MB (Optional unless enabled by Admin)',
-    hintHi: 'JPG, PNG, WebP या PDF (वैकल्पिक)',
-  },
-  {
-    docType: 'AADHAAR_BACK',
-    labelEn: 'Aadhaar Card (Back)',
-    labelHi: 'आधार कार्ड (पीछे)',
-    required: false,
-    accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'Address side clearly readable (Optional unless enabled by Admin)',
-    hintHi: 'पते वाला हिस्सा स्पष्ट दिखना चाहिए (वैकल्पिक)',
-  },
-  {
-    docType: 'PAN_CARD',
-    labelEn: 'PAN Card',
-    labelHi: 'पैन कार्ड',
-    required: false,
-    accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'Optional at registration (can be uploaded later for KYC verification)',
-    hintHi: 'पंजीकरण के समय वैकल्पिक (बाद में भी अपलोड किया जा सकता है)',
+    hintEn: 'Recent clear portrait of shop owner (JPG/PNG/WebP)',
+    hintHi: 'दुकान मालिक की हालिया स्पष्ट फोटो (JPG/PNG/WebP)',
   },
   {
     docType: 'GST_CERTIFICATE',
@@ -108,8 +90,71 @@ const KYC_DOC_SLOTS: Array<{
     labelHi: 'GST प्रमाण पत्र',
     required: false,
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
-    hintEn: 'Upload if your shop is GST registered (Optional)',
-    hintHi: 'यदि आपकी दुकान GST पंजीकृत है तो अपलोड करें (वैकल्पिक)',
+    hintEn: 'Upload if GST registered (Image or PDF, up to 5 MB)',
+    hintHi: 'यदि आपकी दुकान GST पंजीकृत है तो अपलोड करें (Image/PDF)',
+  },
+  {
+    docType: 'SHOP_REGISTRATION_DOC',
+    labelEn: 'Shop Registration Document',
+    labelHi: 'दुकान पंजीकरण दस्तावेज',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'Gumasta / Udyam / Trade License (Image or PDF)',
+    hintHi: 'गुमास्ता / उद्यम / व्यापार लाइसेंस (Image/PDF)',
+  },
+  {
+    docType: 'ADDRESS_PROOF',
+    labelEn: 'Address Proof',
+    labelHi: 'पता प्रमाण पत्र',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'Electricity bill, rent agreement, or shop address proof (Image or PDF)',
+    hintHi: 'बिजली बिल, किरायानामा या दुकान का पता प्रमाण (Image/PDF)',
+  },
+  {
+    docType: 'AADHAAR_FRONT',
+    labelEn: 'Aadhaar Front',
+    labelHi: 'आधार कार्ड (सामने)',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'JPG, PNG, WebP or PDF up to 5 MB',
+    hintHi: 'JPG, PNG, WebP या PDF (5 MB तक)',
+  },
+  {
+    docType: 'AADHAAR_BACK',
+    labelEn: 'Aadhaar Back',
+    labelHi: 'आधार कार्ड (पीछे)',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'Address side clearly readable (Image or PDF)',
+    hintHi: 'पते वाला हिस्सा स्पष्ट दिखना चाहिए (Image/PDF)',
+  },
+  {
+    docType: 'PAN_CARD',
+    labelEn: 'PAN Card',
+    labelHi: 'पैन कार्ड',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'Owner or Firm PAN Card (Image or PDF)',
+    hintHi: 'मालिक या फर्म का पैन कार्ड (Image/PDF)',
+  },
+  {
+    docType: 'IDENTITY_PROOF',
+    labelEn: 'Other Identity Proof',
+    labelHi: 'अन्य पहचान पत्र',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'Voter ID, Driving License, or Passport (Image or PDF)',
+    hintHi: 'वोटर आईडी, ड्राइविंग लाइसेंस या पासपोर्ट (Image/PDF)',
+  },
+  {
+    docType: 'ADDITIONAL_DOC',
+    labelEn: 'Additional Document',
+    labelHi: 'अतिरिक्त दस्तावेज',
+    required: false,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf',
+    hintEn: 'Any other supporting shop document (Image or PDF)',
+    hintHi: 'कोई अन्य सहायक व्यापारिक दस्तावेज (Image/PDF)',
   },
 ];
 
@@ -216,7 +261,8 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
   const [aadharCard, setAadharCard] = useState('');
 
   // Dynamic Admin KYC policy fetched from /api/public/kyc-requirements (all optional by default)
-  const [kycPolicyMap, setKycPolicyMap] = useState<Record<string, boolean>>({});
+  const [kycPolicyModeMap, setKycPolicyModeMap] = useState<Record<string, string>>({});
+  const [previewLocalDoc, setPreviewLocalDoc] = useState<{ label: string; file: LocalKycFile } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -224,15 +270,16 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active || !data?.requirements) return;
-        const next: Record<string, boolean> = {};
+        const next: Record<string, string> = {};
         if (Array.isArray(data.requirements)) {
-          data.requirements.forEach((row: { docType: string; requirementMode?: string; requiredAtRegistration?: boolean }) => {
-            next[row.docType] = Boolean(
-              row.requiredAtRegistration || row.requirementMode === 'REQUIRED_REGISTRATION'
-            );
+          data.requirements.forEach((row: { docType: string; mode?: string; requirementMode?: string; requiredAtRegistration?: boolean }) => {
+            next[row.docType] =
+              row.mode ||
+              row.requirementMode ||
+              (row.requiredAtRegistration ? 'REQUIRED_REGISTRATION' : 'OPTIONAL_REGISTRATION');
           });
         }
-        setKycPolicyMap(next);
+        setKycPolicyModeMap(next);
       })
       .catch(() => {});
     return () => {
@@ -360,11 +407,12 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
 
   const effectiveKycSlots = useMemo(
     () =>
-      KYC_DOC_SLOTS.map((slot) => ({
+      KYC_DOC_SLOTS.filter((slot) => kycPolicyModeMap[slot.docType] !== 'DISABLED').map((slot) => ({
         ...slot,
-        required: Boolean(kycPolicyMap[slot.docType]),
+        mode: kycPolicyModeMap[slot.docType] || 'OPTIONAL_REGISTRATION',
+        required: kycPolicyModeMap[slot.docType] === 'REQUIRED_REGISTRATION',
       })),
-    [kycPolicyMap]
+    [kycPolicyModeMap]
   );
 
   const requiredDocsCount = useMemo(
@@ -414,7 +462,8 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
       return;
     }
 
-    const isPhotoOnly = docType === 'SHOP_PHOTO' || docType === 'OWNER_PHOTO';
+    const isPhotoOnly =
+      docType === 'SHOP_PHOTO' || docType === 'SHOP_INTERIOR_PHOTO' || docType === 'OWNER_PHOTO';
     const validMimes = isPhotoOnly
       ? ['image/jpeg', 'image/png', 'image/webp']
       : ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -1493,17 +1542,25 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
 
                       {!isBusy && uploaded ? (
                         <div className="flex items-center gap-3 mt-2">
-                          {isImg ? (
-                            <img
-                              src={uploaded.dataUrl}
-                              alt={slot.labelEn}
-                              className="w-14 h-14 rounded-lg object-cover border border-[var(--erp-border)] shrink-0"
-                            />
-                          ) : (
-                            <div className="w-14 h-14 rounded-lg bg-[#5A3828]/10 border border-[#5A3828]/25 flex items-center justify-center shrink-0">
-                              <FileText className="w-6 h-6 text-[#5A3828] dark:text-[#93B4E8]" />
-                            </div>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => setPreviewLocalDoc({ label: isHindi ? slot.labelHi : slot.labelEn, file: uploaded })}
+                            className="shrink-0 cursor-pointer"
+                            title={isHindi ? 'प्रीव्यू देखें' : 'Preview Document'}
+                          >
+                            {isImg ? (
+                              <img
+                                src={uploaded.dataUrl}
+                                alt={slot.labelEn}
+                                className="w-14 h-14 rounded-lg object-cover border border-[var(--erp-border)]"
+                              />
+                            ) : (
+                              <div className="w-14 h-14 rounded-lg bg-[#5A3828]/10 border border-[#5A3828]/25 flex flex-col items-center justify-center">
+                                <FileText className="w-5 h-5 text-[#5A3828]" />
+                                <span className="text-[9px] font-bold text-[#5A3828]">PDF</span>
+                              </div>
+                            )}
+                          </button>
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-[var(--erp-text)] truncate">
                               {uploaded.originalName}
@@ -1511,33 +1568,52 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
                             <p className="text-[11px] text-[#3B241B] dark:text-[#58B58E] font-medium">
                               {(uploaded.sizeBytes / 1024).toFixed(0)} KB · {isHindi ? 'तैयार' : 'Ready'}
                             </p>
-                            <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline mt-1 cursor-pointer">
-                              <Upload className="w-3 h-3" />
-                              <span>{isHindi ? 'बदलें' : 'Replace'}</span>
-                              <input
-                                type="file"
-                                accept={slot.accept}
-                                className="hidden"
-                                onChange={(e) => handleFileChange(slot.docType, e.target.files?.[0] || null, 'NEW')}
-                              />
-                            </label>
+                            <div className="flex items-center gap-3 mt-1">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewLocalDoc({ label: isHindi ? slot.labelHi : slot.labelEn, file: uploaded })}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B241B] hover:underline cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>{isHindi ? 'प्रीव्यू' : 'Preview'}</span>
+                              </button>
+                              <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5A3828] dark:text-[#C9A06A] hover:underline cursor-pointer">
+                                <Upload className="w-3 h-3" />
+                                <span>{isHindi ? 'बदलें' : 'Replace'}</span>
+                                <input
+                                  type="file"
+                                  accept={slot.accept}
+                                  className="hidden"
+                                  onChange={(e) => handleFileChange(slot.docType, e.target.files?.[0] || null, 'NEW')}
+                                />
+                              </label>
+                            </div>
                           </div>
                         </div>
                       ) : !isBusy ? (
-                        <label className="mt-2 flex items-center justify-center gap-2 min-h-[44px] px-3 py-2.5 rounded-xl border border-dashed border-[var(--erp-border)] hover:border-[#C9A06A] bg-[var(--erp-surface-2)]/50 text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer">
-                          {slot.docType === 'SHOP_PHOTO' || slot.docType === 'OWNER_PHOTO' ? (
-                            <Camera className="w-4 h-4 text-[#C9A06A]" />
-                          ) : (
-                            <Upload className="w-4 h-4 text-[#5A3828] dark:text-[#C9A06A]" />
-                          )}
-                          <span>{isHindi ? 'फ़ोटो / फ़ाइल चुनें' : 'Choose File / Photo'}</span>
-                          <input
-                            type="file"
-                            accept={slot.accept}
-                            className="hidden"
-                            onChange={(e) => handleFileChange(slot.docType, e.target.files?.[0] || null, 'NEW')}
-                          />
-                        </label>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          <label className="flex items-center justify-center gap-1.5 min-h-[42px] px-2.5 py-2 rounded-xl border border-dashed border-[var(--erp-border)] hover:border-[#C9A06A] bg-[var(--erp-surface-2)]/50 text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer">
+                            <Upload className="w-3.5 h-3.5 text-[#5A3828] dark:text-[#C9A06A]" />
+                            <span>{isHindi ? 'फ़ाइल चुनें' : 'Upload File'}</span>
+                            <input
+                              type="file"
+                              accept={slot.accept}
+                              className="hidden"
+                              onChange={(e) => handleFileChange(slot.docType, e.target.files?.[0] || null, 'NEW')}
+                            />
+                          </label>
+                          <label className="flex items-center justify-center gap-1.5 min-h-[42px] px-2.5 py-2 rounded-xl border border-dashed border-[var(--erp-border)] hover:border-[#C9A06A] bg-[var(--erp-surface-2)]/50 text-xs font-semibold text-[var(--erp-text)] transition cursor-pointer">
+                            <Camera className="w-3.5 h-3.5 text-[#C9A06A]" />
+                            <span>{isHindi ? 'कैमरा' : 'Camera'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              className="hidden"
+                              onChange={(e) => handleFileChange(slot.docType, e.target.files?.[0] || null, 'NEW')}
+                            />
+                          </label>
+                        </div>
                       ) : null}
                     </div>
                   );
@@ -2012,6 +2088,43 @@ export const ShopkeeperRegistrationFlow: React.FC<ShopkeeperRegistrationFlowProp
             </span>
           </button>
         </form>
+      )}
+
+      {previewLocalDoc && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-3xl rounded-2xl border border-[var(--erp-border)] bg-[var(--erp-surface)] overflow-hidden shadow-2xl">
+            <div className="p-3.5 border-b border-[var(--erp-border)] flex items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-sm text-[var(--erp-text)]">{previewLocalDoc.label}</div>
+                <div className="text-[11px] text-[var(--erp-muted)]">
+                  {previewLocalDoc.file.originalName} ({Math.max(1, Math.round(previewLocalDoc.file.sizeBytes / 1024))} KB)
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewLocalDoc(null)}
+                className="px-3 py-1.5 rounded-lg border border-[var(--erp-border)] text-xs font-bold cursor-pointer"
+              >
+                {isHindi ? 'बंद करें' : 'Close'}
+              </button>
+            </div>
+            <div className="p-4 bg-slate-950/75 flex items-center justify-center max-h-[75vh] overflow-auto">
+              {previewLocalDoc.file.mimeType.includes('pdf') ? (
+                <iframe
+                  src={previewLocalDoc.file.dataUrl}
+                  title={previewLocalDoc.file.originalName}
+                  className="w-full h-[68vh] rounded-lg bg-white"
+                />
+              ) : (
+                <img
+                  src={previewLocalDoc.file.dataUrl}
+                  alt={previewLocalDoc.label}
+                  className="max-h-[68vh] max-w-full object-contain rounded-lg"
+                />
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Subtle Policy Notice */}
