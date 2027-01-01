@@ -465,7 +465,7 @@ export type BillerPermissionKey =
   | 'changeDefaultSalesman'
   | 'changeDefaultBeat';
 
-export type KycDocRequirementMode = 'REQUIRED_REGISTRATION' | 'OPTIONAL_REGISTRATION' | 'REKYC_ONLY';
+export type KycDocRequirementMode = 'REQUIRED_REGISTRATION' | 'OPTIONAL_REGISTRATION' | 'REKYC_ONLY' | 'DISABLED';
 export type ShopKycVerificationStatus = 'NOT_SUBMITTED' | 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED';
 
 export interface BillerWorkPermissionProfile {
